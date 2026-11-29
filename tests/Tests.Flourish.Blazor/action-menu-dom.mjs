@@ -647,8 +647,14 @@ if (browserPath) {
             const { nodeId } = await send('DOM.querySelector', { nodeId:root.nodeId, selector:'#launcher .f-app-uniform-grid-button' });
             for (const theme of ['light', 'dark']) {
                 await evaluate("document.body.className='f-root f-theme-" + theme + "'");
+                // The hosted desktop can place its mouse over the first tile as the page gains focus.
+                const outside = await evaluate("(() => {const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
+                    + "return [{x:1,y:1},{x:innerWidth-2,y:innerHeight-2}].find(p=>!icon.contains(document.elementFromPoint(p.x,p.y)));})()");
+                assert.ok(outside, 'The fixture needs a point outside the launcher tile.');
+                await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...outside});
+                await evaluate('document.activeElement?.blur()');
                 const plain = await paint();
-                assert.equal(plain.iconBackground, 'rgb(245, 241, 234)');
+                assert.equal(plain.iconBackground, 'rgb(245, 241, 234)', theme + ' idle tile after pointer exit');
                 assert.equal(plain.iconBorder, '0px');
                 assert.notEqual(plain.iconShadow, 'none');
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['hover'] });
