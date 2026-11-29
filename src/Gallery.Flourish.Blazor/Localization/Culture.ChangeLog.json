@@ -1,4 +1,14 @@
 {
+  "ChangeLog_AppTiles": {
+    "en-US": "Use AppUniformGrid and AppUniformGridButton to arrange apps in columns. The launcher displays three columns, and each tile responds to pointer input on its raised icon square.",
+    "zh-CN": "使用 AppUniformGrid 和 AppUniformGridButton 按列排列应用。启动器以三列显示应用，鼠标和触摸操作仅在带阴影的方形图标内生效。",
+    "pt-BR": "Use AppUniformGrid e AppUniformGridButton para organizar aplicativos em colunas. O menu de aplicativos exibe três colunas, e cada item responde ao mouse ou ao toque na área quadrada elevada do ícone."
+  },
+  "ChangeLog_MultiStateActions": {
+    "en-US": "Use MultiStateButton for actions with several stages, such as confirming or canceling a sign-out. Buttons in a stage share rounded outer corners, and the group adjusts its width as the available actions change.",
+    "zh-CN": "使用 MultiStateButton 实现多阶段操作，例如确认或取消退出登录。同一阶段的按钮共用外侧圆角，按钮组宽度会随可用操作的变化而调整。",
+    "pt-BR": "Use MultiStateButton em ações com várias etapas, como confirmar ou cancelar a saída de uma conta. Os botões de cada etapa compartilham os cantos externos arredondados, e a largura do grupo se ajusta às ações disponíveis."
+  },
   "ChangeLog_DotNet11Toolchain": {
     "en-US": "Build Flourish with the .NET 11 SDK and run the Gallery applications and tests on .NET 11. The published Blazor packages continue to support .NET 10 and .NET 11 applications.",
     "zh-CN": "使用 .NET 11 SDK 构建 Flourish，并在 .NET 11 上运行示例应用和测试。发布的 Blazor 包继续支持 .NET 10 和 .NET 11 应用。",

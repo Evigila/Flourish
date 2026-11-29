@@ -1,0 +1,79 @@
+.f-app-uniform-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+    gap: 12px;
+    min-inline-size: 0;
+}
+
+.f-app-uniform-grid[data-f-app-grid-columns] {
+    grid-template-columns: repeat(var(--f-app-grid-columns), minmax(0, 1fr));
+    column-gap: min(12px, calc(12% / var(--f-app-grid-columns)));
+}
+
+.f-app-uniform-grid-item {
+    box-sizing: border-box;
+    display: inline-grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    min-inline-size: min(100%, 6rem);
+    max-inline-size: 100%;
+    padding: 8px min(4px, 4%);
+    text-align: center;
+}
+
+.f-app-uniform-grid > .f-app-uniform-grid-item {
+    min-inline-size: 0;
+}
+
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    align-self: start;
+    justify-self: center;
+    inline-size: min(100%, 64px);
+    min-inline-size: 0;
+    min-block-size: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 18px;
+    container-type: inline-size;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.f-app-uniform-grid-item > .f-app-uniform-grid-button:is(:disabled, [aria-disabled=true]) {
+    cursor: not-allowed;
+}
+
+.f-app-uniform-grid-button.f-button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+}
+
+.f-app-uniform-grid-icon > .f-icon {
+    --f-icon-size: min(32px, 65cqi);
+}
+
+.f-app-uniform-grid-icon > img {
+    display: block;
+    inline-size: 65%;
+    block-size: 65%;
+    object-fit: contain;
+}
+
+.f-app-uniform-grid-label {
+    max-inline-size: 100%;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .f-app-uniform-grid-icon { transition: transform 120ms ease-out; }
+    .f-app-uniform-grid-button:active:not(:disabled):not([aria-disabled=true]) {
+        transform: scale(.94);
+    }
+}

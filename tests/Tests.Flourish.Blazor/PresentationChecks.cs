@@ -139,16 +139,21 @@ internal static class PresentationChecks
                 && trigger.Contains("aria-controls=\"portal-apps-menu\"") && trigger.Contains("aria-haspopup=\"menu\"")
                 && Regex.Matches(trigger, "<span></span>").Count == 9 && !trigger.Contains("Open services</"),
                 "The button must expose its name, state and controlled panel without adding visible text.");
-            var panel = Regex.Match(html, @"<div\b[^>]*class=""[^""]*f-app-launcher-panel[^""]*""[^>]*>[\s\S]*?</div>").Value;
+            var panelStart = html.IndexOf("f-app-launcher-panel", StringComparison.Ordinal);
+            var brandStart = html.IndexOf("shell-header-brand", StringComparison.Ordinal);
+            Check(panelStart >= 0 && panelStart < brandStart, "The launcher panel is absent or outside its header slot.");
+            var panel = html[panelStart..brandStart];
             Check(panel.Contains("id=\"portal-apps-menu\"") && panel.Contains("role=\"menu\"")
+                && panel.Contains("data-f-app-grid-columns=\"3\"")
+                && Regex.Matches(panel, "role=\"menuitem\"").Count == 2
+                && Regex.Matches(panel, "tabindex=\"-1\"").Count == 2
                 && Regex.Matches(panel, "data-enhance-nav=\"false\"").Count == 2
                 && panel.Contains("https://finance.example/") && panel.Contains("/people/")
                 && panel.Contains("Finance &lt;safe&gt;") && !panel.Contains("/about/"),
                 "The launcher must contain only service links using native navigation.");
-            Check(Regex.IsMatch(panel, @"data-icon=""account_balance""[\s\S]*?f-app-launcher-label"">Finance")
-                && Regex.IsMatch(panel, @"data-icon=""apps""[\s\S]*?f-app-launcher-label"">People")
-                && Regex.Matches(panel, "aria-hidden=\"true\"").Count == 2,
-                "Decorative service icons must precede each visible label, with a fallback for older callers.");
+            Check(Regex.IsMatch(panel, @"aria-label=""Finance &lt;safe&gt;""[\s\S]*?data-icon=""account_balance""[\s\S]*?</a>\s*<span[^>]*f-app-uniform-grid-label[^>]*>Finance")
+                && Regex.IsMatch(panel, @"aria-label=""People""[\s\S]*?data-icon=""apps""[\s\S]*?</a>\s*<span[^>]*f-app-uniform-grid-label[^>]*>People"),
+                "The launcher needs named icon links with passive captions and an icon fallback.");
             var empty = await Render<Primitives.AppLauncher>(new() { [nameof(Primitives.AppLauncher.Label)] = "Open services" });
             Check(!empty.Contains("f-app-launcher"), "A launcher with no services must not add an empty trigger.");
         }));

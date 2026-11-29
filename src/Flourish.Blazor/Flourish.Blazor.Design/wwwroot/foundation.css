@@ -1,7 +1,7 @@
 /* Public foundation tokens. All element rules are scoped to a library surface. */
 :root, .f-root {
- --f-charcoal:#3C3932; --f-silver:#EBEBE6;
- --f-primary-light:var(--f-charcoal); --f-accent-light:#705414; --f-primary-dark:#BBD7C9; --f-accent-dark:#75CBB2;
+ --f-charcoal:#3C3932; --f-silver:#EBEBE6; --f-beige:#F5F1EA; --f-dark-gold:#705414;
+ --f-primary-light:var(--f-charcoal); --f-accent-light:var(--f-dark-gold); --f-primary-dark:#BBD7C9; --f-accent-dark:#75CBB2;
  --f-primary:var(--f-primary-light); --f-accent:var(--f-accent-light); --f-canvas:#FFFFFF; --f-surface-light:#FFFFFF; --f-surface:var(--f-surface-light); --f-text-light:#292721; --f-text:var(--f-text-light); --f-muted:#5E5A50;
  --f-display-board:#ECECE8; --f-preview-light:#EAE1D5; --f-preview-dark:#514C41; --f-click-light:#D3CBC0; --f-click-dark:#49443B; --f-danger-light:#9D322D; --f-danger:var(--f-danger-light); --f-preview-danger:#7E2824; --f-click-danger:#712420; --f-info-text-light:#1565C0; --f-info-text:var(--f-info-text-light); --f-warning-background:#F2A33A; --f-warning-ink:var(--f-text); --f-border:#949082;
  /* Filled status colors stay semantic when a host changes its brand or theme. */
@@ -20,7 +20,7 @@
  --f-display-board-surface:var(--f-display-board); --f-display-board-ink:var(--f-text); --f-display-board-dot:var(--f-border);
  --f-shadow-card:0 18px 52px rgb(from var(--f-primary) r g b / .16); --f-soft:var(--f-display-board);
  --f-shadow-bottom:0 8px 12px -8px rgb(from var(--f-text-light) r g b / .32);
- --f-secondary-navigation-surface:#F5F1EA; --f-secondary-navigation-preview:var(--f-surface-light);
+ --f-secondary-navigation-surface:var(--f-beige); --f-secondary-navigation-preview:var(--f-surface-light);
  --f-selection-surface:var(--f-charcoal); --f-selection-ink:var(--f-surface-light); --f-selection-hover:var(--f-secondary-navigation-surface); --f-selection-hover-ink:var(--f-text);
  --f-chrome-light:var(--f-silver); --f-chrome-ink-light:var(--f-text); --f-chrome-preview-light:var(--f-surface-light); --f-chrome-click-light:var(--f-chrome-preview-light); --f-chrome:var(--f-chrome-light); --f-chrome-ink:var(--f-chrome-ink-light); --f-chrome-preview:var(--f-chrome-preview-light); --f-chrome-click:var(--f-chrome-click-light);
  --f-table-header-surface:var(--f-silver); --f-table-header-ink:var(--f-text-light);

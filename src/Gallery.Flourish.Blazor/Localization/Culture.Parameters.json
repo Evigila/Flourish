@@ -515,6 +515,11 @@
     "zh-CN": "原生下拉内容插槽，静态 SSR 和键盘可用；放标准导航/动作，菜单各项使用统一全宽悬浮/聚焦矩形；不拥有认证。与宿主 Expanded 或 OnSecondaryClick 互斥。",
     "pt-BR": "Slot de menu nativo disponível em SSR estático e por teclado. Use navegação/ações padrão com foco realçado em toda a largura. Não autentica. Exclusivo com Expanded/OnSecondaryClick controlados."
   },
+  "Parameter_State_MultiStateButton": {
+    "en-US": "Nonnegative stage index controlled by the caller. Changing it replaces the displayed Button children.",
+    "zh-CN": "由调用方设置的非负阶段索引。改变索引会替换已展示的 Button 子项。",
+    "pt-BR": "Índice não negativo da etapa, controlado pelo chamador. Mudá-lo substitui os Buttons exibidos."
+  },
   "Parameter_Width_SplitButton": {
     "en-US": "Positive total SplitButton width in px. The main part flexes, the secondary button remains 48px square. FullWidth takes precedence.",
     "zh-CN": "SplitButton 总宽度，单位 px，必须为正数；主体弹性填充，次按钮保持 48px 方形。FullWidth 优先。",
@@ -1449,6 +1454,11 @@
     "en-US": "Receives the height remaining after Brand. Ordinary content scrolls inside this body; direct NavigationChoices with FillHeight gives its own active panel the scroll boundary.",
     "zh-CN": "获得Brand之外的剩余高度。普通内容在正文内部滚动；直接子级NavigationChoices设置FillHeight后由当前面板独立滚动。",
     "pt-BR": "Recebe a altura restante após Brand. Conteúdo comum rola no corpo; NavigationChoices direto com FillHeight limita a rolagem ao painel ativo."
+  },
+  "Parameter_IconUrl": {
+    "en-US": "Optional decorative app image shown in place of the glyph.",
+    "zh-CN": "可选的装饰性应用图片，用于替代字体图标。",
+    "pt-BR": "Imagem decorativa opcional do aplicativo, exibida no lugar do ícone."
   },
   "Parameter_LogoSize_LogoDisplayer": {
     "en-US": "Optional positive image size in pixels for this instance only. null keeps the normal 96px or Compact 48px default and short-height fallback. Explicit sizes set the real image dimensions and remain unchanged on short viewports; title/context sizing stays independent.",

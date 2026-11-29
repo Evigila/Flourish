@@ -23,11 +23,7 @@
 .shell-header .f-app-launcher-trigger:active {
     background: var(--f-chrome-click);
 }
-.f-app-launcher-trigger:focus-visible,
-.f-app-launcher-panel .f-menu-item:focus-visible {
+.f-app-launcher-trigger:focus-visible {
     outline: 2px solid var(--f-accent);
     outline-offset: -2px;
-}
-.f-app-launcher-panel .f-menu-item {
-    text-decoration: none;
 }

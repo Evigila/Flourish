@@ -1,0 +1,33 @@
+@using ArkheideSystem.Flourish.Blazor.Components
+@namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Data
+@attribute [ArkheideSystem.Gallery.Flourish.Blazor.Models.SampleFor("MultiStateButton", DescriptionKey = "Key.Sample_MultiStateButtonSample_Description")]
+@inherits LocalizedComponentBase
+
+<MultiStateButton State="Stage" Label="@Localization.Parse(TextKey.Sample_Action)">
+    @switch (Stage)
+    {
+        case 0:
+            <Button Icon="archive" OnClick="() => Stage = 1">@Localization.Parse(TextKey.Sample_Archive)</Button>
+            break;
+        case 1:
+            <Button Variant="ButtonVariant.Danger" OnClick="() => Stage = 2">@Localization.Parse(TextKey.Sample_ConfirmArchive)</Button>
+            <Button Variant="ButtonVariant.Secondary" data-f-multi-state-focus OnClick="() => Stage = 0">@Localization.Parse(TextKey.Common_Cancel)</Button>
+            break;
+        default:
+            <Button Variant="ButtonVariant.Secondary" Href="/records">@Localization.Parse(TextKey.Nav_Records)</Button>
+            <Button Variant="ButtonVariant.Secondary" OnClick="() => Stage = 1">@Localization.Parse(TextKey.Display_Back)</Button>
+            <Button Variant="ButtonVariant.Secondary" OnClick="() => Stage = 0">@Localization.Parse(TextKey.Common_Cancel)</Button>
+            break;
+    }
+</MultiStateButton>
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+    private int Stage;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Stage = Preview ? 1 : 0;
+    }
+}

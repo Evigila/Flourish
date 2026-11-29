@@ -1,7 +1,11 @@
 [
   {
-    "version": "1.4.13-preview",
+    "version": "1.4.14-preview",
     "changeKeys": []
+  },
+  {
+    "version": "1.4.13-release",
+    "changeKeys": ["Key.ChangeLog_AppTiles", "Key.ChangeLog_MultiStateActions"]
   },
   {
     "version": "1.4.12-release",

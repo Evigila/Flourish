@@ -1,0 +1,29 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+
+<div @attributes="AdditionalAttributes" class="f-app-uniform-grid"
+     data-f-app-grid-columns="@Columns" style="@GridStyle">@ChildContent</div>
+
+@code {
+    /// <summary>Exact positive column count. Omit to fit columns automatically.</summary>
+    [Parameter] public int? Columns { get; set; }
+
+    /// <summary>App tiles placed in their reading and tab order.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? GridStyle
+    {
+        get
+        {
+            var supplied = AdditionalAttributes?.TryGetValue("style", out var value) == true ? value?.ToString() : null;
+            if (Columns is not int columns) return supplied;
+            var columnStyle = FormattableString.Invariant($"--f-app-grid-columns:{columns}");
+            return string.IsNullOrWhiteSpace(supplied) ? columnStyle : $"{supplied.TrimEnd(';')};{columnStyle}";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Columns is <= 0) throw new ArgumentOutOfRangeException(nameof(Columns));
+    }
+}

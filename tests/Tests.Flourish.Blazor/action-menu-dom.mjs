@@ -263,8 +263,9 @@ await check('Native hover stays open across both regions and pointer clicks do n
     assert.equal(click.defaultPrevented, true); assert.equal(disclosure.open, true); assert.equal(nativePanel.popoverOpen, true);
 });
 await check('Click-only app launcher preserves native service links and supports keyboard selection', async () => {
-    const owner = new Node('div'), button = new Node(), panel = new Node('div');
+    const owner = new Node('div'), button = new Node(), panel = new Node('div'), grid = new Node('div');
     const links = [new Node('a'), new Node('a'), new Node('a')];
+    const labels = [new Node('span'), new Node('span'), new Node('span')];
     owner.setAttribute('data-f-popup','menu');
     owner.setAttribute('data-f-popup-dismiss-action','true');
     panel.setAttribute('data-f-popup-panel','');
@@ -273,8 +274,13 @@ await check('Click-only app launcher preserves native service links and supports
         link.setAttribute('role','menuitem');
         link.setAttribute('tabindex','-1');
         link.setAttribute('href','/service/' + index);
+        const tile = new Node('div');
+        tile.setAttribute('role','presentation');
+        tile.append(link,labels[index]);
+        grid.append(tile);
     }
-    panel.append(...links);
+    grid.setAttribute('role','presentation');
+    panel.append(grid);
     owner.append(button,panel);
     const root = new Node('div');
     root.append(owner);
@@ -296,6 +302,9 @@ await check('Click-only app launcher preserves native service links and supports
     assert.equal(document.activeElement,button);
     assert.equal(button.getAttribute('aria-expanded'),'false');
     button.emit('click',keyboardClick);
+    dispatchClick(labels[0]);
+    await Promise.resolve();
+    assert.equal(panel.popoverOpen,true);
     const linkClick = dispatchClick(links[0]);
     assert.equal(linkClick.defaultPrevented,false);
     await Promise.resolve();
@@ -590,18 +599,68 @@ if (browserPath) {
         assert.ok(Math.abs(result.form.height - 67.2) < .03);
         assert.ok(result.content.titleHeight > result.rect.titleHeight);
     });
-    await check('Launcher service icon and label are stacked in the same menu link', async () => {
-        const markup = '<div class="f-menu-panel f-app-launcher-panel" data-f-open>'
-            + '<a class="f-menu-item f-app-launcher-item" href="/service/" role="menuitem">'
-            + '<span class="f-icon" aria-hidden="true">●</span><span class="f-app-launcher-label">Foundation</span></a></div>';
-        const layout = await browserSessionFixture(markup, ({evaluate}) => evaluate("(() => {"
-            + "const link=document.querySelector('a'), first=link.firstElementChild.getBoundingClientRect(), second=link.lastElementChild.getBoundingClientRect();"
-            + "return {column:getComputedStyle(link).flexDirection, ordered:first.bottom<second.top,"
-            + "centered:Math.abs(first.x+first.width/2-second.x-second.width/2)<1,height:link.getBoundingClientRect().height};})()"));
-        assert.equal(layout.column,'column');
-        assert.equal(layout.ordered,true);
-        assert.equal(layout.centered,true);
-        assert.ok(layout.height>=64);
+    await check('App grids fit explicit narrow columns and highlight only the icon', async () => {
+        const tile = (label, menuItem = false) => '<div class="f-app-uniform-grid-item" role="presentation">'
+            + '<a class="f-button f-button-elevated f-app-uniform-grid-button f-app-uniform-grid-icon'
+            + (menuItem ? ' f-menu-item f-dropdown-item" role="menuitem" tabindex="-1' : '')
+            + '" href="/service/" aria-label="' + label + '"><span class="f-icon" aria-hidden="true">●</span></a>'
+            + '<span class="f-app-uniform-grid-label" aria-hidden="true">' + label + '</span></div>';
+        const phoneTiles = ['Foundation', 'Liquidity', 'People', 'Reference resources', 'Documentation', 'Reports'];
+        const markup = '<div id="phone" class="f-app-uniform-grid" data-f-app-grid-columns="5" style="width:250px;--f-app-grid-columns:5">'
+            + phoneTiles.map(label => tile(label)).join('') + '</div>'
+            + '<div id="automatic" class="f-app-uniform-grid" style="width:250px">' + phoneTiles.map(label => tile(label)).join('') + '</div>'
+            + '<div class="f-menu-panel f-app-launcher-panel" data-f-open><div id="launcher" class="f-app-uniform-grid"'
+            + ' data-f-app-grid-columns="3" style="--f-app-grid-columns:3" role="presentation">'
+            + phoneTiles.slice(0, 4).map(label => tile(label, true)).join('') + '</div></div>';
+        await browserSessionFixture(markup, async ({evaluate, send}) => {
+            const layout = await evaluate("(() => {"
+                + "const measure = id => { const grid = document.getElementById(id); return { width:grid.clientWidth, scroll:grid.scrollWidth,"
+                + "columns:getComputedStyle(grid).gridTemplateColumns.split(' ').map(parseFloat), items:Array.from(grid.children, tile=>{"
+                + "const box=tile.getBoundingClientRect(), link=tile.firstElementChild, icon=link.getBoundingClientRect(), label=tile.lastElementChild.getBoundingClientRect();"
+                + "return { width:box.width, top:box.top, iconWidth:icon.width, iconHeight:icon.height, labelBelow:label.top>icon.bottom,"
+                + "labelOutsideLink:!link.contains(tile.lastElementChild), centered:Math.abs(icon.x+icon.width/2-label.x-label.width/2)<1 }; }) }; };"
+                + "return { phone:measure('phone'), automatic:measure('automatic'), launcher:measure('launcher') }; })()");
+            assert.equal(layout.phone.columns.length, 5);
+            assert.equal(layout.automatic.columns.length, 2);
+            assert.equal(layout.launcher.columns.length, 3);
+            assert.equal(layout.phone.items[0].top, layout.phone.items[4].top);
+            assert.ok(layout.phone.items[5].top > layout.phone.items[4].top);
+            assert.ok(layout.launcher.items[3].top > layout.launcher.items[2].top);
+            for (const grid of Object.values(layout)) {
+                assert.equal(grid.scroll, grid.width);
+                assert.ok(grid.columns.every(width => Math.abs(width - grid.columns[0]) < .1));
+                assert.ok(grid.items.every(tile => tile.iconWidth <= tile.width && tile.labelBelow && tile.labelOutsideLink && tile.centered
+                    && Math.abs(tile.iconWidth - tile.iconHeight) < 1));
+            }
+
+            const paint = () => evaluate("(() => { const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
+                + "const tileStyle=getComputedStyle(icon.parentElement), iconStyle=getComputedStyle(icon); return {"
+                + "tileBackground:tileStyle.backgroundColor, labelColor:getComputedStyle(icon.nextElementSibling).color,"
+                + "tileOutline:tileStyle.outlineStyle, iconBackground:iconStyle.backgroundColor, iconOutline:iconStyle.outlineStyle,"
+                + "iconBorder:iconStyle.borderTopWidth, iconShadow:iconStyle.boxShadow }; })()");
+            await send('DOM.enable');
+            await send('CSS.enable');
+            const { root } = await send('DOM.getDocument');
+            const { nodeId } = await send('DOM.querySelector', { nodeId:root.nodeId, selector:'#launcher .f-app-uniform-grid-button' });
+            for (const theme of ['light', 'dark']) {
+                await evaluate("document.body.className='f-root f-theme-" + theme + "'");
+                const plain = await paint();
+                assert.equal(plain.iconBorder, '0px');
+                assert.notEqual(plain.iconShadow, 'none');
+                await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['hover'] });
+                const hover = await paint();
+                assert.notEqual(hover.iconBackground, plain.iconBackground);
+                assert.equal(hover.tileBackground, plain.tileBackground);
+                assert.equal(hover.labelColor, plain.labelColor);
+                await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['focus-visible'] });
+                const focus = await paint();
+                assert.equal(focus.tileOutline, 'none');
+                assert.equal(focus.iconOutline, 'solid');
+                assert.notEqual(focus.iconBackground, plain.iconBackground);
+                assert.equal(focus.labelColor, plain.labelColor);
+                await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:[] });
+            }
+        });
     });
     const pressKey = async (send, key, windowsVirtualKeyCode) => {
         const event = { key, code:key, windowsVirtualKeyCode };

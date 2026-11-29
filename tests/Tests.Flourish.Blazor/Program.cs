@@ -965,6 +965,7 @@ DataTableChecks.Register(tests);
 MultiSelectBoxChecks.Register(tests);
 ListViewChecks.Register(tests);
 SplitButtonChecks.Register(tests);
+MultiStateButtonChecks.Register(tests);
 ButtonUnavailableChecks.Register(tests);
 DialogResultChecks.Register(tests);
 ValidationMessagesChecks.Register(tests);

@@ -1,0 +1,14 @@
+@inherits LocalizedComponentBase
+@namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Content
+@attribute [SampleFor("AppUniformGrid")]
+
+<AppUniformGrid Columns="3">
+    <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_Documentation)" IconUrl="/gallery-favicon.svg" Href="/controls" />
+    <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_ReferenceResources)" Icon="inventory_2" Href="/controls/data" />
+    <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_SharedResources)" Icon="group" Href="/controls/content" />
+    <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_Archived)" Icon="archive" Disabled="true" Href="/controls" />
+</AppUniformGrid>
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+}

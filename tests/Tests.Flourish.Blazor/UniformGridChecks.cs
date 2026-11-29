@@ -12,6 +12,100 @@ internal static class UniformGridChecks
 {
     internal static void Register(List<(string Name, Func<Task> Run)> tests)
     {
+        tests.Add(("app grid links contain only the icon square and keep their visible label as the accessible name", async () =>
+        {
+            RenderFragment children = builder =>
+            {
+                builder.OpenComponent<AppUniformGridButton>(0);
+                builder.AddAttribute(1, nameof(AppUniformGridButton.Text), "Open <dashboard>");
+                builder.AddAttribute(2, nameof(AppUniformGridButton.Href), "/dashboard");
+                builder.AddAttribute(3, nameof(AppUniformGridButton.Icon), "folder");
+                builder.AddAttribute(4, nameof(AppUniformGridButton.IconUrl), "/dashboard.svg");
+                builder.AddAttribute(5, nameof(AppUniformGridButton.AdditionalAttributes), new Dictionary<string, object>
+                {
+                    ["data-enhance-nav"] = "false"
+                });
+                builder.CloseComponent();
+                builder.OpenComponent<AppUniformGridButton>(6);
+                builder.AddAttribute(7, nameof(AppUniformGridButton.Text), "Settings");
+                builder.AddAttribute(8, nameof(AppUniformGridButton.Href), "/settings");
+                builder.AddAttribute(9, nameof(AppUniformGridButton.Disabled), true);
+                builder.CloseComponent();
+            };
+            var html = await Render<AppUniformGrid>(new()
+            {
+                [nameof(AppUniformGrid.ChildContent)] = children,
+                [nameof(AppUniformGrid.AdditionalAttributes)] = new Dictionary<string, object>
+                {
+                    ["id"] = "application-shortcuts"
+                }
+            });
+            Require(Attribute(Tag(html, "div", "f-app-uniform-grid"), "id") == "application-shortcuts", "The grid lost its host attributes.");
+            var links = Tags(html, "f-app-uniform-grid-button");
+            Require(links.Count == 2 && links.All(link => link.StartsWith("<a ", StringComparison.Ordinal)
+                && HasClass(link, "f-app-uniform-grid-icon") && HasClass(link, "f-button-elevated")), "App icon squares did not render as native elevated links.");
+            Require(Attribute(links[0], "href") == "/dashboard" && Attribute(links[0], "data-enhance-nav") == "false", "The enabled tile lost its destination or navigation attributes.");
+            Require(Attribute(links[1], "href") == string.Empty && Attribute(links[1], "aria-disabled") == "true"
+                && Attribute(links[1], "tabindex") == "-1", "The disabled destination remains available or tabbable.");
+            Require(Attribute(links[0], "aria-label") == "Open <dashboard>" && Attribute(links[1], "aria-label") == "Settings"
+                && links.All(link => Attribute(link, "aria-hidden") != "true"), "The icon links lost their accessible names.");
+            var image = Regex.Match(html, "<img\\b[^>]*>").Value;
+            Require(Attribute(image, "src") == "/dashboard.svg" && Regex.IsMatch(image, "\\salt(?:=\"\")?(?=[\\s/>])")
+                && !html.Contains("data-icon=\"folder\"", StringComparison.Ordinal), $"The app image did not replace the glyph. Rendered image: {image}");
+            var fallback = Tag(html, "span", "f-icon");
+            Require(Attribute(fallback, "data-icon") == "apps", "A tile without an icon did not use the apps glyph.");
+            Require(Attribute(fallback, "aria-hidden") == "true", "The decorative fallback glyph is exposed to accessibility tools.");
+            var labels = Regex.Matches(html, @"</a>\s*<span\b[^>]*class=""f-app-uniform-grid-label""[^>]*>([^<]*)</span>")
+                .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).ToArray();
+            Require(labels.SequenceEqual(new[] { "Open <dashboard>", "Settings" }), "Visible app names are not passive siblings in reading order.");
+        }));
+        tests.Add(("app grid enforces a positive explicit column count and keeps automatic layout scoped", async () =>
+        {
+            var parameters = new Dictionary<string, object?>
+            {
+                [nameof(AppUniformGrid.Columns)] = 5,
+                [nameof(AppUniformGrid.AdditionalAttributes)] = new Dictionary<string, object>
+                {
+                    ["style"] = "max-width:320px;"
+                }
+            };
+            var fixedGrid = Tag(await Render<AppUniformGrid>(parameters), "div", "f-app-uniform-grid");
+            Require(Attribute(fixedGrid, "data-f-app-grid-columns") == "5"
+                && Attribute(fixedGrid, "style") == "max-width:320px;--f-app-grid-columns:5", "The explicit columns replaced host styles or lost their per-grid value.");
+
+            parameters[nameof(AppUniformGrid.Columns)] = null;
+            var automatic = Tag(await Render<AppUniformGrid>(parameters), "div", "f-app-uniform-grid");
+            Require(Attribute(automatic, "data-f-app-grid-columns") == string.Empty
+                && Attribute(automatic, "style") == "max-width:320px;", "The automatic layout acquired a fixed column count.");
+
+            foreach (var invalid in new[] { 0, -1 })
+            {
+                parameters[nameof(AppUniformGrid.Columns)] = invalid;
+                try { await Render<AppUniformGrid>(parameters); }
+                catch (ArgumentOutOfRangeException error) when (error.ParamName == nameof(AppUniformGrid.Columns)) { continue; }
+                throw new InvalidOperationException($"Invalid app grid column count {invalid} was accepted.");
+            }
+        }));
+        tests.Add(("an app tile without a destination has native button and disabled semantics", async () =>
+        {
+            var html = await Render<AppUniformGridButton>(new()
+            {
+                [nameof(AppUniformGridButton.Text)] = "Refresh",
+                [nameof(AppUniformGridButton.Icon)] = "refresh",
+                [nameof(AppUniformGridButton.Disabled)] = true,
+                [nameof(AppUniformGridButton.AdditionalAttributes)] = new Dictionary<string, object>
+                {
+                    ["aria-label"] = "Refresh data"
+                }
+            });
+            var button = Tag(html, "button", "f-app-uniform-grid-button");
+            Require(Attribute(button, "type") == "button" && Regex.IsMatch(button, "\\sdisabled(?:[\\s=>])"), "The app action lost its native button semantics.");
+            Require(Attribute(button, "aria-label") == "Refresh data", "The app action replaced its explicit accessible name.");
+            Require(Regex.IsMatch(html, @"</button>\s*<span\b[^>]*class=""f-app-uniform-grid-label""[^>]*>Refresh</span>"),
+                "The visible app action label is part of the hit target.");
+            Require(Attribute(Tag(html, "span", "f-icon"), "data-icon") == "refresh", "A supplied glyph did not appear.");
+        }));
+
         tests.Add(("information cells render one encoded label value pair without headings actions or icon tracks", async () =>
         {
             var value = "tenant-" + new string('x', 160) + "<private>";

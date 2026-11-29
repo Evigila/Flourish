@@ -3244,6 +3244,11 @@
     "zh-CN": "静态只读 ListView 复用 DataTable 的表格样式和列格式，完整显示宿主传入的 25 条虚构记录。没有搜索、排序、分页、选中或行操作；需要这些动态能力时使用 DataTable。\n名称列提供行标题。说明中的长文本可以换行，null 显示为空；可用列通过只读模板展示带可访问说明的符号。\n同一列契约在空数据时仍保留标题；宿主负责获取数据和选择真实的空状态。",
     "pt-BR": "ListView estático somente leitura compartilha estilo/formatação de DataTable e mostra os 25 registros fictícios. Sem busca, ordenação, paginação, seleção ou ações; use DataTable quando precisar dessas capacidades.\nA coluna de nome fornece títulos de linha. Descrições longas quebram, null aparece vazio e a coluna de disponibilidade usa símbolo somente leitura com descrição acessível.\nO mesmo contrato mantém títulos com dados vazios; o host busca dados e escolhe o estado vazio real."
   },
+  "Sample_MultiStateButtonSample_Description": {
+    "en-US": "Archive opens a confirmation. Cancel keeps focus safe and returns to the first step. Confirm shows three ordinary actions, including a native link.",
+    "zh-CN": "归档操作会展开确认。取消项优先获得焦点，并返回第一阶段。确认后显示三个普通操作，其中包括一个原生链接。",
+    "pt-BR": "Arquivar abre a confirmação. Cancelar recebe o foco e retorna à primeira etapa. Confirmar mostra três ações comuns, incluindo um link nativo."
+  },
   "Sample_SplitButtonSample_Description": {
     "en-US": "The upper example uses MenuContent for native navigation; the complete login page demonstrates form submission. Recovery/registration link only to the demo overview.\nThe lower example uses a controlled secondary action to reveal export formats. Every action updates local state only.",
     "zh-CN": "上方通过 MenuContent 展示原生导航；完整登录页演示表单提交。恢复与注册仅链接到演示总览。\n下方使用受控次按钮展开导出格式，所有动作只更新本地状态。",

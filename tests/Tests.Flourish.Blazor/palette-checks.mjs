@@ -495,7 +495,8 @@ test("foundation exposes the seventeen-role palette to documents and Flourish su
   assertMode(systemMode, dark, "System dark mode");
   assert.equal(base.get("--f-charcoal"), "#3C3932");
   assert.equal(base.get("--f-primary-light"), "var(--f-charcoal)");
-  assert.equal(base.get("--f-accent-light"), "#705414");
+  assert.equal(base.get("--f-dark-gold"), "#705414");
+  assert.equal(base.get("--f-accent-light"), "var(--f-dark-gold)");
   assert.equal(base.get("--f-primary-dark"), "#BBD7C9");
   assert.equal(base.get("--f-accent-dark"), "#75CBB2");
   assert.equal(base.get("--f-surface-light"), "#FFFFFF");
@@ -536,7 +537,8 @@ test("foundation exposes the seventeen-role palette to documents and Flourish su
     assert.equal(mode.get("--f-chrome"), "var(--f-canvas)", `${name} chrome must use Canvas.`);
     assert.equal(mode.get("--f-chrome-ink"), "var(--f-text)", `${name} chrome ink must use Text.`);
   }
-  assert.equal(base.get("--f-secondary-navigation-surface"), "#F5F1EA");
+  assert.equal(base.get("--f-beige"), "#F5F1EA");
+  assert.equal(base.get("--f-secondary-navigation-surface"), "var(--f-beige)");
   assert.equal(base.get("--f-secondary-navigation-preview"), "var(--f-surface-light)");
   assert.equal(darkMode.get("--f-secondary-navigation-surface"), "initial");
   assert.equal(systemMode.get("--f-secondary-navigation-surface"), "initial");
@@ -557,6 +559,30 @@ test("foundation exposes the seventeen-role palette to documents and Flourish su
   assert.equal(base.get("--f-chrome-click-light"), "var(--f-chrome-preview-light)");
   assert.equal(base.get("--f-chrome-ink"), "var(--f-chrome-ink-light)");
   assert.equal(base.get("--f-chrome-ink-light"), "var(--f-text)");
+});
+
+test("application shortcuts paint only their beige icon square with inverse dark-gold feedback", async () => {
+  const design = withoutComments(await readFile(join(designCssRoot, "app-uniform-grid.css"), "utf8"));
+  const framework = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/app-uniform-grid.css"), "utf8"));
+  const base = blockFor(design, ".f-app-uniform-grid-button.f-button");
+  const interaction = blockFor(design, ".f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true])");
+  const label = blockFor(design, ".f-app-uniform-grid-label");
+  const focus = blockFor(design, ".f-app-uniform-grid-button.f-button:focus-visible");
+  const target = blockFor(framework, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button");
+  const motion = blockFor(framework, "@media (prefers-reduced-motion: no-preference)");
+  assert.deepEqual([property(base, "background"), property(base, "color")], ["var(--f-beige)", "var(--f-text-light)"]);
+  assert.deepEqual([property(interaction, "background"), property(interaction, "color")], ["var(--f-dark-gold)", "var(--f-surface-light)"]);
+  assert.equal(property(base, "box-shadow"), "var(--f-shadow-control)");
+  assert.equal(property(label, "background"), undefined);
+  assert.equal(property(label, "color"), "var(--f-text)");
+  assert.match(property(focus, "outline"), /var\(--f-surface-light\)$/);
+  assert.equal(property(target, "inline-size"), "min(100%, 64px)");
+  assert.equal(property(target, "aspect-ratio"), "1");
+  assert.equal(property(target, "padding"), "0");
+  assert.equal(property(target, "border"), "0");
+  assert.equal(property(blockFor(motion, ".f-app-uniform-grid-button:active:not(:disabled):not([aria-disabled=true])"), "transform"), "scale(.94)");
+  const behavior = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/primitives/behavior.css"), "utf8"));
+  assert.equal(property(blockFor(behavior, ".f-app-launcher-panel.f-menu-panel"), "width"), "min(22rem, calc(100vw - 24px))");
 });
 
 test("click roles are exact ninety-percent preview channels", async () => {
@@ -1025,7 +1051,8 @@ test("default reading, selected and preview foregrounds stay readable in both mo
       ["text", "surface-click"], ["surface", "primary-preview"], ["surface", "primary-click"],
       ["surface", "accent-click"], ["chrome-ink", "chrome-click"], ["chrome-ink", "chrome-preview"], ["chrome-ink", "chrome"],
       ["info-text", "surface"], ["warning-ink", "warning-background"],
-      ["surface-light", "preview-danger"], ["surface-light", "click-danger"], ["table-header-ink", "table-header-surface"]];
+      ["surface-light", "preview-danger"], ["surface-light", "click-danger"], ["table-header-ink", "table-header-surface"],
+      ["text-light", "beige"], ["surface-light", "dark-gold"]];
     if (index === 0) pairs.push(["text", "secondary-navigation-surface"], ["muted", "secondary-navigation-surface"],
       ["text", "secondary-navigation-preview"]);
     for (const [foreground, background] of pairs) {

@@ -1,0 +1,51 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+
+<div class="f-app-uniform-grid-item" role="presentation">
+    <Button Variant="ButtonVariant.Elevated" Href="@Href" Disabled="Disabled" OnClick="OnClick"
+            AdditionalAttributes="ButtonAttributes" Class="f-app-uniform-grid-button f-app-uniform-grid-icon">
+        @if (!string.IsNullOrWhiteSpace(IconUrl))
+        {
+            <img src="@IconUrl" alt="" width="40" height="40" />
+        }
+        else
+        {
+            <Icon Name="@(string.IsNullOrWhiteSpace(Icon) ? "apps" : Icon)" />
+        }
+    </Button>
+    <span class="f-app-uniform-grid-label" aria-hidden="true">@Text</span>
+</div>
+
+@code {
+    /// <summary>Visible label and default accessible name for the app.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>Destination when the tile is a link.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>Material Symbols icon name. Defaults to the apps glyph.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>Optional decorative logo displayed in place of the glyph.</summary>
+    [Parameter] public string? IconUrl { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private IReadOnlyDictionary<string, object> ButtonAttributes
+    {
+        get
+        {
+            var attributes = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            if (AdditionalAttributes is not null)
+            {
+                foreach (var (name, value) in AdditionalAttributes)
+                    attributes[name] = value;
+            }
+
+            if (!attributes.TryGetValue("aria-label", out var label) || string.IsNullOrWhiteSpace(label?.ToString()))
+                attributes["aria-label"] = Text;
+            return attributes;
+        }
+    }
+}

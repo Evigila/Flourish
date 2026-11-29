@@ -1,0 +1,66 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @attributes="AdditionalAttributes" @ref="root" class="@($"f-multi-state-button {Class}".TrimEnd())"
+     role="group" aria-label="@Label" tabindex="-1" data-f-multi-state="@State">
+    <div @key="State" class="f-multi-state-button-content">@ChildContent</div>
+</div>
+
+@code {
+    /// <summary>Identifies the current stage. A different value replaces the previous stage's controls.</summary>
+    [Parameter] public int State { get; set; }
+    /// <summary>Accessible name for the action group, shared across stages.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    /// <summary>One or more direct Button components for the current stage.</summary>
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private bool disposed;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(State);
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || disposed) return;
+        try
+        {
+            var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Arkheide.Flourish.Blazor.Framework/patterns/multi-state-button.js");
+            if (disposed)
+            {
+                await imported.DisposeAsync();
+                return;
+            }
+
+            module = imported;
+            await imported.InvokeVoidAsync("attachMultiStateButton", root);
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        if (module is not { } attached) return;
+        module = null;
+        try
+        {
+            await attached.InvokeVoidAsync("detachMultiStateButton", root);
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException) { }
+        finally
+        {
+            try { await attached.DisposeAsync(); }
+            catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException) { }
+        }
+    }
+}

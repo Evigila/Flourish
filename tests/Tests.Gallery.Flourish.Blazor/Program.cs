@@ -81,7 +81,11 @@ internal static class Program
             await CheckPage(provider, scenario);
 
         var entries = ComponentCatalog.Groups.SelectMany(group => group.Entries).ToArray();
-        Check(entries.Length == 90 && entries.Count(entry => entry.Name == "Primitives.AppLauncher") == 1, "Expected 90 guides, including one AppLauncher guide.");
+        Check(entries.Length == 93 && entries.Count(entry => entry.Name == "Primitives.AppLauncher") == 1, "Expected 93 guides, including one AppLauncher guide.");
+        Check(entries.Count(entry => entry.ComponentType == typeof(MultiStateButton)) == 1, "The multistate button needs one production guide.");
+        Check(entries.Count(entry => entry.ComponentType == typeof(AppUniformGrid)) == 1
+            && entries.Count(entry => entry.ComponentType == typeof(AppUniformGridButton)) == 1,
+            "The app shortcut grid and its tile each need one production guide.");
         Check(entries.Count(entry => entry.ComponentType == typeof(FloatingNotice)) == 1, "FloatingNotice must have one production guide.");
         Check(entries.Count(entry => entry.ComponentType == typeof(NavigationTree)) == 1, "NavigationTree must have one explicit production guide.");
         Check(entries.Count(entry => entry.ComponentType == typeof(StepIndicator)) == 1, "StepIndicator must have one explicit production guide.");

@@ -1,0 +1,9 @@
+@inherits LocalizedComponentBase
+@namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Data
+@attribute [SampleFor("AppUniformGridButton")]
+
+<AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_Documentation)" Icon="article" Href="/controls" />
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+}

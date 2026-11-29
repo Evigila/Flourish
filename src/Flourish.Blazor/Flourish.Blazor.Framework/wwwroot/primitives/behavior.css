@@ -223,21 +223,7 @@
     border-radius: 50%;
 }
 .f-app-launcher-panel.f-menu-panel {
-    width: 14rem;
-    text-align: start;
-}
-
-.f-app-launcher-panel.f-menu-panel > .f-app-launcher-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 64px;
-    gap: 4px;
-    text-align: center;
-}
-.f-app-launcher-item > .f-icon {
-    --f-icon-size: var(--f-icon-primary-size, 24px);
+    width: min(22rem, calc(100vw - 24px));
 }
 
 /* ShellHeader.css */

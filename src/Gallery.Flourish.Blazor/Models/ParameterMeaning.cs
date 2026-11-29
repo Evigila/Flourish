@@ -116,6 +116,7 @@ internal static class ParameterMeaning
         "MessageFormatter" => "Key.Parameter_MessageFormatter",
         "ParsingErrorMessage" => "Key.Parameter_ParsingErrorMessage",
         "OnClick" => "Key.Parameter_OnClick",
+        "State" when parameter.DeclaringType == typeof(Controls.MultiStateButton) => "Key.Parameter_State_MultiStateButton",
         "OpenOnHover" => "Key.Parameter_OpenOnHover",
         "Strength" => "Key.Parameter_Strength",
         "Actions" => typeof(RenderFragment).IsAssignableFrom(parameter.PropertyType)
@@ -305,6 +306,7 @@ internal static class ParameterMeaning
         "Href" or "HomeHref" or "ParentHref" or "IdentityHref" => "Key.Parameter_Href",
         "ParentLabel" => "Key.Parameter_ParentLabel",
         "IdentityName" or "BrandName" or "ApplicationTitle" => "Key.Parameter_IdentityName",
+        "IconUrl" => "Key.Parameter_IconUrl",
         "LogoPath" => "Key.Parameter_LogoPath",
         "Match" => "Key.Parameter_Match",
         "IsCurrent" => "Key.Parameter_IsCurrent",
