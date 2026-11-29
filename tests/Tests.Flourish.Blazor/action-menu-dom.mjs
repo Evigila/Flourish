@@ -633,11 +633,14 @@ if (browserPath) {
                     && Math.abs(tile.iconWidth - tile.iconHeight) < 1));
             }
 
-            const paint = () => evaluate("(() => { const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
+            const paint = () => evaluate("(async () => { await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));"
+                + "const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
                 + "const tileStyle=getComputedStyle(icon.parentElement), iconStyle=getComputedStyle(icon); return {"
                 + "tileBackground:tileStyle.backgroundColor, labelColor:getComputedStyle(icon.nextElementSibling).color,"
                 + "tileOutline:tileStyle.outlineStyle, iconBackground:iconStyle.backgroundColor, iconOutline:iconStyle.outlineStyle,"
-                + "iconBorder:iconStyle.borderTopWidth, iconShadow:iconStyle.boxShadow }; })()");
+                + "iconColor:iconStyle.color, iconBorder:iconStyle.borderTopWidth, iconShadow:iconStyle.boxShadow }; })()");
+            await send('Page.bringToFront');
+            await send('Emulation.setFocusEmulationEnabled', {enabled:true});
             await send('DOM.enable');
             await send('CSS.enable');
             const { root } = await send('DOM.getDocument');
@@ -645,18 +648,27 @@ if (browserPath) {
             for (const theme of ['light', 'dark']) {
                 await evaluate("document.body.className='f-root f-theme-" + theme + "'");
                 const plain = await paint();
+                assert.equal(plain.iconBackground, 'rgb(245, 241, 234)');
                 assert.equal(plain.iconBorder, '0px');
                 assert.notEqual(plain.iconShadow, 'none');
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['hover'] });
                 const hover = await paint();
-                assert.notEqual(hover.iconBackground, plain.iconBackground);
+                if (hover.iconBackground !== 'rgb(112, 84, 20)') {
+                    const state = await evaluate("(() => {const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
+                        + "return {browser:navigator.userAgent, focused:document.hasFocus(), visible:document.visibilityState,"
+                        + "hover:icon.matches(':hover'), forcedColors:matchMedia('(forced-colors: active)').matches,"
+                        + "gold:getComputedStyle(icon).getPropertyValue('--f-dark-gold')};})()");
+                    console.log('App tile hover state', {theme, plain, hover, state});
+                }
+                assert.equal(hover.iconBackground, 'rgb(112, 84, 20)', theme + ' app tile hover');
+                assert.equal(hover.iconColor, 'rgb(255, 255, 255)');
                 assert.equal(hover.tileBackground, plain.tileBackground);
                 assert.equal(hover.labelColor, plain.labelColor);
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['focus-visible'] });
                 const focus = await paint();
                 assert.equal(focus.tileOutline, 'none');
                 assert.equal(focus.iconOutline, 'solid');
-                assert.notEqual(focus.iconBackground, plain.iconBackground);
+                assert.equal(focus.iconBackground, hover.iconBackground);
                 assert.equal(focus.labelColor, plain.labelColor);
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:[] });
             }

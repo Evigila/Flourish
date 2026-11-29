@@ -1,4 +1,9 @@
 {
+  "ChangeLog_Unpublished1413": {
+    "en-US": "The 1.4.13-release tag did not produce NuGet packages because a browser hover check failed in CI.",
+    "zh-CN": "1.4.13-release 标签的浏览器悬停检查未通过 CI 验证，该版本未发布到 NuGet。",
+    "pt-BR": "A versão 1.4.13-release não chegou ao NuGet porque o teste de passagem do ponteiro falhou no navegador da integração contínua."
+  },
   "ChangeLog_AppTiles": {
     "en-US": "Use AppUniformGrid and AppUniformGridButton to arrange apps in columns. The launcher displays three columns, and each tile responds to pointer input on its raised icon square.",
     "zh-CN": "使用 AppUniformGrid 和 AppUniformGridButton 按列排列应用。启动器以三列显示应用，鼠标和触摸操作仅在带阴影的方形图标内生效。",
