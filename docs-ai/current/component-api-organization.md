@@ -36,6 +36,8 @@ ReferenceDropdown uses Value/ValueChanged for a nullable scalar reference. Multi
 
 Supported Class/AdditionalAttributes and semantic/named slots are composition contracts, not authorization for host geometry or skin substitutes. Field.Actions holds associated ordinary actions separately from the input context. Native input names, ValueExpression, disabled/busy behavior, caret/masks and progressive form semantics remain explicit.
 
+In Blazor Design, Field places the label of supported text, number and selection controls inside the rounded outline. Focus, an open picker or a value floats the same label onto the top edge. Custom input hints remain available on focus. Standard native and custom option selection surfaces retain their own styling. A Field containing an action or composite control without a field input keeps its external label layout.
+
 Plain Button Text and ChildContent keep natural line boxes, and native buttons and links both center wrapped labels by default. Contextual styles retain their own label alignment. Button structured Text/Description/TrailingText remains one encoded action rather than several independently interactive elements. Native and interactive menu owners retain their own focus/disclosure behavior. A native details fallback is not a promise of enhanced arrow navigation before JavaScript.
 
 ## Layout, interaction and lifetime
@@ -77,3 +79,7 @@ Automated render/event/DOM/actual-CSS/catalog/package-consumer checks are mainta
 7. Native WPF bindings, actual owner windows, OS file/date dialogs, display scaling and lifecycle cleanup.
 
 No Computer Use, real authentication, new dependency, publication or fresh visual acceptance is performed by this document consolidation.
+
+### AppUniformGrid
+
+Use RowGap for vertical spacing in pixels. LabelForeground takes a CSS color, and LabelShadow controls the title shadow. For static markup, a nonempty OrderStorageKey enables browser-local ordering of direct AppUniformGridButton children with unique ItemKey values. Keep interactive rendering in control of its own child ordering by omitting OrderStorageKey.

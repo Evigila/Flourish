@@ -78,6 +78,16 @@ internal static class UniformGridChecks
             Require(Attribute(automatic, "data-f-app-grid-columns") == string.Empty
                 && Attribute(automatic, "style") == "max-width:320px;", "The automatic layout acquired a fixed column count.");
 
+            parameters[nameof(AppUniformGrid.RowGap)] = 26;
+            parameters[nameof(AppUniformGrid.LabelForeground)] = "black";
+            parameters[nameof(AppUniformGrid.LabelShadow)] = false;
+            parameters[nameof(AppUniformGrid.OrderStorageKey)] = "test-launcher";
+            var customized = Tag(await Render<AppUniformGrid>(parameters), "div", "f-app-uniform-grid");
+            Require(Attribute(customized, "data-f-app-grid-label-shadow") == "none"
+                && Attribute(customized, "data-f-app-grid-order-key") == "test-launcher"
+                && Attribute(customized, "style") == "max-width:320px;--f-app-grid-row-gap:26px;--f-app-grid-label-color:black",
+                "The grid did not keep the requested appearance or reorder scope.");
+
             foreach (var invalid in new[] { 0, -1 })
             {
                 parameters[nameof(AppUniformGrid.Columns)] = invalid;

@@ -1,45 +1,36 @@
 .f-app-uniform-grid-label {
-    color: var(--f-text);
-    font: 650 var(--f-type-body, 14px)/1.25 var(--f-font, sans-serif);
+    color: var(--f-app-grid-label-color, var(--f-surface-light));
+    font: 400 var(--f-type-body, 14px)/1.25 var(--f-font, sans-serif);
+    text-shadow: 0 1px 2px var(--f-text-light), 0 0 4px var(--f-text-light);
 }
 
-.f-app-uniform-grid-button.f-button {
+.f-app-uniform-grid[data-f-app-grid-label-shadow=none] .f-app-uniform-grid-label {
+    text-shadow: none;
+}
+
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button {
     color: var(--f-text-light);
-    background: var(--f-beige);
+    background: var(--f-surface-light);
+    box-shadow: none;
+}
+
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :active):not(:disabled):not([aria-disabled=true]) {
+    background: var(--f-surface-light);
+}
+
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:hover:not(:disabled):not([aria-disabled=true]) {
     box-shadow: var(--f-shadow-control);
 }
 
-.f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true]) {
-    color: var(--f-surface-light);
-    background: var(--f-dark-gold);
-}
-
-.f-app-uniform-grid-button.f-button:focus-visible {
-    outline: var(--f-focus-width, 3px) solid var(--f-surface-light);
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:focus-visible {
+    outline: var(--f-focus-width, 3px) solid Highlight;
     outline-offset: -3px;
 }
 
-.f-app-uniform-grid-button.f-button:is(:disabled, [aria-disabled=true]) {
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:disabled, [aria-disabled=true]) {
     color: var(--f-ink-soft);
-    background: var(--f-beige);
-}
-
-.f-app-uniform-grid-button:is(:disabled, [aria-disabled=true]) + .f-app-uniform-grid-label {
-    color: var(--f-disabled);
 }
 
 .f-app-uniform-grid-button:is(:disabled, [aria-disabled=true]) > img {
     opacity: .55;
-}
-
-@media (forced-colors: active) {
-    .f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true]) {
-        forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
-    }
-
-    .f-app-uniform-grid-button.f-button:focus-visible {
-        outline-color: HighlightText;
-    }
 }

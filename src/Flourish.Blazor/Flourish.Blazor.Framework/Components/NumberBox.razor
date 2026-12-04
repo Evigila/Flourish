@@ -6,6 +6,8 @@
 @inject IJSRuntime JS
 
 <input @ref="Element" @attributes="AdditionalAttributes" name="@NameAttributeValue" type="number" inputmode="decimal" id="@(Id ?? Field?.Id)" class="f-input @CssClass"
+       data-f-field-input="@(Field is not null ? string.Empty : null)"
+       placeholder="@(AdditionalAttributes?.GetValueOrDefault("placeholder")?.ToString() ?? (Field is not null ? " " : null))"
        value="@CurrentValueAsString" step="@Step" min="@Min" max="@Max" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)"
        aria-invalid="@InputSemantics.Invalid(EditContext, FieldIdentifier, Field, AdditionalAttributes)" aria-describedby="@Description" @oninput="InputCallback" @onchange="ChangeCallback" />
 

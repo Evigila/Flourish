@@ -48,7 +48,8 @@ export function attachAccessFormSpacing(root) {
             const label = field?.querySelector(':scope > .f-field-label');
             if (!label || !owns(field)) return;
             labels.add(label);
-            const height = label.getClientRects().length ? label.getBoundingClientRect().height : 0;
+            const height = getComputedStyle(label).position !== 'absolute' && label.getClientRects().length
+                ? label.getBoundingClientRect().height : 0;
             const gap = Number.parseFloat(getComputedStyle(field).rowGap) || 0;
             targets.set(action, `${height > 0 ? height + gap : 0}px`);
         }

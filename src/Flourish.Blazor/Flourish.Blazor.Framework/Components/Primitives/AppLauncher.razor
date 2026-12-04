@@ -14,7 +14,7 @@
         </button>
         <div class="f-menu-panel f-app-launcher-panel" id="@PanelId" data-f-popup-panel popover="manual"
              role="menu" aria-label="@Label">
-            <AppUniformGrid Columns="3" role="presentation">
+            <AppUniformGrid Columns="3" RowGap="12" LabelForeground="var(--f-text)" LabelShadow="false" role="presentation">
                 @foreach (var item in Items)
                 {
                     <AppUniformGridButton Href="@item.Href" Text="@item.Label" Icon="@item.Icon"

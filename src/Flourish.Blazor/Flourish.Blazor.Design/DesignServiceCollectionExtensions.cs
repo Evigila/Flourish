@@ -14,11 +14,19 @@ public static class DesignServiceCollectionExtensions
         Action<IAppearanceBuilder>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        return services.AddFlourishDesign(appearance =>
+        return RegisterDesign(services, appearance =>
         {
             var section = configuration.GetSection("Flourish:Appearance");
+            var useAmethyst = string.Equals(section["Palette"], "Amethyst", StringComparison.OrdinalIgnoreCase);
+            if (useAmethyst)
+                appearance.SetAmethyst();
+            else if (section["Palette"] is { Length: > 0 } preset)
+                throw new ArgumentException($"Unknown Flourish appearance palette '{preset}'.", nameof(configuration));
             if (section["Primary"] is not null || section["Accent"] is not null)
-                appearance.SetColors(section["Primary"] ?? AppearancePalette.DefaultPrimary, section["Accent"] ?? AppearancePalette.DefaultAccent);
+            {
+                var defaults = useAmethyst ? AppearancePalette.Amethyst : AppearancePalette.Default;
+                appearance.SetColors(section["Primary"] ?? defaults.Primary, section["Accent"] ?? defaults.Accent);
+            }
             if (section["Theme"] is not null)
                 appearance.SetTheme(section.GetValue<ApplicationTheme>("Theme"));
             if (section["FontFamily"] is { } font) appearance.SetFont(font);
@@ -26,13 +34,16 @@ public static class DesignServiceCollectionExtensions
         });
     }
 
-    public static IServiceCollection AddFlourishDesign(this IServiceCollection services, Action<IAppearanceBuilder>? configure = null)
+    public static IServiceCollection AddFlourishDesign(this IServiceCollection services, Action<IAppearanceBuilder>? configure = null) =>
+        RegisterDesign(services, appearance => configure?.Invoke(appearance));
+
+    private static IServiceCollection RegisterDesign(IServiceCollection services, Action<AppearanceBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(services);
         if (services.Any(service => service.ServiceType == typeof(DesignOptions)))
             throw new InvalidOperationException("AddFlourishDesign can only be configured once per host.");
         var builder = new AppearanceBuilder();
-        configure?.Invoke(builder);
+        configure(builder);
         services.AddSingleton(builder.Complete());
         services.AddScoped<AppearanceService>();
         services.AddScoped<IAppearanceService>(provider => provider.GetRequiredService<AppearanceService>());

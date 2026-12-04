@@ -6,14 +6,18 @@
 
 <span class="search-autocomplete" @ref="Root" data-f-popup-strength="@Strength.ToString().ToLowerInvariant()" @onfocusout="CloseAsync">
     <input @ref="Input" id="@Id" class="f-input"
+           data-f-field-input="@(Field is not null ? "" : null)"
+           data-f-field-filled="@(Field is not null ? (string.IsNullOrEmpty(Value) ? "false" : "true") : null)"
            type="search"
            form="@Form"
            value="@Value"
            maxlength="@MaximumLength"
-           placeholder="@Placeholder"
+           placeholder="@(Placeholder ?? (Field is not null ? " " : null))"
            autocomplete="off"
            role="combobox"
            aria-autocomplete="list"
+           aria-labelledby="@Field?.LabelId"
+           aria-describedby="@Field?.Description(null)"
            aria-expanded="@(IsOpen ? "true" : "false")"
            aria-controls="@ListboxId"
            aria-activedescendant="@ActiveOptionId"
@@ -56,6 +60,7 @@
 </span>
 
 @code {
+    [CascadingParameter] private FieldContext? Field { get; set; }
     private string EffectiveResultsLabel => DefaultText(nameof(ResultsLabel), ResultsLabel, "Search_Suggestions", "Search suggestions");
     private string EffectiveEmptyText => DefaultText(nameof(EmptyText), EmptyText, "Selection_NoResults", "No results found.");
     [Parameter, EditorRequired]

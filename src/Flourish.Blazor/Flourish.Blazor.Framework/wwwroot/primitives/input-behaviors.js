@@ -5,7 +5,7 @@ import { initializePrimaryNavigationPreviews } from '../patterns/primary-navigat
 
 const selectableInputTypes = new Set(["text", "email", "tel", "url", "number"]);
 const accessFormRoots = new Set();
-let noticeModule, headingModule, gridDividerModule;
+let noticeModule, headingModule, gridDividerModule, appGridModule;
 function synchronizeAccessForms() {
     // Static SSR controls have no component after-render callback.
     if (document.querySelectorAll('[data-f-notice-frame]').length)
@@ -14,6 +14,8 @@ function synchronizeAccessForms() {
         (headingModule ??= import('../patterns/page-heading.js')).then(module => module.initializePageHeadings(document));
     if (document.querySelectorAll('.f-uniform-grid,.f-form-actions').length)
         (gridDividerModule ??= import('../patterns/uniform-grid-dividers.js')).then(module => module.initializeGridDividers(document));
+    if (document.querySelectorAll('[data-f-app-grid-order-key]').length)
+        (appGridModule ??= import('../patterns/app-uniform-grid-order.js')).then(module => module.initializeAppUniformGrids(document));
     initializePopups(document);
     initializePresentationProgress(document);
     initializeShellHeaders(document);

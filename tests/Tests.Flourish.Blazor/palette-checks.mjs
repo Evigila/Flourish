@@ -11,7 +11,24 @@ const repositoryRoot = resolve(testDirectory, "../..");
 const blazorRoot = join(repositoryRoot, "src/Flourish.Blazor");
 const designCssRoot = join(blazorRoot, "Flourish.Blazor.Design/wwwroot");
 const foundationPath = join(designCssRoot, "foundation.css");
+const amethystPath = join(designCssRoot, "amethyst.css");
 const aliasesPath = join(designCssRoot, "theme-aliases.css");
+
+test("outlined fields track live values and open pickers with an inset focus stroke", async () => {
+  const css = withoutComments(await readFile(join(designCssRoot, "floating-field.css"), "utf8"));
+  const label = matchingRule(css, "floating label paint", rule => rule.selector.startsWith(".f-field:has") &&
+    rule.selector.endsWith("> .f-field-label") && property(rule.body, "position") === "absolute");
+  assert.equal(property(label.body, "inset-block-start"), "var(--f-floating-label-block)");
+  assert.equal(property(label.body, "pointer-events"), "none");
+  assert.match(css, /:not\(:placeholder-shown\)/);
+  assert.match(css, /option:checked:not\(\[value=""\]\)/);
+  assert.match(css, /\[aria-expanded="true"\]/);
+  const focus = matchingRule(css, "control border focus", rule =>
+    property(rule.body, "box-shadow") === "inset 0 0 0 1px var(--f-accent)");
+  assert.equal(property(focus.body, "border-color"), "var(--f-accent)");
+  assert.equal(property(focus.body, "outline"), "none");
+  assert.doesNotMatch(css, /border-radius\s*:|(?:option:checked|selection-option)\s*\{/);
+});
 
 test("presentation layout separates full-width backgrounds from centered content and guards hidden offers behind enhancement", async () => {
   const frameworkRoot = join(blazorRoot, "Flourish.Blazor.Framework/wwwroot");
@@ -561,21 +578,26 @@ test("foundation exposes the seventeen-role palette to documents and Flourish su
   assert.equal(base.get("--f-chrome-ink-light"), "var(--f-text)");
 });
 
-test("application shortcuts paint only their beige icon square with inverse dark-gold feedback", async () => {
+test("application shortcuts keep white icon squares with hover elevation and use configurable body labels", async () => {
   const design = withoutComments(await readFile(join(designCssRoot, "app-uniform-grid.css"), "utf8"));
   const framework = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/app-uniform-grid.css"), "utf8"));
-  const base = blockFor(design, ".f-app-uniform-grid-button.f-button");
-  const interaction = blockFor(design, ".f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true])");
+  const base = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button");
+  const interaction = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :active):not(:disabled):not([aria-disabled=true])");
+  const hover = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:hover:not(:disabled):not([aria-disabled=true])");
   const label = blockFor(design, ".f-app-uniform-grid-label");
-  const focus = blockFor(design, ".f-app-uniform-grid-button.f-button:focus-visible");
+  const focus = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:focus-visible");
   const target = blockFor(framework, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button");
   const motion = blockFor(framework, "@media (prefers-reduced-motion: no-preference)");
-  assert.deepEqual([property(base, "background"), property(base, "color")], ["var(--f-beige)", "var(--f-text-light)"]);
-  assert.deepEqual([property(interaction, "background"), property(interaction, "color")], ["var(--f-dark-gold)", "var(--f-surface-light)"]);
-  assert.equal(property(base, "box-shadow"), "var(--f-shadow-control)");
+  assert.deepEqual([property(base, "background"), property(base, "color")], ["var(--f-surface-light)", "var(--f-text-light)"]);
+  assert.equal(property(interaction, "background"), "var(--f-surface-light)");
+  assert.equal(property(hover, "box-shadow"), "var(--f-shadow-control)");
+  assert.equal(property(base, "box-shadow"), "none");
   assert.equal(property(label, "background"), undefined);
-  assert.equal(property(label, "color"), "var(--f-text)");
-  assert.match(property(focus, "outline"), /var\(--f-surface-light\)$/);
+  assert.equal(property(label, "color"), "var(--f-app-grid-label-color, var(--f-surface-light))");
+  assert.match(property(label, "font"), /^400 var\(--f-type-body/);
+  assert.ok(property(label, "text-shadow"));
+  assert.equal(property(blockFor(design, ".f-app-uniform-grid[data-f-app-grid-label-shadow=none] .f-app-uniform-grid-label"), "text-shadow"), "none");
+  assert.match(property(focus, "outline"), /Highlight$/);
   assert.equal(property(target, "inline-size"), "min(100%, 64px)");
   assert.equal(property(target, "aspect-ratio"), "1");
   assert.equal(property(target, "padding"), "0");
@@ -604,7 +626,7 @@ test("Design CSS derives paint from roles without private palette literals", asy
     const css = withoutComments(await readFile(path, "utf8"));
     const label = relative(repositoryRoot, path).replaceAll("\\", "/");
     const literals = [...css.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(match => match[0].toUpperCase());
-    if (path !== foundationPath && literals.length > 0) violations.push(`${label}: ${[...new Set(literals)].join(", ")}`);
+    if (path !== foundationPath && path !== amethystPath && literals.length > 0) violations.push(`${label}: ${[...new Set(literals)].join(", ")}`);
     if (path === foundationPath) {
       for (const literal of literals) if (!approvedLiterals.has(literal)) violations.push(`${label}: unapproved ${literal}`);
     }
@@ -622,7 +644,7 @@ test("Design CSS derives paint from roles without private palette literals", asy
         violations.push(`${label}: ${expression}`);
       }
     }
-    if (/\bcolor-mix\s*\(/i.test(css)) violations.push(`${label}: color-mix()`);
+    if (path !== amethystPath && /\bcolor-mix\s*\(/i.test(css)) violations.push(`${label}: color-mix()`);
     if (/\bbrightness\s*\(/i.test(css)) violations.push(`${label}: brightness()`);
     for (const match of css.matchAll(/:\s*(white|black|red|blue|green)\b/gi)) violations.push(`${label}: named ${match[1]}`);
   }
@@ -658,7 +680,10 @@ test("palette roles have one source and retired token aliases are absent", async
     for (const path of cssFiles.filter(path => path !== foundationPath)) {
       const css = withoutComments(await readFile(path, "utf8"));
       const scopedReset = path === join(designCssRoot, "dropdown.css") || path === join(designCssRoot, "primitives/ShellHeader.css");
-      const checked = scopedReset ? rules(css).filter(rule => !isChromeRoleBoundary(rule)).map(rule => rule.body).join("\n") : css;
+      const checked = scopedReset ? rules(css).filter(rule => !isChromeRoleBoundary(rule)).map(rule => rule.body).join("\n")
+        : path === amethystPath ? rules(css).filter(rule =>
+          !/^\.f-root\.f-palette-amethyst(?:\.f-theme-(?:dark|system))?$/.test(rule.selector)).map(rule => rule.body).join("\n")
+        : css;
       assert.doesNotMatch(checked, new RegExp(`${token.replaceAll("-", "\\-")}\\s*:`), `${token} is redefined by ${relative(repositoryRoot, path)}.`);
     }
   }
@@ -1063,6 +1088,57 @@ test("default reading, selected and preview foregrounds stay readable in both mo
   }
 });
 
+
+test("Amethyst uses the supplied swatches and preserves readable shared roles in light and dark mode", async () => {
+  const [foundation, amethyst, entry] = await Promise.all([
+    readFile(foundationPath, "utf8"),
+    readFile(amethystPath, "utf8"),
+    readFile(join(designCssRoot, "design.css"), "utf8")
+  ]);
+  assert.match(entry, /@import url\('\.\/amethyst\.css'\)/);
+  const palette = declarations(blockFor(amethyst, ".f-root.f-palette-amethyst"));
+  for (const [stop, hex] of Object.entries({ 0: "#F1E9FB", 25: "#CDB3EF", 50: "#9A6FD6", 75: "#6A3FAE", 100: "#2E1856" }))
+    assert.equal(palette.get(`--f-amethyst-${stop}`), hex);
+  const dark = blockFor(amethyst, ".f-root.f-palette-amethyst.f-theme-dark");
+  assert.deepEqual(declarations(dark), declarations(blockFor(amethyst, ".f-root.f-palette-amethyst.f-theme-system")));
+  const baseline = declarations(blockFor(foundation, ":root, .f-root"));
+  for (const mode of ["light", "dark"]) {
+    const roles = new Map([...baseline,
+      ...(mode === "dark" ? declarations(blockFor(foundation, ".f-root.f-theme-dark")) : []),
+      ...palette, ...(mode === "dark" ? declarations(dark) : [])]);
+    function color(value) {
+      const alias = /^var\((--f-[\w-]+)\)$/.exec(value);
+      if (alias) return color(roles.get(alias[1]));
+      const mix = /^color-mix\(in srgb, (var\(--f-[\w-]+\)) (\d+)%, (var\(--f-[\w-]+\)|black)\)$/.exec(value);
+      if (mix) {
+        const [first, weight, second] = mix.slice(1);
+        return color(first).map((channel, index) => (channel * Number(weight) + color(second)[index] * (100 - Number(weight))) / 100);
+      }
+      if (value === "black") return [0, 0, 0];
+      assert.match(value, /^#[0-9A-F]{6}$/i);
+      return [1, 3, 5].map(offset => Number.parseInt(value.slice(offset, offset + 2), 16) / 255);
+    }
+    function luminance(role) {
+      const rgb = color(roles.get(`--f-${role}`))
+        .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+      return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+    }
+    if (mode === "light") {
+      for (const role of ["canvas", "surface", "chrome", "secondary-navigation-surface"])
+        assert.deepEqual(color(roles.get(`--f-${role}`)), color("#F1E9FB"));
+    }
+    for (const [foreground, background, minimum = 4.5] of [
+      ["text", "canvas"], ["text", "surface-preview"], ["text", "surface-click"], ["muted", "display-board"],
+      ["surface", "primary"], ["surface", "accent"], ["surface", "primary-preview"], ["surface", "primary-click"],
+      ["selection-ink", "selection-surface"], ["table-header-ink", "table-header-surface"],
+      ["surface-light", "warning-strong"], ["info-text", "surface"], ["accent", "canvas", 3], ["border", "surface", 3]
+    ]) {
+      const values = [luminance(foreground), luminance(background)];
+      const ratio = (Math.max(...values) + .05) / (Math.min(...values) + .05);
+      assert.ok(ratio >= minimum, `${mode} ${foreground}/${background}: ${ratio.toFixed(2)}:1`);
+    }
+  }
+});
 
 test("Sidebar preserves every standard Button variant and Primary labels stay readable in both default themes", async () => {
   const foundation = withoutComments(await readFile(foundationPath, "utf8"));

@@ -33,8 +33,31 @@ internal static class FieldActionsChecks
             var html = await fixture.Html(output);
             Require(!html.Contains("f-field-with-actions") && !html.Contains("f-field-actions"), "Omitted Actions selected a different field layout.");
             Require(html.Contains("f-field-full") && html.Contains("id=\"actual-label\"") && html.Contains("for=\"actual-name\""), "Ordinary field identities or full-width placement changed.");
+            Require(Has(Input(html, "actual-name"), "data-f-field-input") && Input(html, "actual-name").Contains("placeholder=\" \""),
+                "An empty text field needs a live placeholder state and the existing accessible label.");
             Require(Regex.IsMatch(html, "<div class=\"f-field-control\">\\s*<input[^>]*>\\s*</div>\\s*<div[^>]*id=\"draft-name-error\""), "An ordinary field changed the label/control/error hierarchy.");
             Require(html.Contains("Invalid &lt;name&gt;") && Regex.Matches(html, "f-field-errors").Count == 1, "The original encoded validation renderer was duplicated or lost.");
+        }));
+
+        tests.Add(("Field connects a native select to its actual label and preserves the selected value", async () =>
+        {
+            await using var fixture = new Fixture();
+            var output = await fixture.Render<Field>(new()
+            {
+                [nameof(Field.Id)] = "preferred-language", [nameof(Field.LabelId)] = "language-name",
+                [nameof(Field.Label)] = "Preferred language",
+                [nameof(Field.ChildContent)] = (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<StandaloneSelectBox<string>>(0);
+                    builder.AddAttribute(1, nameof(StandaloneSelectBox<string>.Value), "pt");
+                    builder.AddAttribute(2, nameof(StandaloneSelectBox<string>.Options),
+                        new SelectOption<string>[] { new("", "Select one"), new("pt", "Português") });
+                    builder.CloseComponent();
+                })
+            });
+            var html = await fixture.Html(output);
+            Require(Regex.IsMatch(html, "<select[^>]*data-f-field-input[^>]*aria-labelledby=\"language-name\"")
+                && html.Contains("value=\"pt\" selected"), "The select needs a floating label hook without losing its native selection or label association.");
         }));
 
         tests.Add(("Field action slot excludes operation controls from its required and error context", async () =>

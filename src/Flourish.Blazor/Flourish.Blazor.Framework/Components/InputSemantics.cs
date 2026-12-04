@@ -4,6 +4,8 @@ namespace ArkheideSystem.Flourish.Blazor.Components;
 
 internal sealed record FieldContext(string Id, bool Required, bool HasErrors)
 {
+    internal string? LabelId { get; init; }
+
     public string? Description(IReadOnlyDictionary<string, object>? attributes)
     {
         var existing = attributes is not null && attributes.TryGetValue("aria-describedby", out var value) ? value?.ToString() : null;
@@ -15,6 +17,16 @@ internal sealed record FieldContext(string Id, bool Required, bool HasErrors)
 
 internal static class InputSemantics
 {
+    internal static string? LabelledBy(FieldContext? field, IReadOnlyDictionary<string, object>? attributes)
+    {
+        if (attributes?.TryGetValue("aria-labelledby", out var labelledBy) == true)
+            return labelledBy?.ToString();
+        return attributes?.ContainsKey("aria-label") == true ? null : field?.LabelId;
+    }
+
+    internal static bool SupportsTextLabel(FieldContext? field, bool multiline, string type)
+        => field is not null && (multiline || type.ToLowerInvariant() is "text" or "search" or "email" or "password" or "tel" or "url" or "number");
+
     internal static string? Invalid(EditContext? context, FieldIdentifier identifier, FieldContext? field, IReadOnlyDictionary<string, object>? attributes)
         => field?.HasErrors == true || context?.GetValidationMessages(identifier).Any() == true ? "true"
             : attributes is not null && attributes.TryGetValue("aria-invalid", out var value) ? value?.ToString() : null;

@@ -2,7 +2,7 @@
 @namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Content
 @attribute [SampleFor("AppUniformGrid")]
 
-<AppUniformGrid Columns="3">
+<AppUniformGrid Columns="3" RowGap="24" LabelForeground="var(--f-text)" LabelShadow="false">
     <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_Documentation)" IconUrl="/gallery-favicon.svg" Href="/controls" />
     <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_ReferenceResources)" Icon="inventory_2" Href="/controls/data" />
     <AppUniformGridButton Text="@Localization.Parse(TextKey.Sample_SharedResources)" Icon="group" Href="/controls/content" />

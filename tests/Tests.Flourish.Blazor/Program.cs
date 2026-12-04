@@ -121,6 +121,24 @@ Test("partial appearance configuration uses the current default for the missing 
         Equal(entry.Accent, state.Accent);
     }
 });
+Test("Amethyst registration is scoped and retains the palette when the mode changes", () => {
+    var settings = new ConfigurationBuilder().AddInMemoryCollection(
+        new Dictionary<string, string?> { ["Flourish:Appearance:Palette"] = "Amethyst" }).Build();
+    var services = new ServiceCollection();
+    services.AddFlourishDesign(settings);
+    using var provider = services.BuildServiceProvider();
+    using var scope = provider.CreateScope();
+    var appearance = scope.ServiceProvider.GetRequiredService<IAppearanceService>();
+    var theme = scope.ServiceProvider.GetRequiredService<IThemeProvider>();
+    Equal("f-theme-light f-palette-amethyst", theme.CssClass);
+    Equal(AppearancePalette.Amethyst.Primary, appearance.Current.Primary);
+    Equal(AppearancePalette.Amethyst.Accent, appearance.Current.Accent);
+    appearance.SetTheme(ApplicationTheme.Dark);
+    Equal("f-theme-dark f-palette-amethyst", theme.CssClass);
+    Check(theme.CssVariables.Contains("--f-primary-dark:#F1E9FB;--f-accent-dark:#CDB3EF", StringComparison.Ordinal)
+        && !theme.CssVariables.Contains("--f-chrome-light:", StringComparison.Ordinal),
+        "Amethyst must keep its light chrome and dark seeds.");
+});
 Test("unchanged appearance does not emit duplicate state notifications", () => {
     var services = new ServiceCollection(); services.AddFlourishFramework(); services.AddFlourishDesign(); using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
     var appearance = scope.ServiceProvider.GetRequiredService<IAppearanceService>(); var count = 0;

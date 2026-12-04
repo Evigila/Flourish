@@ -5,7 +5,8 @@
 
 <label class="f-search" for="@Identifier">
     <span class="f-field-label">@EffectiveLabel</span>
-    <input @attributes="AdditionalAttributes" id="@Identifier" class="f-input" type="search" value="@Value" autocomplete="off"
+    <input @attributes="AdditionalAttributes" id="@Identifier" class="f-input" type="search" data-f-field-input
+           placeholder="@(AdditionalAttributes?.GetValueOrDefault("placeholder")?.ToString() ?? " ")" value="@Value" autocomplete="off"
            disabled="@Disabled" maxlength="@MaxLength" @oninput="InputAsync" @onkeydown="KeyDownAsync" />
 </label>
 

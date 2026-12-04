@@ -6,12 +6,12 @@
 @if (Multiline)
 {
     <textarea @ref="Element" @attributes="AdditionalAttributes" name="@NameAttributeValue" id="@(Id ?? Field?.Id)" class="f-input f-textarea @CssClass" rows="@Rows" maxlength="@MaxLength"
-              placeholder="@Placeholder" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@Invalid" aria-describedby="@Description" @oninput="InputCallback" @onchange="ChangeCallback">@CurrentValueAsString</textarea>
+              placeholder="@EffectivePlaceholder" data-f-field-input="@(FloatingLabel ? string.Empty : null)" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@Invalid" aria-describedby="@Description" @oninput="InputCallback" @onchange="ChangeCallback">@CurrentValueAsString</textarea>
 }
 else
 {
     <input @ref="Element" @attributes="AdditionalAttributes" name="@NameAttributeValue" id="@(Id ?? Field?.Id)" class="f-input @CssClass" type="@Type" value="@CurrentValueAsString"
-           maxlength="@MaxLength" placeholder="@Placeholder" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@Invalid" aria-describedby="@Description" @oninput="InputCallback" @onchange="ChangeCallback" />
+           maxlength="@MaxLength" placeholder="@EffectivePlaceholder" data-f-field-input="@(FloatingLabel ? string.Empty : null)" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@Invalid" aria-describedby="@Description" @oninput="InputCallback" @onchange="ChangeCallback" />
 }
 
 @code {
@@ -21,6 +21,8 @@ else
     private bool Disposed;
     [CascadingParameter] private FieldContext? Field { get; set; }
     private string? Description => InputSemantics.Description(Field, AdditionalAttributes);
+    private bool FloatingLabel => InputSemantics.SupportsTextLabel(Field, Multiline, Type);
+    private string? EffectivePlaceholder => FloatingLabel && string.IsNullOrEmpty(Placeholder) ? " " : Placeholder;
     [Parameter] public string? Id { get; set; }
     [Parameter] public string Type { get; set; } = "text";
     [Parameter] public string? Placeholder { get; set; }

@@ -5,20 +5,22 @@
 @if (Multiline)
 {
     <textarea @attributes="AdditionalAttributes" id="@(Id ?? Field?.Id)" class="f-input f-textarea @Class" rows="@Rows"
-        maxlength="@MaxLength" placeholder="@Placeholder" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)"
+        maxlength="@MaxLength" placeholder="@EffectivePlaceholder" data-f-field-input="@(FloatingLabel ? string.Empty : null)" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)"
         aria-invalid="@InputSemantics.Invalid(null, default, Field, AdditionalAttributes)" aria-describedby="@InputSemantics.Description(Field, AdditionalAttributes)"
         @oninput="InputCallback" @onchange="ChangeCallback">@ShownValue</textarea>
 }
 else
 {
     <input @attributes="AdditionalAttributes" id="@(Id ?? Field?.Id)" class="f-input @Class" type="@Type" value="@ShownValue"
-        maxlength="@MaxLength" placeholder="@Placeholder" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)"
+        maxlength="@MaxLength" placeholder="@EffectivePlaceholder" data-f-field-input="@(FloatingLabel ? string.Empty : null)" disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)"
         aria-invalid="@InputSemantics.Invalid(null, default, Field, AdditionalAttributes)" aria-describedby="@InputSemantics.Description(Field, AdditionalAttributes)"
         @oninput="InputCallback" @onchange="ChangeCallback" />
 }
 
 @code {
     [CascadingParameter] private FieldContext? Field { get; set; }
+    private bool FloatingLabel => InputSemantics.SupportsTextLabel(Field, Multiline, Type);
+    private string? EffectivePlaceholder => FloatingLabel && string.IsNullOrEmpty(Placeholder) ? " " : Placeholder;
     [Parameter] public string? Id { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }

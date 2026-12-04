@@ -14,7 +14,9 @@ else
 
 @code {
     private RenderFragment NativeControl => @<select @attributes="AdditionalAttributes" name="@NameAttributeValue" id="@(Id ?? Field?.Id)" class="f-input f-select@(CustomizedTrigger ? " f-select-customized" : null) @CssClass" value="@CurrentValueAsString"
-        disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@InputSemantics.Invalid(EditContext, FieldIdentifier, Field, AdditionalAttributes)" aria-describedby="@Description" @onchange="Change">
+        data-f-field-input="@(IsFieldInput ? "" : null)" data-f-field-filled="@(IsFieldInput ? (string.IsNullOrEmpty(CurrentValueAsString) ? "false" : "true") : null)"
+        disabled="@Disabled" required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@InputSemantics.Invalid(EditContext, FieldIdentifier, Field, AdditionalAttributes)"
+        aria-labelledby="@InputSemantics.LabelledBy(IsFieldInput ? Field : null, AdditionalAttributes)" aria-describedby="@Description" @onchange="Change">
     @if (CustomizedTrigger)
     {
         <button type="button" class="@TriggerClass" disabled="@Disabled">
@@ -47,6 +49,7 @@ else
     private string? PopupLabel => AdditionalAttributes?.TryGetValue("aria-label", out var value) == true ? value?.ToString() : null;
     private string? PopupStyle => AdditionalAttributes?.TryGetValue("style", out var value) == true ? value?.ToString() : null;
     private bool CustomizedTrigger => !string.IsNullOrWhiteSpace(Icon) || TriggerVariant is not null;
+    private bool IsFieldInput => Field is not null && !CustomizedTrigger && !OpenOnHover;
     private string TriggerClass => $"f-select-trigger {(TriggerVariant is { } variant ? $"f-button f-button-{variant.ToString().ToLowerInvariant()}" : null)} {(!string.IsNullOrWhiteSpace(Icon) ? "f-button-icon" : null)}";
 
     [Parameter] public IReadOnlyList<SelectOption<TValue>> Options { get; set; } = Array.Empty<SelectOption<TValue>>();

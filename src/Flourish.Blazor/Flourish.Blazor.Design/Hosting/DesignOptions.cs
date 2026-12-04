@@ -3,11 +3,12 @@ using ArkheideSystem.Flourish.Blazor.Abstract;
 
 namespace ArkheideSystem.Flourish.Blazor.Hosting;
 
-internal sealed record DesignOptions(AppearanceState Appearance);
+internal sealed record DesignOptions(AppearanceState Appearance, bool UseAmethyst);
 
 internal sealed class AppearanceBuilder : IAppearanceBuilder
 {
     private bool completed;
+    private bool useAmethyst;
     private AppearanceState appearance = new(AppearancePalette.DefaultPrimary, AppearancePalette.DefaultAccent, "'Noto Sans','Noto Sans SC',sans-serif", ApplicationTheme.Light);
 
     private void Check()
@@ -19,7 +20,14 @@ internal sealed class AppearanceBuilder : IAppearanceBuilder
     {
         Check();
         completed = true;
-        return new(appearance);
+        return new(appearance, useAmethyst);
+    }
+
+    internal void SetAmethyst()
+    {
+        Check();
+        useAmethyst = true;
+        appearance = appearance with { Primary = AppearancePalette.Amethyst.Primary, Accent = AppearancePalette.Amethyst.Accent };
     }
 
     public IAppearanceBuilder SetColors(string primary, string accent)

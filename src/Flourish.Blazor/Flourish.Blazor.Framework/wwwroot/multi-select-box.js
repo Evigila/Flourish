@@ -9,6 +9,8 @@ function clearDrag(state) { state.drag?.removeAttribute('data-f-dragging'); stat
 function refresh(state) {
     const options = rows(state.root);
     const shown = options.filter(row => input(row)?.checked).length;
+    if (state.trigger.dataset.fFieldInput !== undefined && state.trigger.dataset.fFieldFilled !== String(shown > 0))
+        state.trigger.dataset.fFieldFilled = String(shown > 0);
     const minimum = Number(state.root.dataset.fMinimumSelected) || 0;
     const maximum = Number(state.root.dataset.fMaximumSelections ?? Number.MAX_SAFE_INTEGER);
     for (const row of options) {
@@ -20,7 +22,7 @@ function refresh(state) {
         choice.closest('label')?.classList.toggle('is-selected',choice.checked);
         state.previous.set(row.dataset.fSelectionKey,choice.checked);
     }
-        const caption = state.trigger.querySelector('[data-f-selection-label]');
+    const caption = state.trigger.querySelector('[data-f-selection-label]');
     if (caption && state.root.dataset.fSelectionCaption === undefined) {
         const selected = options.filter(row => input(row)?.checked);
         caption.textContent = selected.length === 0 ? state.root.dataset.fSelectionEmpty

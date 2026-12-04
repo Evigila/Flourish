@@ -1,0 +1,129 @@
+.f-field:has(> .f-field-control [data-f-field-input]),
+.f-search:has(> [data-f-field-input]) {
+    --f-floating-label-block: calc(var(--f-control-height,48px) / 2);
+    --f-floating-label-size: var(--f-type-body,14px);
+    --f-floating-label-line: transparent;
+    --f-floating-label-ink: var(--f-ink-soft,var(--f-muted));
+}
+
+.f-field:has(> .f-field-control textarea[data-f-field-input]) {
+    --f-floating-label-block: 22px;
+}
+
+.f-field:has(> .f-field-control [data-f-field-input]) > .f-field-label,
+.f-search:has(> [data-f-field-input]) > .f-field-label {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: var(--f-floating-label-block);
+    inset-inline-start: 12px;
+    transform: translateY(-50%);
+    display: block;
+    max-inline-size: calc(100% - 48px);
+    padding-inline: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--f-floating-label-size);
+    line-height: 1.35;
+    color: var(--f-floating-label-ink);
+    background: linear-gradient(var(--f-floating-label-line),var(--f-floating-label-line)) center / 100% 3px no-repeat;
+    pointer-events: none;
+    transition: inset-block-start 140ms ease, font-size 140ms ease, color 140ms ease;
+}
+
+.f-field:has(> .f-field-control [data-f-field-input]) > .f-field-label::before {
+    content: none;
+}
+
+.f-field-with-actions:has(> .f-field-control [data-f-field-input]) > :is(.f-field-control,.f-field-actions) {
+    grid-row: 1;
+}
+
+/* A label with an explicit grid area uses that area's width for its notch. */
+.f-field-with-actions:has(> .f-field-control [data-f-field-input]) > .f-field-label {
+    grid-column: 1 / 2;
+    grid-row: auto;
+}
+
+:is(.f-field > .f-field-control,.f-search) :is(input,textarea)[data-f-field-input]:placeholder-shown:not(:focus)::placeholder {
+    color: transparent;
+}
+
+:is(.f-field > .f-field-control,.f-search) select[data-f-field-input]:not(:has(option:checked:not([value=""]))):not(:is(:focus,:open)) {
+    color: transparent;
+}
+
+:is(.f-field > .f-field-control,.f-search) select[data-f-field-input]::picker-icon {
+    color: var(--f-text);
+}
+
+/* Keep the regular option text and selection paint untouched. */
+[data-f-field-input][data-f-field-filled="false"] > [data-f-field-empty-caption] {
+    visibility: hidden;
+}
+
+:is(.f-field:has(> .f-field-control :is(
+    :is(input,textarea)[data-f-field-input]:not(:placeholder-shown),
+    select[data-f-field-input]:has(option:checked:not([value=""])),
+    [data-f-field-input][data-f-field-filled="true"]:not(input,textarea,select),
+    [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
+    .f-multi-select-box[open] > [data-f-field-input]
+)), .f-search:has(> [data-f-field-input]:is(:focus,:not(:placeholder-shown)))) {
+    --f-floating-label-block: 1px;
+    --f-floating-label-size: 12px;
+    --f-floating-label-line: var(--f-surface);
+}
+
+.f-field:has(> .f-field-control .f-input[data-f-field-input]:disabled) {
+    --f-floating-label-line: var(--f-surface-alternate,var(--f-canvas));
+}
+
+.f-field:has(> .f-field-control .selection-trigger[data-f-field-input]:disabled) {
+    --f-floating-label-line: var(--f-display-board);
+}
+
+:is(.f-field:has(> .f-field-control :is(
+    [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
+    .f-multi-select-box[open] > [data-f-field-input]
+)), .f-search:has(> [data-f-field-input]:focus)) {
+    --f-floating-label-ink: var(--f-accent-text,var(--f-accent));
+}
+
+.f-field:has(> .f-field-control [data-f-field-input]:is([aria-invalid="true"],.invalid)) {
+    --f-floating-label-ink: var(--f-danger);
+}
+
+/* Mark the existing rounded border with the focus stroke. */
+:is(.f-field > .f-field-control,.f-search) [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
+.f-field .f-multi-select-box[open] > [data-f-field-input],
+.f-input:is(input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="tel"],
+    input[type="url"],input[type="number"],textarea,select:not(.f-select-customized)):not(.editing-grid-table *):is(:focus,:open) {
+    border-color: var(--f-accent);
+    box-shadow: inset 0 0 0 1px var(--f-accent);
+    outline: none;
+}
+
+.f-input:is([aria-invalid="true"],.invalid):not(.editing-grid-table *):is(:focus,:open,[aria-expanded="true"]),
+.f-field [data-f-field-input]:is([aria-invalid="true"],.invalid):is(:focus,:open,[aria-expanded="true"]) {
+    border-color: var(--f-danger);
+    box-shadow: inset 0 0 0 1px var(--f-danger);
+}
+
+@media (max-width: 760px) {
+    .f-field-with-actions:has(> .f-field-control [data-f-field-input]) > .f-field-actions { grid-row: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .f-field:has(> .f-field-control [data-f-field-input]) > .f-field-label,
+    .f-search:has(> [data-f-field-input]) > .f-field-label { transition: none; }
+}
+
+@media (forced-colors: active) {
+    .f-field [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
+    .f-field .f-multi-select-box[open] > [data-f-field-input],
+    .f-input:not(.editing-grid-table *):is(:focus,:open) {
+        border-color: Highlight;
+        border-width: 2px;
+        outline: 0;
+    }
+}

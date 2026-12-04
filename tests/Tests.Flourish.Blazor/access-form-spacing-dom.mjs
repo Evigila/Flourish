@@ -46,7 +46,7 @@ globalThis.MutationObserver = class {
     observe(target, options) { this.target = target; this.options = options; }
     disconnect() { this.disconnected = true; }
 };
-globalThis.getComputedStyle = node => ({ rowGap: node.rowGap });
+globalThis.getComputedStyle = node => ({ rowGap: node.rowGap, position: node.position });
 const moduleRoot = '../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/';
 const controlsCode = await readFile(new URL(moduleRoot + 'controls.js', import.meta.url), 'utf8');
 const originCode = await readFile(new URL(moduleRoot + 'primitives/interaction-origin.js', import.meta.url), 'utf8');
@@ -89,6 +89,14 @@ check('Native workspace fields and submit reserve the visible password label row
     detachAccessFormSpacing(f.root);
     assert.equal(f.submit.style.getPropertyValue('--f-access-action-label-gap'), '');
     assert.equal(observer.observed.length, 0);
+});
+
+check('An outlined Field label consumes no space before the submit action', () => {
+    const f = nativeFixture();
+    f.password.label.position = 'absolute';
+    attachAccessFormSpacing(f.root);
+    assert.equal(space(f.submit), 0);
+    detachAccessFormSpacing(f.root);
 });
 check('Visible wrapped labels and changed Field row gaps update submit spacing while hidden guest native forms remain retained', () => {
     const f = nativeFixture(); const protocol = [...f.guestForm.attributes];

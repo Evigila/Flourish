@@ -1,11 +1,24 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
 
 <div @attributes="AdditionalAttributes" class="f-app-uniform-grid"
-     data-f-app-grid-columns="@Columns" style="@GridStyle">@ChildContent</div>
+     data-f-app-grid-columns="@Columns" data-f-app-grid-label-shadow="@(!LabelShadow ? "none" : null)"
+     data-f-app-grid-order-key="@OrderStorageKey" style="@GridStyle">@ChildContent</div>
 
 @code {
     /// <summary>Exact positive column count. Omit to fit columns automatically.</summary>
     [Parameter] public int? Columns { get; set; }
+
+    /// <summary>Vertical space between rows in pixels. Defaults to 20.</summary>
+    [Parameter] public int? RowGap { get; set; }
+
+    /// <summary>CSS foreground color for the app titles. Defaults to white.</summary>
+    [Parameter] public string? LabelForeground { get; set; }
+
+    /// <summary>Show an outline shadow behind each app title.</summary>
+    [Parameter] public bool LabelShadow { get; set; } = true;
+
+    /// <summary>Enables browser-managed sorting for static markup and saves order under this browser-local key.</summary>
+    [Parameter] public string? OrderStorageKey { get; set; }
 
     /// <summary>App tiles placed in their reading and tab order.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -16,14 +29,20 @@
         get
         {
             var supplied = AdditionalAttributes?.TryGetValue("style", out var value) == true ? value?.ToString() : null;
-            if (Columns is not int columns) return supplied;
-            var columnStyle = FormattableString.Invariant($"--f-app-grid-columns:{columns}");
-            return string.IsNullOrWhiteSpace(supplied) ? columnStyle : $"{supplied.TrimEnd(';')};{columnStyle}";
+            if (Columns is null && RowGap is null && string.IsNullOrWhiteSpace(LabelForeground)) return supplied;
+            var styles = new List<string>();
+            if (!string.IsNullOrWhiteSpace(supplied))
+                styles.Add(supplied.TrimEnd(';'));
+            if (Columns is int columns) styles.Add(FormattableString.Invariant($"--f-app-grid-columns:{columns}"));
+            if (RowGap is int gap) styles.Add(FormattableString.Invariant($"--f-app-grid-row-gap:{gap}px"));
+            if (!string.IsNullOrWhiteSpace(LabelForeground)) styles.Add($"--f-app-grid-label-color:{LabelForeground}");
+            return styles.Count == 0 ? null : string.Join(';', styles);
         }
     }
 
     protected override void OnParametersSet()
     {
         if (Columns is <= 0) throw new ArgumentOutOfRangeException(nameof(Columns));
+        if (RowGap is < 0) throw new ArgumentOutOfRangeException(nameof(RowGap));
     }
 }

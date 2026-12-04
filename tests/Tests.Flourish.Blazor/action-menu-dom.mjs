@@ -654,20 +654,15 @@ if (browserPath) {
                 await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...outside});
                 await evaluate('document.activeElement?.blur()');
                 const plain = await paint();
-                assert.equal(plain.iconBackground, 'rgb(245, 241, 234)', theme + ' idle tile after pointer exit');
+                assert.equal(plain.iconBackground, 'rgb(255, 255, 255)', theme + ' idle tile after pointer exit');
                 assert.equal(plain.iconBorder, '0px');
-                assert.notEqual(plain.iconShadow, 'none');
+                assert.equal(plain.iconShadow, 'none');
+                assert.equal(plain.labelColor, 'rgb(255, 255, 255)');
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['hover'] });
                 const hover = await paint();
-                if (hover.iconBackground !== 'rgb(112, 84, 20)') {
-                    const state = await evaluate("(() => {const icon=document.querySelector('#launcher .f-app-uniform-grid-button');"
-                        + "return {browser:navigator.userAgent, focused:document.hasFocus(), visible:document.visibilityState,"
-                        + "hover:icon.matches(':hover'), forcedColors:matchMedia('(forced-colors: active)').matches,"
-                        + "gold:getComputedStyle(icon).getPropertyValue('--f-dark-gold')};})()");
-                    console.log('App tile hover state', {theme, plain, hover, state});
-                }
-                assert.equal(hover.iconBackground, 'rgb(112, 84, 20)', theme + ' app tile hover');
-                assert.equal(hover.iconColor, 'rgb(255, 255, 255)');
+                assert.equal(hover.iconBackground, plain.iconBackground);
+                assert.equal(hover.iconColor, plain.iconColor);
+                assert.notEqual(hover.iconShadow, 'none');
                 assert.equal(hover.tileBackground, plain.tileBackground);
                 assert.equal(hover.labelColor, plain.labelColor);
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:['focus-visible'] });

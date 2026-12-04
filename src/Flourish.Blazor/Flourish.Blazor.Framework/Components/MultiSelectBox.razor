@@ -10,9 +10,10 @@
          data-f-selection-disabled="@Disabled.ToString().ToLowerInvariant()" data-f-creating="@Creating.ToString().ToLowerInvariant()" data-f-reorder-enabled="@CanReorder.ToString().ToLowerInvariant()"
          data-f-filtering="@((!string.IsNullOrWhiteSpace(Search)).ToString().ToLowerInvariant())"
          data-f-selection-caption="@Label" data-f-selection-empty="@EffectiveEmptySelectionText" data-f-selection-count="@EffectiveMultipleSelectionText">
-    <summary id="@(RootId + "-trigger")" class="@TriggerClass" aria-controls="@PanelId" aria-labelledby="@LabelledBy" aria-label="@EffectiveLabel" title="@EffectiveLabel"
+    <summary id="@(RootId + "-trigger")" class="@TriggerClass" aria-controls="@PanelId" aria-labelledby="@EffectiveLabelledBy" aria-label="@EffectiveLabel" title="@EffectiveLabel"
+             data-f-field-input="@(IsFieldInput ? "" : null)" data-f-field-filled="@(IsFieldInput ? (SelectedCount == 0 ? "false" : "true") : null)"
              aria-disabled="@Locked.ToString().ToLowerInvariant()">@if (!string.IsNullOrWhiteSpace(Icon)) { <Icon Name="@Icon" /><span class="f-sr-only" data-f-selection-label>@EffectiveLabel</span> }
-             else { <span data-f-selection-label>@EffectiveLabel</span> <ExpansionIndicator /> }</summary>
+             else { <span data-f-selection-label data-f-field-empty-caption="@(IsFieldInput ? "" : null)">@EffectiveLabel</span> <ExpansionIndicator /> }</summary>
     <div id="@PanelId" class="f-multi-select-panel f-dropdown-panel f-menu-panel" popover="manual" data-f-popup-panel role="group" aria-label="@EffectiveLabel">
         @if (Searchable || CreateRequested is not null)
         {
@@ -53,6 +54,7 @@
 </details>
 
 @code {
+    [CascadingParameter] private FieldContext? Field { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<MultiSelectOption> Items { get; set; } = [];
     [Parameter] public EventCallback<MultiSelectChange> Changed { get; set; }
     [Parameter] public string? Id { get; set; }
@@ -60,6 +62,7 @@
     [Parameter] public string? LabelledBy { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public ButtonVariant? TriggerVariant { get; set; }
+    private bool IsFieldInput => Field is not null && TriggerVariant is null && string.IsNullOrWhiteSpace(Icon);
     private string TriggerClass => TriggerVariant is { } variant
         ? $"f-disclosure-button-trigger f-button f-button-{variant.ToString().ToLowerInvariant()} {(!string.IsNullOrWhiteSpace(Icon) ? "f-button-icon" : null)}"
         : "f-dropdown-trigger";
@@ -82,6 +85,7 @@
     private string EffectiveEmptyText => DefaultText(nameof(EmptyText), EmptyText, "Selection_NoOptions", "No options available.");
     private string EffectiveEmptySelectionText => DefaultText(nameof(EmptySelectionText), EmptySelectionText, "Selection_NoneSelected", "None selected");
     private string EffectiveMultipleSelectionText => DefaultText(nameof(MultipleSelectionText), MultipleSelectionText, "Selection_Count", "items selected");
+    private string? EffectiveLabelledBy => LabelledBy ?? (Label is null && IsFieldInput ? Field?.LabelId : null);
     private string EffectiveLabel => Label ?? (SelectedCount switch {
         0 => EffectiveEmptySelectionText,
         1 => Items.First(option => option.Selected).Label,

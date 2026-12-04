@@ -14,8 +14,10 @@ else
 
 @code {
     private RenderFragment NativeControl => @<select @attributes="AdditionalAttributes" id="@(Id ?? Field?.Id)" class="f-input f-select@(CustomizedTrigger ? " f-select-customized" : null) @Class"
-    value="@Internal.SelectValueConversion.Format(ShownValue, Texts.FormatCulture)" disabled="@Disabled"
+    value="@ShownValueText" disabled="@Disabled"
+    data-f-field-input="@(IsFieldInput ? "" : null)" data-f-field-filled="@(IsFieldInput ? (ShownValueText.Length == 0 ? "false" : "true") : null)"
     required="@InputSemantics.Required(Field, AdditionalAttributes)" aria-invalid="@InputSemantics.Invalid(null, default, Field, AdditionalAttributes)"
+    aria-labelledby="@InputSemantics.LabelledBy(IsFieldInput ? Field : null, AdditionalAttributes)"
     aria-describedby="@InputSemantics.Description(Field, AdditionalAttributes)" @onchange="ChangeAsync">
     @if (CustomizedTrigger)
     {
@@ -52,6 +54,8 @@ else
     private string? PopupLabel => AdditionalAttributes?.TryGetValue("aria-label", out var value) == true ? value?.ToString() : null;
     private string? PopupStyle => AdditionalAttributes?.TryGetValue("style", out var value) == true ? value?.ToString() : null;
     private bool CustomizedTrigger => !string.IsNullOrWhiteSpace(Icon) || TriggerVariant is not null;
+    private bool IsFieldInput => Field is not null && !CustomizedTrigger && !OpenOnHover;
+    private string ShownValueText => Internal.SelectValueConversion.Format(ShownValue, Texts.FormatCulture);
     private string TriggerClass => $"f-select-trigger {(TriggerVariant is { } variant ? $"f-button f-button-{variant.ToString().ToLowerInvariant()}" : null)} {(!string.IsNullOrWhiteSpace(Icon) ? "f-button-icon" : null)}";
 
     [Parameter] public string? Class { get; set; }
