@@ -14,7 +14,7 @@
     box-shadow: none;
 }
 
-.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :active):not(:disabled):not([aria-disabled=true]) {
+.f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true]) {
     background: var(--f-surface-light);
 }
 

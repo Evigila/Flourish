@@ -582,7 +582,7 @@ test("application shortcuts keep white icon squares with hover elevation and use
   const design = withoutComments(await readFile(join(designCssRoot, "app-uniform-grid.css"), "utf8"));
   const framework = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/app-uniform-grid.css"), "utf8"));
   const base = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button");
-  const interaction = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :active):not(:disabled):not([aria-disabled=true])");
+  const interaction = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:is(:hover, :focus-visible, :active):not(:disabled):not([aria-disabled=true])");
   const hover = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:hover:not(:disabled):not([aria-disabled=true])");
   const label = blockFor(design, ".f-app-uniform-grid-label");
   const focus = blockFor(design, ".f-app-uniform-grid-item > .f-app-uniform-grid-button.f-button:focus-visible");
