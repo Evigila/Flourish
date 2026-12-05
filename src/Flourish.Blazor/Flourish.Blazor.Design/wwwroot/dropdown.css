@@ -2,7 +2,7 @@
 :root,.f-root { --f-popup-text:var(--f-text); --f-popup-surface:var(--f-surface); --f-popup-accent-text:var(--f-accent-text); --f-popup-accent-ink:var(--f-accent-ink); }
 /* Header trigger contrast belongs to the trigger, not to its menu or native picker. */
 :is(.shell-header,.f-titlebar) .f-dropdown-panel { --f-text:var(--f-popup-text); --f-surface:var(--f-popup-surface); --f-accent-text:var(--f-popup-accent-text); }
-.f-dropdown-trigger,.selection-dropdown-surface .selection-trigger { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--f-control-height,48px); padding:0 16px; border:1px solid var(--f-border); border-radius:12px; color:var(--f-text); background:var(--f-surface); font:inherit; font-weight:400; list-style:none; cursor:pointer; }
+.f-dropdown-trigger,.selection-dropdown-surface .selection-trigger { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--f-control-height,44px); padding:0 16px; border:1px solid var(--f-border); border-radius:12px; color:var(--f-text); background:var(--f-surface); font:inherit; font-weight:400; list-style:none; cursor:pointer; }
 .f-dropdown-trigger::-webkit-details-marker { display:none; }
 .f-select,.f-dropdown-trigger,.selection-dropdown-surface .selection-trigger { --f-target-preview:var(--f-surface-preview); --f-target-click:var(--f-surface-click); }
 .f-select:hover:not(:disabled),.f-dropdown-trigger:hover,details[open] > .f-dropdown-trigger { color:var(--f-text); background:var(--f-target-preview); }

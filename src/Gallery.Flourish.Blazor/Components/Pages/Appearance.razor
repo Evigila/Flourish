@@ -46,7 +46,7 @@
     @if (TopicKey == "typography")
     {
     <Section Title="@Localization.Parse(TextKey.Nav_Typography)">
-        <p>Noto Sans · 中文 日本語 한국어 · ABC abc 0123456789 · g j p q y</p>
+        <p>Google Sans Flex · 中文 日本語 한국어 · ABC abc 0123456789 · g j p q y</p>
         <p>@Localization.Parse(TextKey.Appearance_FontDescription)<br />@Localization.Parse(TextKey.Appearance_FontLanguages)</p>
         <UniformGrid>
             <UniformGridItem Title="@Localization.Parse(TextKey.Appearance_FontStack)">@AppearanceService.Current.FontFamily</UniformGridItem>
@@ -197,6 +197,6 @@
         builder.Services.AddFlourishDesign(design => design
             .SetColors("#153A32", "#16745F")
             .SetTheme(ApplicationTheme.System)
-            .SetFont("'Noto Sans', 'Noto Sans SC', sans-serif"));
+            .SetFont("'Google Sans Flex', 'Noto Sans', 'Noto Sans SC', sans-serif"));
         """;
 }

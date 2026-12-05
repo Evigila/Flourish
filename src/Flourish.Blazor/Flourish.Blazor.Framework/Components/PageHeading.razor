@@ -10,6 +10,18 @@
     </div>
     @if (!Compact)
     {
+        @if (BreadcrumbTrail.Count > 0)
+        {
+            <nav data-f-heading-breadcrumbs hidden aria-label="@Ui("Heading_Breadcrumbs", "Breadcrumbs")">
+                <ol>
+                    @foreach (var item in BreadcrumbTrail)
+                    {
+                        <li><a href="@item.Href">@item.Label</a></li>
+                    }
+                    <li class="shell-header-heading-title" aria-current="page">@Title</li>
+                </ol>
+            </nav>
+        }
         <div class="f-heading-overlay" data-f-heading-overlay aria-hidden="true" inert>
             <div class="f-heading-overlay-clip">
                 <div class="f-heading-overlay-panel">
@@ -29,4 +41,11 @@
     [Parameter] public bool Loading { get; set; }
     [Parameter] public string? ParentHref { get; set; }
     [Parameter] public string? ParentLabel { get; set; }
+    /// <summary>Optional ordered ancestor links for the docked header, excluding the current page.</summary>
+    [Parameter] public IReadOnlyList<BreadcrumbItem>? Breadcrumbs { get; set; }
+
+    private IReadOnlyList<BreadcrumbItem> BreadcrumbTrail =>
+        Breadcrumbs is { Count: > 0 } ? Breadcrumbs
+        : string.IsNullOrWhiteSpace(ParentHref) ? []
+        : [new(string.IsNullOrWhiteSpace(ParentLabel) ? Ui("Heading_Back", "Back") : ParentLabel, ParentHref)];
 }

@@ -10,12 +10,13 @@ const frameworkRoot = "src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/";
 
 test("centered container variants reset locally and change horizontal gutters without compact form spacing", async () => {
   const framework = await read(`${frameworkRoot}framework.css`);
-  assert.equal(property(rule(framework, ".f-page-body"), "--f-centered-gutter-scale"), "1");
-  const expanded = rule(framework, ".f-page-centered-expanded");
-  assert.equal(Number(property(expanded, "--f-centered-gutter-scale")), 0.5);
-  assert.doesNotMatch(expanded, /(?:padding|margin)(?:-[a-z]+)?\s*:/);
+  assert.equal(property(rule(framework, ".f-page-centered,.f-content-container,.shell-header"), "--f-centered-width"), "var(--f-content-width,1180px)");
+  const large = rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
+  assert.equal(property(large, "--f-centered-width"), "100%");
+  assert.match(property(large, "--f-centered-gutter"), /\/ 2\)/);
+  assert.doesNotMatch(large, /(?:padding|margin)(?:-[a-z]+)?\s*:/);
   assert.doesNotMatch(framework, /f-page-compact-spacing/);
-  assert.ok(framework.indexOf(".f-page-centered-expanded") > framework.indexOf(".f-page-body {"));
+  assert.ok(framework.indexOf(".f-page-centered-large") > framework.indexOf(".f-page-body {"));
   const foundation = await read(`${designRoot}foundation.css`);
   assert.equal(property(rule(foundation, ".f-section"), "padding-top"), "clamp(44px,7vw,84px)");
   assert.equal(property(rule(foundation, ".f-page-body"), "--f-page-gutter"), "24px");
@@ -83,18 +84,19 @@ test("PageBody bounds direct aligned action rows without changing nested rows or
   assert.equal(property(rule(foundation, ".f-page-body > :not(.f-page-heading)"), "margin-inline"), "var(--f-content-gutter)");
   assert.equal(property(rule(foundation, ".f-page-full"), "--f-content-gutter"), "0px");
   assert.equal(property(rule(foundation, ".f-page-fluid"), "--f-content-gutter"), "max(var(--f-page-gutter),calc((100% - var(--f-content-width))/6))");
-  assert.equal(property(rule(foundation, ".f-page-centered"), "--f-content-gutter"), "calc(max(var(--f-page-gutter),calc((100% - var(--f-content-width))/2))*var(--f-centered-gutter-scale,1))");
+  assert.equal(property(rule(foundation, ".f-page-centered"), "--f-content-gutter"), "max(var(--f-centered-gutter),calc((100% - var(--f-centered-width))/2))");
 });
 
-test("Gallery exposes both centered containers alongside fluid and full pages with actual action rows", async () => {
+test("Gallery exposes three centered containers alongside fluid and full pages with actual action rows", async () => {
   const page = await read("src/Gallery.Flourish.Blazor/Components/Samples/Layout/PageBodySample.razor");
   assert.doesNotMatch(page, /CompactSpacing|Sample_CompactPageSpacing|<StandaloneCheckBox/);
   assert.match(page, /<SelectBox[^>]*Options="Modes"[^>]*@bind-Value="Mode"/);
-  assert.match(page, /new\("standard", Localization\.Parse\(TextKey\.Sample_StandardCenteredContainer\)\)/);
-  assert.match(page, /new\("expanded", Localization\.Parse\(TextKey\.Sample_ExpandedCenteredContainer\)\)/);
-  assert.match(page, /private string Mode = "standard"/);
-  assert.match(page, /<ArkheideSystem\.Flourish\.Blazor\.Components\.PageBody Fluid="false" CenteredContainer="CenteredContainer\.Expanded"/);
-  assert.match(page, /<ArkheideSystem\.Flourish\.Blazor\.Components\.PageBody Fluid="@\(Mode == "fluid"\)" FullWidth="@\(Mode == "full"\)" CenteredContainer="@\(Mode == "expanded" \? CenteredContainer\.Expanded : CenteredContainer\.Standard\)">[\s\S]*?<\/ArkheideSystem\.Flourish\.Blazor\.Components\.Section>\s*@foreach \(var alignment in Enum\.GetValues<HorizontalAlignment>\(\)\)\s*\{\s*<InlineActions Alignment="alignment">/);
+  assert.match(page, /new\("medium", Localization\.Parse\(TextKey\.Sample_MediumCenteredContainer\)\)/);
+  assert.match(page, /new\("large", Localization\.Parse\(TextKey\.Sample_LargeCenteredContainer\)\)/);
+  assert.match(page, /new\("small", Localization\.Parse\(TextKey\.Sample_SmallCenteredContainer\)\)/);
+  assert.match(page, /private string Mode = "medium"/);
+  assert.match(page, /<ArkheideSystem\.Flourish\.Blazor\.Components\.PageBody Fluid="false" CenteredContainer="CenteredContainer\.Large"/);
+  assert.match(page, /<ArkheideSystem\.Flourish\.Blazor\.Components\.PageBody Fluid="@\(Mode == "fluid"\)" FullWidth="@\(Mode == "full"\)" CenteredContainer="@SelectedContainer">[\s\S]*?<\/ArkheideSystem\.Flourish\.Blazor\.Components\.Section>\s*@foreach \(var alignment in Enum\.GetValues<HorizontalAlignment>\(\)\)\s*\{\s*<InlineActions Alignment="alignment">/);
   assert.match(page, /<ArkheideSystem\.Flourish\.Blazor\.Components\.Section[^>]*>[\s\S]*?<InlineActions Alignment="HorizontalAlignment.End">/);
   const actions = await read("src/Gallery.Flourish.Blazor/Components/Samples/Content/InlineActionsSample.razor");
   assert.match(actions, /<PageBody Fluid="false">\s*@foreach \(var alignment in Enum\.GetValues<HorizontalAlignment>\(\)\)\s*\{\s*<InlineActions Alignment="alignment">/);

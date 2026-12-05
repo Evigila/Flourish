@@ -1,6 +1,6 @@
 :root {
 --f-page-gutter: 24px;
-    --f-control-height: 48px;
+    --f-control-height: 44px;
     --f-dense-height: 36px;
     --f-field-label-gap: 7px;
 }
@@ -107,9 +107,9 @@ display: flex;
 
 .form-check > input[type="checkbox"] {
 display: grid;
-    width: var(--f-control-height,48px);
-    height: var(--f-control-height,48px);
-    flex: 0 0 var(--f-control-height,48px);
+    width: var(--f-control-height,44px);
+    height: var(--f-control-height,44px);
+    flex: 0 0 var(--f-control-height,44px);
     place-content: center;
     cursor: pointer;
 }

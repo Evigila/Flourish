@@ -1,18 +1,34 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
-<section @attributes="AdditionalAttributes" data-presentation-band="@(IncludeInProgress ? "true" : null)" class="@($"f-presentation-band f-presentation-{Tone.ToString().ToLowerInvariant()} {(Dotted ? "f-presentation-dotted" : null)} {(FullHeight ? "f-presentation-fullheight" : null)} {Class}".Trim())" style="@BandStyle" aria-labelledby="@LabelledBy">
+<section @attributes="AdditionalAttributes" data-presentation-band="@(IncludeInProgress ? "true" : null)" class="@BandClass" style="@BandStyle" aria-labelledby="@LabelledBy">
     @if (!string.IsNullOrWhiteSpace(BackgroundImageUrl))
     {
         <div class="f-presentation-band-media" aria-hidden="true">
             <img src="@BackgroundImageUrl" alt="" aria-hidden="true" decoding="async" />
         </div>
     }
-    <ContentContainer>
+    <ContentContainer CenteredContainer="CenteredContainer">
         @if (!string.IsNullOrWhiteSpace(Title))
         {
             <header class="f-presentation-band-heading">@Heading@if (Actions is not null) { <div class="f-inline-actions">@Actions</div> }</header>
         }
         else if (Actions is not null) { <div class="f-inline-actions">@Actions</div> }
         @ChildContent
+        @if (Cards is not null && ScrollCards)
+        {
+            <div class="f-presentation-card-track" data-f-presentation-card-track>
+                <div class="f-presentation-card-track-controls" hidden>
+                    <Button Type="button" Variant="ButtonVariant.Quiet" Icon="arrow_back" aria-label="@PreviousCardLabel"
+                            aria-controls="@_cardTrackId" data-f-card-step="-1" />
+                    <Button Type="button" Variant="ButtonVariant.Quiet" Icon="arrow_forward" aria-label="@NextCardLabel"
+                            aria-controls="@_cardTrackId" data-f-card-step="1" />
+                </div>
+                <div id="@_cardTrackId" class="f-presentation-card-track-viewport"
+                     role="@(string.IsNullOrWhiteSpace(Title) ? null : "region")" aria-label="@Title" tabindex="0">
+                    @Cards
+                </div>
+            </div>
+        }
+        else if (Cards is not null) { <div class="f-presentation-cards">@Cards</div> }
     </ContentContainer>
 </section>
 @code {
@@ -20,8 +36,11 @@
     [Parameter] public string? Title { get; set; }
     [Parameter] public string TitleId { get; set; } = $"presentation-band-{Guid.NewGuid():N}";
     [Parameter] public PresentationTone Tone { get; set; }
+    [Parameter] public CenteredContainer CenteredContainer { get; set; } = CenteredContainer.Medium;
     [Parameter] public int MinHeight { get; set; } = DefaultMinHeight;
     [Parameter] public bool Dotted { get; set; }
+    /// <summary>Uses a neutral display board with a decorative topographic contour effect.</summary>
+    [Parameter] public bool Contours { get; set; }
     /// <summary>Optional decorative background image beneath the standard Tone gradient; omitted images preserve ordinary band rendering.</summary>
     [Parameter] public string? BackgroundImageUrl { get; set; }
     [Parameter] public bool FullHeight { get; set; } = true;
@@ -29,13 +48,27 @@
     [Parameter] public int HeadingLevel { get; set; } = 2;
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Optional responsive grid of PresentationCard elements after the main band content.</summary>
+    [Parameter] public RenderFragment? Cards { get; set; }
+    /// <summary>Uses a horizontally scrolling track for the Cards slot.</summary>
+    [Parameter] public bool ScrollCards { get; set; }
+    /// <summary>Extends the scrolling viewport to the band’s inline-end edge, keeping the heading and buttons aligned with the content container.</summary>
+    [Parameter] public bool ScrollCardsToEdge { get; set; }
+    [Parameter] public string PreviousCardLabel { get; set; } = "Previous card";
+    [Parameter] public string NextCardLabel { get; set; } = "Next card";
     [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+    private readonly string _cardTrackId = $"presentation-card-track-{Guid.NewGuid():N}";
     protected override void OnParametersSet() {
         if (!Enum.IsDefined(Tone)) throw new ArgumentOutOfRangeException(nameof(Tone));
         if (MinHeight < 0) throw new ArgumentOutOfRangeException(nameof(MinHeight));
         if (HeadingLevel is < 1 or > 6) throw new ArgumentOutOfRangeException(nameof(HeadingLevel));
     }
+    private string BandClass => $"f-presentation-band f-presentation-{Tone.ToString().ToLowerInvariant()}"
+        + (Contours ? " f-presentation-contours" : Dotted ? " f-presentation-dotted" : string.Empty)
+        + (FullHeight ? " f-presentation-fullheight" : string.Empty)
+        + (ScrollCards && ScrollCardsToEdge && Cards is not null ? " f-presentation-band-card-bleed" : string.Empty)
+        + (string.IsNullOrWhiteSpace(Class) ? string.Empty : $" {Class.Trim()}");
     private string BandStyle => (AdditionalAttributes?.TryGetValue("style", out var style) == true ? style + ";" : string.Empty)
         + $"--f-band-min-height:{MinHeight}px;";
     private string? LabelledBy => !string.IsNullOrWhiteSpace(Title) ? TitleId

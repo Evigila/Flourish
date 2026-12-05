@@ -144,6 +144,23 @@ async function expandCss(path) {
 }
 const frameworkCss = await expandCss(resolve(root, "src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css"));
 const designCss = await expandCss(resolve(root, design + "design.css"));
+test("animated Underline stays transparent on Brand hover and focus and retains its pressed contrast", () => {
+  const allStyles = rules(frameworkCss + "\n" + designCss);
+  const hero = element("section", ["f-presentation-hero", "f-presentation-brand"], null);
+  for (const states of [[], ["hover"], ["focus-visible"], ["active"]]) {
+    const link = element("a", ["f-button", "f-button-underline", "f-button-animated-arrow"], hero, states);
+    const pressing = states.includes("active");
+    assert.equal(cascade(allStyles, link, "background"), pressing ? "var(--f-target-click)" : "transparent");
+    const ink = pressing ? "--f-text" : "--f-accent-text";
+    assert.equal(cascade(allStyles, link, "color"), "var(" + ink + ")");
+    assert.equal(cascade(allStyles, link, ink), "var(--f-presentation-brand-foreground)");
+    assert.equal(cascade(allStyles, link, "--f-target-click"), "var(--f-presentation-brand-pressed)");
+    if (states.includes("focus-visible")) {
+      assert.match(cascade(allStyles, link, "outline"), /var\(--f-accent\)/);
+      assert.equal(cascade(allStyles, link, "--f-accent"), "var(--f-presentation-brand-foreground)");
+    }
+  }
+});
 function popupFixture(kind, alignment) {
   const rootElement = element("div", ["f-root"], null);
   const attributes = alignment ? [["data-f-popup-align", alignment]] : [];
@@ -281,7 +298,7 @@ test("popup completion Buttons share row alignment while ordinary page Buttons r
 test("floating feedback keeps its fixed zero-height envelope inside a centered PageBody", () => {
   const styles = rules(frameworkCss + "\n" + designCss);
   const root = element("div", ["f-root"], null);
-  const page = element("div", ["f-page-body", "f-page-centered", "f-page-centered-expanded"], root);
+  const page = element("div", ["f-page-body", "f-page-centered", "f-page-centered-large"], root);
   const frame = element("div", ["f-floating-notice", "f-floating-notice-frame"], page, [], [["data-f-notice-frame",""]]);
   for (const [property, value] of [["position","fixed"],["height","0"],["pointer-events","none"],["margin-inline","auto"],
     ["left","max(16px,env(safe-area-inset-left,0px))"],["right","max(16px,env(safe-area-inset-right,0px))"],["max-width","64rem"]])
@@ -375,18 +392,18 @@ test("business identity language and native POST controls retain their own targe
     assert.equal(cascade(allStyles, wing, "column-gap"), cascade(allStyles, slot, "column-gap"));
     for (const control of [language, logout]) {
       const glyph = element("span", ["f-icon"], control);
-      assert.equal(cascade(allStyles, control, "width"), "48px");
-      assert.equal(cascade(allStyles, control, "height"), "48px");
-      assert.equal(cascade(allStyles, control, "flex"), "0 0 48px", 'the own 48px target is nonshrinking, independently of a 26px glyph');
+      assert.equal(cascade(allStyles, control, "width"), "var(--f-control-height,44px)");
+      assert.equal(cascade(allStyles, control, "height"), "var(--f-control-height,44px)");
+      assert.equal(cascade(allStyles, control, "flex"), "0 0 var(--f-control-height,44px)", 'the shared hit target is nonshrinking, independently of a 26px glyph');
       assert.equal(cascade(allStyles, control, "padding"), "0");
       assert.equal(cascade(allStyles, surface, "--f-icon-default-size"), "26px");
       assert.equal(cascade(allStyles, glyph, "--f-icon-size"), "var(--f-icon-default-size,26px)");
     }
-    assert.equal(cascade(allStyles, identity, "height"), "48px");
+    assert.equal(cascade(allStyles, identity, "height"), "var(--f-control-height, 44px)");
     assert.equal(cascade(allStyles, group, "margin-block"), "0", 'document InlineActions margin cannot inflate either chrome surface');
     assert.equal(cascade(allStyles, form, "display"), "flex");
     assert.equal(cascade(allStyles, form, "align-items"), "center");
-    const targetHeight = Number.parseFloat(cascade(allStyles, language, "height"));
+    const targetHeight = Number.parseFloat(cascade(allStyles, surface, "--f-control-height"));
     const wingInset = Number.parseFloat(cascade(allStyles, wing, "padding-block"));
     const minimum = Number.parseFloat(cascade(allStyles, header, "min-height"));
     assert.equal(cascade(allStyles, header, "border-bottom"), undefined, 'elevated chrome uses a lower-edge shadow');
@@ -399,9 +416,9 @@ test("business identity language and native POST controls retain their own targe
     const dialog = element("dialog", ["f-dialog"], group), dialogActions = element("div", ["f-dialog-actions"], dialog);
     const dialogGroup = element("div", ["f-inline-actions"], dialogActions); dialogGroup.attributes.set("data-alignment", "end");
     const panel = element("div", ["f-menu-panel"], group), popupGroup = element("div", ["f-inline-actions"], panel); popupGroup.attributes.set("data-alignment", "end");
-    for (const mode of [null, "aligned", "fitted", "stacked", "fitted"]) {
+    for (const mode of [null, "inline", "stacked", "inline"]) {
       if (mode === null) header.attributes.delete("data-shell-header-layout"); else header.attributes.set("data-shell-header-layout", mode);
-      const wraps = mode === "aligned" || mode === "fitted" ? "nowrap" : "wrap";
+      const wraps = mode === "inline" ? "nowrap" : "wrap";
       assert.equal(cascade(allStyles, slot, "width"), "max-content");
       assert.equal(cascade(allStyles, slot, "flex"), "0 1 auto");
       assert.equal(cascade(allStyles, wing, "flex-wrap"), wraps, `${mode}/identity and end-slot row`);
@@ -574,7 +591,7 @@ test("standalone checkboxes match standard input height while compact choices re
     const allStyles=rules(css), surface=element("div",["f-root"],null);
     const checkbox=element("input",["f-checkbox"],surface), native=element("input",[],element("label",["form-check"],surface),[],[["type","checkbox"]]);
     for (const control of [checkbox,native]) for (const property of ["width","height","flex"])
-      assert.equal(cascade(allStyles,control,property),property === "flex" ? "0 0 var(--f-control-height,48px)" : "var(--f-control-height,48px)");
+      assert.equal(cascade(allStyles,control,property),property === "flex" ? "0 0 var(--f-control-height,44px)" : "var(--f-control-height,44px)");
   }
   const allStyles=rules(frameworkCss + "\n" + designCss), checkbox=element("input",["f-checkbox"],null,["disabled","focus-visible"],[["aria-invalid","true"]]);
   assert.equal(cascade(allStyles,checkbox,"cursor"),"not-allowed");

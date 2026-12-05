@@ -25,13 +25,13 @@ test("Button content grows with vertical padding while short labels and icon-onl
       : state === "busy" ? { "aria-busy": "true", "aria-disabled": "true" } : {};
     const action = element(tag, ["f-button", `f-button-${variant}`, ...(structured ? ["f-button-structured"] : [])], root, [], attributes);
     const [blockPadding] = cascade(action, "padding").split(/\s+/).map(parseFloat);
-    const minimum = parseFloat(cascade(action, "min-height"));
+    const minimum = parseFloat(resolvedProperty(action, "min-height"));
     const fontSize = parseFloat(resolvedProperty(action, "font-size"));
     const lineHeight = parseFloat(cascade(action, "line-height"));
     assert.ok(blockPadding > 0, `${variant}/${structured}/${state}: content lost its vertical breathing room`);
     assert.ok([undefined, "auto"].includes(cascade(action, "height")) && [undefined, "none"].includes(cascade(action, "max-height")),
       "Ordinary Button must grow with content instead of imposing a fixed height");
-    assert.equal(minimum, 48);
+    assert.equal(minimum, 44);
     assert.ok(fontSize * lineHeight + blockPadding * 2 + 2 <= minimum, "A short label exceeded the standard minimum");
     const icon = element("span", ["f-icon"], action);
     assert.ok(parseFloat(resolvedProperty(icon, "font-size")) + blockPadding * 2 + 2 <= minimum,
@@ -39,8 +39,8 @@ test("Button content grows with vertical padding while short labels and icon-onl
   }
   for (const tag of ["button", "a"]) {
     const iconOnly = element(tag, ["f-button", "f-button-primary", "f-button-icon"], root);
-    assert.equal(cascade(iconOnly, "width"), "48px");
-    assert.equal(cascade(iconOnly, "height"), "48px");
+    assert.equal(cascade(iconOnly, "width"), "var(--f-control-height,44px)");
+    assert.equal(cascade(iconOnly, "height"), "var(--f-control-height,44px)");
     assert.equal(cascade(iconOnly, "padding"), "0");
     const menuItem = element(tag, ["f-button", "f-menu-item"], element("div", ["f-menu-panel"], root));
     assert.equal(cascade(menuItem, "padding"), "8px 10px", "Menu items lost their own spacing");
@@ -392,7 +392,7 @@ test("Split organization typography and operation geometry follow the real 860px
   assert.equal(cascade(word.parent, "display"), "grid");
   const container = heroLayout.parent;
   assert.equal(cascade(container, "width"), "100%");
-  assert.equal(cascade(container, "max-width"), "var(--f-content-width,1180px)");
+  assert.equal(cascade(container, "max-width"), "var(--f-centered-width)");
   assert.equal(cascade(container, "margin-inline"), "auto");
 });
 

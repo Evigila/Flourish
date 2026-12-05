@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Controls = ArkheideSystem.Flourish.Blazor.Components;
+using Primitives = ArkheideSystem.Flourish.Blazor.Components.Primitives;
 
 namespace ArkheideSystem.Gallery.Flourish.Blazor.Models;
 
@@ -16,6 +17,8 @@ internal static class ParameterMeaning
         "HelpText" when parameter.DeclaringType == typeof(Controls.Avatar) => "Key.Parameter_HelpText_Avatar",
         "Disabled" when parameter.DeclaringType == typeof(Controls.Avatar) => "Key.Parameter_Disabled_Avatar",
         "SaveAsync" when parameter.DeclaringType == typeof(Controls.Avatar) => "Key.Parameter_SaveAsync_Avatar",
+        "ExpandAllLabel" or "CollapseAllLabel" when parameter.DeclaringType == typeof(Controls.DisclosureGroup) => "Key.Parameter_BulkActionLabel_DisclosureGroup",
+        "ChildContent" when parameter.DeclaringType == typeof(Controls.DisclosureGroup) => "Key.Parameter_ChildContent_DisclosureGroup",
         "AutoDismissMilliseconds" when parameter.DeclaringType == typeof(Controls.FloatingNotice) => "Key.Parameter_AutoDismissMilliseconds_FloatingNotice",
         "MessageKey" when parameter.DeclaringType == typeof(Controls.FloatingNotice) => "Key.Parameter_MessageKey_FloatingNotice",
         "Items" when parameter.DeclaringType == typeof(Controls.NavigationTree) => "Key.Parameter_Items_NavigationTree",
@@ -117,7 +120,9 @@ internal static class ParameterMeaning
         "ParsingErrorMessage" => "Key.Parameter_ParsingErrorMessage",
         "OnClick" => "Key.Parameter_OnClick",
         "State" when parameter.DeclaringType == typeof(Controls.MultiStateButton) => "Key.Parameter_State_MultiStateButton",
+        "OpenOnHover" when parameter.DeclaringType == typeof(Primitives.ServiceMenu) => "Key.Parameter_ServiceMenuOpenOnHover",
         "OpenOnHover" => "Key.Parameter_OpenOnHover",
+        "AnimatedTrailingArrow" => "Key.Parameter_AnimatedTrailingArrow",
         "Strength" => "Key.Parameter_Strength",
         "Actions" => typeof(RenderFragment).IsAssignableFrom(parameter.PropertyType)
             || parameter.PropertyType.IsGenericType && parameter.PropertyType.GetGenericTypeDefinition() == typeof(RenderFragment<>)
@@ -125,6 +130,11 @@ internal static class ParameterMeaning
         "ChildContent" when parameter.DeclaringType == typeof(Controls.ActionMenu) => "Key.Parameter_ChildContent_ActionMenu",
         "ChildContent" => "Key.Parameter_ChildContent",
         "Brand" => "Key.Parameter_Brand",
+        "Cards" => "Key.Parameter_PresentationBandCards",
+        "Contours" => "Key.Parameter_PresentationContours",
+        "ScrollCards" => "Key.Parameter_PresentationBandScrollCards",
+        "ScrollCardsToEdge" => "Key.Parameter_PresentationBandScrollCardsToEdge",
+        "Footer" when parameter.DeclaringType == typeof(Controls.PresentationCard) => "Key.Parameter_PresentationCardFooter",
         "Footer" => "Key.Parameter_Footer",
         "DocumentFlow" => "Key.Parameter_DocumentFlow",
         "ShowPresentationProgress" => "Key.Parameter_ShowPresentationProgress",
@@ -141,6 +151,10 @@ internal static class ParameterMeaning
         "TitleId" => "Key.Parameter_TitleId",
         "HeadingLevel" => "Key.Parameter_HeadingLevel",
         "Copyright" => "Key.Parameter_Copyright",
+        "BottomWatermark" => "Key.Parameter_BottomWatermark",
+        "AmbientGlow" => "Key.Parameter_AmbientGlow",
+        "Wordmark" => "Key.Parameter_Wordmark",
+        "WordmarkText" => "Key.Parameter_WordmarkText",
         "Wide" => "Key.Parameter_Wide",
         "LinkScopeId" => "Key.Parameter_LinkScopeId",
         "AutoRotate" => "Key.Parameter_AutoRotate",
@@ -157,6 +171,8 @@ internal static class ParameterMeaning
         "Dotted" => "Key.Parameter_Dotted",
         "Centered" when parameter.DeclaringType == typeof(Controls.UniformGrid)
             => "Key.Parameter_Centered_UniformGrid",
+        "Centered" when parameter.DeclaringType == typeof(Controls.PresentationHero)
+            => "Key.Parameter_Centered_PresentationHero",
         "Centered" => "Key.Parameter_Centered",
         "CopyText" => "Key.Parameter_CopyText",
         "OwnsDocument" => "Key.Parameter_OwnsDocument",
@@ -219,6 +235,7 @@ internal static class ParameterMeaning
         "InputMode" => "Key.Parameter_InputMode",
         "Options" => "Key.Parameter_Options",
         "Items" when IsListView(parameter) => "Key.Parameter_Items_ListView",
+        "Items" when parameter.DeclaringType == typeof(Controls.PresentationShowcase) => "Key.Parameter_Items_PresentationShowcase",
         "Items" => "Key.Parameter_Items",
         "ItemKey" when IsListView(parameter) => "Key.Parameter_ItemKey_ListView",
         "ValueSelector" or "KeySelector" or "ItemKey" => "Key.Parameter_ValueSelector",

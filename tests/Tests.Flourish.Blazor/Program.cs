@@ -104,7 +104,7 @@ Test("runtime appearance is scoped to the user circuit", () => {
     a.SetColors("#ffffff", "#ffeebb"); a.SetTheme(ApplicationTheme.Dark);
     Equal("#FFFFFF", a.Current.Primary); Equal(ApplicationTheme.Dark, a.Current.Theme);
     Equal("#3C3932", b.Current.Primary); Equal("#705414", b.Current.Accent); Equal(ApplicationTheme.Light, b.Current.Theme);
-    Equal("'Noto Sans','Noto Sans SC',sans-serif", b.Current.FontFamily);
+    Equal("'Google Sans Flex','Noto Sans','Noto Sans SC',sans-serif", b.Current.FontFamily);
 });
 Test("partial appearance configuration uses the current default for the missing seed", () => {
     foreach (var entry in new[] { (Key: "Primary", Primary: "#123456", Accent: AppearancePalette.DefaultAccent),
@@ -1013,6 +1013,7 @@ InputMigrationChecks.Register(tests);
 SelectValueConversionChecks.Register(tests);
 ControlTextChecks.Register(tests);
 PresentationChecks.Register(tests);
+ArkheideSystem.Tests.Flourish.Blazor.DisclosureChecks.Register(tests);
 InlineActionsChecks.Register(tests);
 EmptyStateChecks.Register(tests);
 ButtonStructuredLabelChecks.Register(tests);

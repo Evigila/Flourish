@@ -9,7 +9,7 @@ internal sealed class AppearanceBuilder : IAppearanceBuilder
 {
     private bool completed;
     private bool useAmethyst;
-    private AppearanceState appearance = new(AppearancePalette.DefaultPrimary, AppearancePalette.DefaultAccent, "'Noto Sans','Noto Sans SC',sans-serif", ApplicationTheme.Light);
+    private AppearanceState appearance = new(AppearancePalette.DefaultPrimary, AppearancePalette.DefaultAccent, "'Google Sans Flex','Noto Sans','Noto Sans SC',sans-serif", ApplicationTheme.Light);
 
     private void Check()
     {

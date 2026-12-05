@@ -1,0 +1,25 @@
+@inherits LocalizedComponentBase
+@namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Display
+@attribute [SampleFor("PresentationShowcase")]
+
+<PresentationBand Tone="PresentationTone.Brand" FullHeight="false" IncludeInProgress="false">
+    <PresentationShowcase Items="@Features" />
+</PresentationBand>
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+
+    private IReadOnlyList<PresentationShowcaseItem> Features =>
+    [
+        new(Localization.Parse(TextKey.Sample_PresentationCardLibraryTitle),
+            Localization.Parse(TextKey.Sample_OrganizeInspirationAndStartYourNextProject), LibraryVisual),
+        new(Localization.Parse(TextKey.Sample_PresentationCardReviewTitle),
+            Localization.Parse(TextKey.Sample_PresentationCardReviewDescription), ReviewVisual)
+    ];
+
+    private RenderFragment LibraryVisual => @<PresentationCard Icon="folder_open" Label="Lumen Library"
+        Title="@Localization.Parse(TextKey.Sample_PresentationCardLibraryTitle)" />;
+
+    private RenderFragment ReviewVisual => @<PresentationCard Icon="groups" Label="Lumen Review"
+        Title="@Localization.Parse(TextKey.Sample_PresentationCardReviewTitle)" />;
+}

@@ -1,6 +1,6 @@
 @using ArkheideSystem.Flourish.Blazor.Hosting
 @inject ApplicationOptions Options
-<div class="f-page-body @(FullWidth ? "f-page-full" : IsFluid ? "f-page-fluid" : "f-page-centered") @(FillHeight ? "f-page-fill-height" : null) @(!FullWidth && !IsFluid && CenteredContainer == CenteredContainer.Expanded ? "f-page-centered-expanded" : null)">
+<div class="f-page-body @WidthClass @(FillHeight ? "f-page-fill-height" : null)">
     @ChildContent
 </div>
 @code {
@@ -8,9 +8,15 @@
     [Parameter] public bool? Fluid { get; set; }
     [Parameter] public bool FullWidth { get; set; }
     [Parameter] public bool FillHeight { get; set; }
-    /// <summary>Chooses standard or expanded centered width; applies when Fluid and FullWidth are false.</summary>
-    [Parameter] public CenteredContainer CenteredContainer { get; set; } = CenteredContainer.Standard;
+    /// <summary>Chooses the centered width when Fluid and FullWidth are false.</summary>
+    [Parameter] public CenteredContainer CenteredContainer { get; set; } = CenteredContainer.Medium;
     private bool IsFluid => Fluid ?? Options.Layout.Fluid;
+    private string WidthClass => FullWidth ? "f-page-full" : IsFluid ? "f-page-fluid" : CenteredContainer switch
+    {
+        CenteredContainer.Large => "f-page-centered f-page-centered-large",
+        CenteredContainer.Small => "f-page-centered f-page-centered-small",
+        _ => "f-page-centered"
+    };
 
     protected override void OnParametersSet()
     {

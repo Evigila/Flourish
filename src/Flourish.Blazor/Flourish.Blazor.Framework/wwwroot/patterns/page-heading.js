@@ -6,6 +6,7 @@ const selector = '[data-page-heading]';
 const overlaySelector = '[data-f-heading-overlay]';
 const clipping = /^(auto|scroll|hidden|clip)$/;
 const number = value => Number.parseFloat(value) || 0;
+const headerControlColors = ['--f-shell-header-foreground','--f-shell-header-hover','--f-shell-header-pressed'];
 
 function pixels(node, name, value) {
     const key = '--f-heading-overlay-' + name, next = Math.round(value * 100) / 100 + 'px';
@@ -17,6 +18,7 @@ function restoreControl(control) {
         if (anchor.isConnected && anchor.matches(':popover-open')) anchor.hidePopover();
         anchor.removeAttribute('popover');
         anchor.removeAttribute('data-f-heading-header-control');
+        for (const name of headerControlColors) anchor.style.removeProperty(name);
     }
     slot.removeAttribute('data-f-heading-reserved');
     anchor.removeAttribute('data-f-heading-fixed');
@@ -65,17 +67,21 @@ function reserveControl(control, width) {
     return assign(control.anchor,'--f-heading-control-width',width);
 }
 function findHeader(owner, heading) {
-    if (!owner.matches?.('.application-stage')) return null;
     const surfaceSelector = '.navigation-surface,.content-surface';
     const surface = heading.closest(surfaceSelector);
-    if (!surface?.matches('.navigation-surface') || owner.closest(surfaceSelector) !== surface) return null;
-    return surface.querySelector(':scope > .shell-header');
+    if (!surface || owner.closest?.(surfaceSelector) !== surface) return null;
+    if (owner.matches('.application-stage')) return surface.querySelector(':scope > .shell-header');
+    if (owner.matches('.content-stage')) return surface.querySelector(':scope > .f-content-surface-header > .shell-header');
+    return null;
 }
 function releaseHeader(entry) {
     if (!entry?.header) return;
     const {header} = entry;
     entry.header = null;
     entry.exitAnimation = null;
+    entry.dockBreadcrumb?.remove();
+    entry.dockBreadcrumb = null;
+    entry.breadcrumbKey = null;
     if (dockOwners.get(header) !== entry) return;
     header.removeAttribute('data-f-shell-heading-active');
     header.removeAttribute('data-f-shell-heading-stacked');
@@ -87,7 +93,7 @@ function releaseHeader(entry) {
 function beginHeaderExit(entry) {
     if (entry.exitAnimation) return;
     const {header} = entry;
-    const label = header.querySelector('[data-f-shell-heading]')?.querySelector('.shell-header-heading-title');
+    const label = entry.dockBreadcrumb ?? header.querySelector('[data-f-shell-heading]')?.querySelector('.shell-header-heading-title');
     // Return the original controls to the page; the empty dock slots keep the title aligned during its exit.
     const wasPinned = entry.pinned;
     restoreControls(entry);
@@ -101,10 +107,47 @@ function beginHeaderExit(entry) {
     };
     slide.finished.then(finish,finish);
 }
+function syncBreadcrumb(entry, header, label) {
+    const source = entry.heading.querySelector('[data-f-heading-breadcrumbs]');
+    const homeHref = header.querySelector('.shell-header-brand')?.href ?? header.getAttribute('data-shell-header-home-href');
+    const homeLabel = header.getAttribute('data-shell-header-home-label');
+    const key = source ? JSON.stringify([source.innerHTML,homeHref,homeLabel]) : null;
+    if (label.hidden !== Boolean(source)) label.hidden = Boolean(source);
+    if (entry.breadcrumbKey === key) return;
+    entry.dockBreadcrumb?.remove();
+    entry.dockBreadcrumb = null;
+    entry.breadcrumbKey = key;
+    if (!source) return;
+    const trail = source.cloneNode(true);
+    trail.removeAttribute('data-f-heading-breadcrumbs');
+    trail.classList.add('shell-header-breadcrumbs');
+    trail.hidden = false;
+    const list = trail.querySelector('ol');
+    const doc = header.ownerDocument;
+    if (homeHref && homeLabel) {
+        const link = doc.createElement('a');
+        link.href = homeHref;
+        if (![...list.querySelectorAll('a')].some(ancestor => ancestor.href === link.href)) {
+            const root = doc.createElement('li');
+            link.textContent = homeLabel;
+            root.append(link);
+            list.prepend(root);
+        }
+    }
+    for (const item of [...list.children].slice(1)) {
+        const separator = doc.createElement('span');
+        separator.className = 'shell-header-breadcrumb-separator';
+        separator.setAttribute('aria-hidden','true');
+        separator.textContent = '›';
+        item.prepend(separator);
+    }
+    label.after(trail);
+    entry.dockBreadcrumb = trail;
+}
 function pinHeaderControls(entry, header, title, observed) {
     const dock = header.querySelector('[data-f-shell-heading]');
     const label = dock?.querySelector('.shell-header-heading-title');
-    if (!label || entry.controls.some(control => typeof control.anchor.showPopover !== 'function')) return false;
+    if (!label || entry.controls.some(control => control.kind === 'actions' && typeof control.anchor.showPopover !== 'function')) return false;
     const previous = dockOwners.get(header);
     let moved = previous !== entry;
     if (moved) {
@@ -121,40 +164,36 @@ function pinHeaderControls(entry, header, title, observed) {
         moved = true;
     }
     if (label.textContent !== title) label.textContent = title;
+    syncBreadcrumb(entry,header,label);
 
-    const controls = new Map();
-    for (const control of entry.controls) {
+    let actions;
+    for (const control of entry.controls.filter(control => control.kind === 'actions')) {
         observed.add(control.content);
         const lifted = control.anchor.hasAttribute('data-f-heading-header-control');
         const available = lifted ? control.content.getBoundingClientRect().height > 0 : measureControl(control);
-        if (available) controls.set(control.kind,control);
+        if (available) actions = control;
         else if (lifted) { restoreControl(control); moved = true; }
     }
-    const slots = ['parent','actions'].map(kind => {
-        const control = controls.get(kind);
-        const space = dock.querySelector('[data-f-heading-'+kind+'-space]');
-        const hidden = !control;
-        if (space.hidden !== hidden) space.hidden = hidden;
-        return {kind,control,space};
-    });
+    const space = dock.querySelector('[data-f-heading-actions-space]');
+    if (space.hidden !== !actions) space.hidden = !actions;
     const start = header.querySelector(':scope > .shell-header-start');
     const end = header.querySelector(':scope > .shell-header-actions');
-    const headerWidth = header.getBoundingClientRect().width;
+    const style = header.ownerDocument.defaultView.getComputedStyle(header);
+    const headerWidth = header.getBoundingClientRect().width - number(style.paddingLeft) - number(style.paddingRight);
     const centerWidth = headerWidth - (start?.getBoundingClientRect().width ?? 0) - (end?.getBoundingClientRect().width ?? 0);
-    const parent = controls.get('parent'), actions = controls.get('actions');
-    const parentWidth = parent ? 48 : 0;
     const gap = number(header.ownerDocument.defaultView.getComputedStyle(dock).columnGap);
-    const titleReserve = 132;
-    const actionRoom = centerWidth - parentWidth - titleReserve - gap * (parent ? 2 : 1);
+    const titleReserve = entry.dockBreadcrumb ? 240 : 132;
+    const actionRoom = centerWidth - titleReserve - gap;
     const stacked = Boolean(actions && actions.width > actionRoom);
     header.toggleAttribute('data-f-shell-heading-stacked',stacked);
     const actionWidth = Math.min(actions?.width ?? 0,Math.max(1,stacked ? headerWidth - 20 : actionRoom));
-    const positions = [];
-    for (const {kind,control,space} of slots) {
-        if (!control) continue;
-        const width = kind === 'parent' ? parentWidth : actionWidth;
-        moved = reserveControl(control,width) || moved;
-        const {anchor} = control;
+    if (actions) {
+        moved = reserveControl(actions,actionWidth) || moved;
+        const {anchor} = actions;
+        for (const name of headerControlColors) {
+            const value = style.getPropertyValue(name);
+            if (anchor.style.getPropertyValue(name) !== value) anchor.style.setProperty(name,value);
+        }
         if (!anchor.hasAttribute('data-f-heading-header-control')) {
             anchor.setAttribute('data-f-heading-fixed','');
             anchor.setAttribute('data-f-heading-header-control','');
@@ -169,11 +208,8 @@ function pinHeaderControls(entry, header, title, observed) {
             }
             moved = true;
         }
-        assign(space,'width',width);
-        assign(space,'height',control.content.getBoundingClientRect().height);
-        positions.push({anchor,space});
-    }
-    for (const {anchor,space} of positions) {
+        assign(space,'width',actionWidth);
+        assign(space,'height',actions.content.getBoundingClientRect().height);
         const {left,top} = space.getBoundingClientRect();
         moved = assign(anchor,'--f-heading-control-left',left) || moved;
         moved = assign(anchor,'--f-heading-control-top',top) || moved;
@@ -289,7 +325,8 @@ function update(state) {
         }
         const focusedAbove = previouslyPinned && entry.controls.some(control => control.content.contains(state.doc.activeElement)
             && (control.slot.getBoundingClientRect().top < bounds.top || control.slot.getBoundingClientRect().bottom > bounds.bottom));
-        const collapsed = box.bottom <= bounds.top || focusedAbove;
+        const focusedBreadcrumb = box.top < bounds.top && entry.dockBreadcrumb?.contains(state.doc.activeElement);
+        const collapsed = box.bottom <= bounds.top || focusedAbove || focusedBreadcrumb;
         const header = (entry.header || collapsed) ? findHeader(owner,heading) : null;
         if (entry.header && entry.header !== header) {
             release(overlay,entry);
@@ -355,7 +392,7 @@ export function initializePageHeadings(root = document) {
     state.resize = new win.ResizeObserver(changed);
     state.mutation = new win.MutationObserver(changed);
     state.mutation.observe(doc.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,
-        attributeFilter:['hidden','inert','open','class','data-heading-mode']});
+        attributeFilter:['hidden','inert','open','class','href','data-heading-mode','data-shell-header-home-label']});
     listen(doc,'scroll',{capture:true,passive:true});
     listen(win,'resize',{passive:true});
     listen(doc,'enhancedload');

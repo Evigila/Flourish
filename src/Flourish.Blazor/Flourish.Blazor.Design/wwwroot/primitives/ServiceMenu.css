@@ -1,12 +1,15 @@
 .service-menu {
+    --f-service-menu-trigger-ink: var(--f-shell-header-foreground, var(--f-chrome-ink, var(--f-surface)));
+    --f-service-menu-trigger-hover: var(--f-shell-header-hover, var(--f-chrome-preview));
+    --f-service-menu-trigger-pressed: var(--f-shell-header-pressed, var(--f-chrome-click));
     align-self: stretch;
     display: flex;
     align-items: center;
     padding-inline: 8px;
-    color: var(--f-chrome-ink, var(--f-surface));
+    color: var(--f-service-menu-trigger-ink);
 }
 .service-menu-trigger {
-    height: 48px;
+    height: var(--f-control-height, 44px);
     gap: 9px;
     padding: 0 16px;
     color: inherit;
@@ -21,11 +24,11 @@
 .service-menu:hover > .service-menu-trigger,
 .service-menu-trigger:focus-visible,
 .service-menu:has(.service-menu-view:focus-within) > .service-menu-trigger {
-    color: var(--f-chrome-ink, var(--f-surface));
-    background: var(--f-chrome-preview);
+    color: var(--f-service-menu-trigger-ink);
+    background: var(--f-service-menu-trigger-hover);
 }
 .service-menu-trigger:focus-visible {
-    outline: 2px solid var(--f-accent);
+    outline: 2px solid var(--f-shell-header-foreground, var(--f-accent));
     outline-offset: -3px;
 }
 .service-menu-view {
@@ -36,9 +39,10 @@
     transform: translateY(-6px);
     transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms;
 }
-.service-menu:hover > .service-menu-view,
-.service-menu-trigger:focus-visible + .service-menu-view,
-.service-menu-view:focus-within {
+.service-menu[data-f-popup-hover=true]:hover > .service-menu-view,
+.service-menu[data-f-popup-focus=true] > .service-menu-trigger:focus-visible + .service-menu-view,
+.service-menu-view:focus-within,
+.service-menu-view[data-f-open] {
     opacity: 1;
     transform: translateY(0);
     transition-delay: 0s;
@@ -46,13 +50,20 @@
 .service-menu-view nav {
     gap: 4px;
 }
-.service-menu-view a {
+.service-menu-view :is(a, .service-menu-unavailable) {
     padding: 10px 12px;
     color: var(--f-text);
     border-radius: var(--f-radius-small);
     text-decoration: none;
 }
-.service-menu-view a strong {
+.service-menu-view .service-menu-unavailable {
+    border: 0;
+    color: var(--f-muted);
+    background: transparent;
+    font: inherit;
+    text-align: start;
+}
+.service-menu-view :is(a, .service-menu-unavailable) strong {
     font-size: var(--f-type-body,14px);
 }
 .service-menu-view a:hover {
@@ -69,10 +80,10 @@
 }
 }
 @media (hover: none) {.service-menu:focus-within > .service-menu-trigger {
-    color: var(--f-chrome-ink, var(--f-surface));
-    background: var(--f-chrome-preview);
+    color: var(--f-service-menu-trigger-ink);
+    background: var(--f-service-menu-trigger-hover);
 }
-.service-menu:focus-within > .service-menu-view {
+.service-menu[data-f-popup-focus=true]:focus-within > .service-menu-view {
     opacity: 1;
     transform: translateY(0);
     transition-delay: 0s;
@@ -84,11 +95,63 @@
 }
 
 .service-menu:has(> .service-menu-trigger:active:not(:disabled)) > .service-menu-trigger {
-    color: var(--f-chrome-ink, var(--f-surface));
-    background: var(--f-chrome-click);
+    color: var(--f-service-menu-trigger-ink);
+    background: var(--f-service-menu-trigger-pressed);
 }
 
 .service-menu-view a:active {
     color: var(--f-text);
     background: var(--f-target-click);
+}
+
+.service-menu-expanded > .service-menu-trigger[aria-expanded=true] > span:first-child {
+    text-decoration: underline;
+    text-underline-offset: .3em;
+}
+.service-menu-expanded > .service-menu-trigger[aria-expanded=false] .f-expansion-indicator::before {
+    transform: none;
+}
+.service-menu-expanded > .service-menu-trigger[aria-expanded=true] .f-expansion-indicator::before {
+    transform: rotate(180deg);
+}
+.service-menu-view.service-menu-view-expanded {
+    padding: 16px;
+    border-radius: 18px;
+    color: var(--f-text-light);
+    background: var(--f-surface-light);
+}
+.service-menu-view-expanded .service-menu-panel-heading {
+    padding: 4px 12px 10px;
+    color: var(--f-charcoal);
+    font-size: calc(var(--f-type-body,14px) - 1px);
+    font-weight: 400;
+}
+.service-menu-view-expanded :is(a, .service-menu-unavailable) > strong:not(.f-brand-wordmark) {
+    font-weight: 700;
+}
+.service-menu-view.service-menu-view-expanded :is(a, .service-menu-unavailable) {
+    gap: 2px;
+    padding: 12px;
+    color: var(--f-text-light);
+}
+.service-menu-view-expanded .service-menu-item-description {
+    color: var(--f-charcoal);
+}
+.service-menu-view.service-menu-view-expanded .service-menu-unavailable {
+    color: var(--f-charcoal);
+}
+.service-menu-view-expanded .service-menu-item-description {
+    font-weight: 400;
+    line-height: 1.5;
+}
+.service-menu-view-expanded a:hover {
+    color: var(--f-text-light);
+    background: var(--f-preview-light);
+}
+.service-menu-view-expanded a:active {
+    color: var(--f-text-light);
+    background: var(--f-click-light);
+}
+.service-menu-view-expanded a:focus-visible {
+    outline-color: var(--f-text-light);
 }

@@ -1,16 +1,29 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components.Primitives
 @inherits TextComponentBase
 
-<div class="service-menu" data-f-popup="menu" data-f-popup-dismiss-action="true" data-f-popup-hover="true" data-f-popup-focus="true" data-f-popup-strength="@Strength.ToString().ToLowerInvariant()">
-    <button class="service-menu-trigger" type="button" aria-haspopup="true" aria-controls="@MenuId">
+<div class="@(Expanded ? "service-menu service-menu-expanded" : "service-menu")" data-f-popup="menu" data-f-popup-dismiss-action="true"
+     data-f-popup-hover="@AutomaticOpen" data-f-popup-focus="@AutomaticOpen" data-f-popup-strength="@Strength.ToString().ToLowerInvariant()">
+    <button class="service-menu-trigger" type="button" aria-haspopup="menu" aria-controls="@MenuId" aria-expanded="false">
         <span>@EffectiveLabel</span>
         <ExpansionIndicator Class="service-menu-chevron" />
     </button>
-    <div class="service-menu-view f-menu-panel" id="@MenuId" data-f-popup-panel popover="manual" role="menu">
+    <div class="@(Expanded ? "service-menu-view f-menu-panel service-menu-view-expanded" : "service-menu-view f-menu-panel")"
+         id="@MenuId" data-f-popup-panel popover="manual" role="menu" aria-label="@EffectiveLabel">
+        @if (Expanded && !string.IsNullOrWhiteSpace(PanelHeading))
+        {
+            <div class="service-menu-panel-heading">@PanelHeading</div>
+        }
         <nav aria-label="@EffectiveLabel">
             @foreach (var item in Items)
             {
-                <a href="@item.Href" role="menuitem"><strong>@item.Label</strong></a>
+                if (item.Disabled)
+                {
+                    <button type="button" class="service-menu-unavailable" role="menuitem" disabled>@ItemContent(item)</button>
+                }
+                else
+                {
+                    <a href="@item.Href" role="menuitem" data-enhance-nav="@(DisableEnhancedNavigation ? "false" : null)">@ItemContent(item)</a>
+                }
             }
         </nav>
         @if (Strength == PopupStrength.Strong)
@@ -32,4 +45,21 @@
     [Parameter] public string? Id { get; set; }
     [Parameter] public string Label { get; set; } = "Services";
     [Parameter] public IReadOnlyList<ServiceLink> Items { get; set; } = [];
+    /// <summary>Allows opening on mouse hover or keyboard focus. Set to false for explicit activation.</summary>
+    [Parameter] public bool OpenOnHover { get; set; } = true;
+    /// <summary>Shows a wider panel with descriptions for its links.</summary>
+    [Parameter] public bool Expanded { get; set; }
+    /// <summary>Optional visible heading for the expanded panel.</summary>
+    [Parameter] public string? PanelHeading { get; set; }
+    /// <summary>Uses standard document navigation for destinations in this menu.</summary>
+    [Parameter] public bool DisableEnhancedNavigation { get; set; }
+    private string AutomaticOpen => OpenOnHover ? "true" : "false";
+
+    private RenderFragment ItemContent(ServiceLink item) => @<text>
+        <strong class="@(Expanded && item.UseBrandWordmark ? "f-brand-wordmark" : null)">@item.Label</strong>
+        @if (Expanded && !string.IsNullOrWhiteSpace(item.Description))
+        {
+            <span class="service-menu-item-description">@item.Description</span>
+        }
+    </text>;
 }

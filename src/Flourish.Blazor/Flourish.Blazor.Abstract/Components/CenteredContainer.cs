@@ -4,7 +4,9 @@ namespace ArkheideSystem.Flourish.Blazor.Abstract;
 public enum CenteredContainer
 {
     /// <summary>Uses the standard configured width and side gutters.</summary>
-    Standard,
-    /// <summary>Expands available content by halving each standard side gutter.</summary>
-    Expanded
+    Medium,
+    /// <summary>Uses the available width with compact side gutters.</summary>
+    Large,
+    /// <summary>Uses a narrow measure for focused or single-column content.</summary>
+    Small
 }

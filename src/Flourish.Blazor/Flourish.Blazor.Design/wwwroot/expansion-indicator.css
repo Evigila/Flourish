@@ -7,6 +7,8 @@
     .service-menu:focus-within .f-expansion-indicator::before,
     .system-menu:focus-within .f-expansion-indicator::before { transform:rotate(180deg); }
 }
+.service-menu[data-f-popup-hover=false] > .service-menu-trigger[aria-expanded=false] .f-expansion-indicator::before { transform:none; }
+.service-menu[data-f-popup-hover=false] > .service-menu-trigger[aria-expanded=true] .f-expansion-indicator::before { transform:rotate(180deg); }
 @supports(appearance:base-select) {
     .f-select::picker-icon { content:counter(f-expansion,disclosure-open); display:inline-flex; align-items:center; justify-content:center; width:1em; height:1.2em; font:400 var(--f-type-body,14px)/1.2 var(--f-font,sans-serif); transition:transform 140ms ease; }
 }

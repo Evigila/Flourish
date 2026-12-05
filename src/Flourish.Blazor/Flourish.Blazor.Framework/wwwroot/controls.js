@@ -109,7 +109,7 @@ function setPopupTriggerWidth(element, width, maximumWidth = 'none') {
 }
 function copyTheme(trigger, panel) {
     const style = getComputedStyle(trigger);
-    const chrome = trigger.closest?.('.shell-header,.f-titlebar');
+    const chrome = trigger.closest?.('.shell-header,.f-titlebar,.f-heading-control-anchor[data-f-heading-header-control]');
     // A header can invert only its button's foreground/surface. Keep scoped
     // brands/fonts from the trigger; use the sibling popup's own surface roles
     // only for that chrome boundary. Detached previews keep their source theme.
@@ -125,7 +125,9 @@ function copyTheme(trigger, panel) {
     for (const name of names) {
         // A popup is a surface even when its trigger lives on dark chrome.
         const own = ['--f-text','--f-surface','--f-accent-text'].includes(name) ? surface?.getPropertyValue(name) : '';
-        const value = ['--f-target-preview','--f-row-hover'].includes(name)
+        const value = surface && name === '--f-quiet-text'
+            ? surface.getPropertyValue(name)
+            : ['--f-target-preview','--f-row-hover'].includes(name)
             ? style.getPropertyValue('--f-surface-preview') || style.getPropertyValue(name)
             : ['--f-target-click','--f-row-active'].includes(name)
             ? style.getPropertyValue('--f-surface-click') || style.getPropertyValue(name)

@@ -9,6 +9,10 @@
     --f-accent-light: var(--f-amethyst-75);
     --f-primary-dark: #E0E0E0;
     --f-accent-dark: var(--f-amethyst-25);
+    --f-presentation-showcase-selected-surface: var(--f-amethyst-0);
+    --f-presentation-showcase-selected-title: var(--f-amethyst-100);
+    --f-presentation-card-track-surface: var(--f-amethyst-0);
+    --f-presentation-card-track-ink: var(--f-amethyst-100);
     --f-surface-light: #FFFFFF;
     --f-text-light: #202020;
     --f-canvas: var(--f-surface-light);

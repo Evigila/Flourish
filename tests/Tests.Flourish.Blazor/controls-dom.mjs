@@ -86,6 +86,33 @@ check('Hover touch fallback opens explicitly and outside press closes',()=>{hove
 check('Disabled hover menus remain closed and mode changes clear open state',()=>{hoverTrigger.disabled=true;hoverTrigger.emit('pointerenter',{pointerType:'mouse'});assert.equal(hoverPanel.popoverOpen,false);hoverTrigger.disabled=false;hoverTrigger.emit('pointerenter',{pointerType:'mouse'});api.attachMenu(hoverTrigger,hoverPanel,false);assert.equal(hoverPanel.popoverOpen,false);hoverTrigger.emit('pointerenter',{pointerType:'mouse'});assert.equal(hoverPanel.popoverOpen,false);});
 check('Hover menu refresh preserves aria state and disposal removes pointer listeners',()=>{api.attachMenu(hoverTrigger,hoverPanel,true);hoverTrigger.emit('pointerenter',{pointerType:'mouse'});hoverTrigger.setAttribute('aria-expanded','false');api.attachMenu(hoverTrigger,hoverPanel,true);assert.equal(hoverTrigger.getAttribute('aria-expanded'),'true');api.detachMenu(hoverTrigger,hoverPanel);assert.equal(hoverTrigger.events.get('pointerenter').length,0);assert.equal(hoverPanel.events.get('pointerleave').length,0);assert.equal(hoverPanel.popoverOpen,false);});
 
+check('Explicit service menu ignores hover and focus while accepting click, arrows and Escape',()=>{
+  const owner=new Node(),button=new Node(),popup=new Node(),item=new Node(),outside=new Node();
+  owner.setAttribute('data-f-popup','menu');
+  owner.setAttribute('data-f-popup-hover','false');
+  owner.setAttribute('data-f-popup-focus','false');
+  owner.setAttribute('data-f-popup-dismiss-action','true');
+  button.setAttribute('aria-expanded','false');
+  owner.children=[button,popup];popup.children=[item];
+  owner.querySelector=selector=>selector.includes('summary')?button:popup;
+  button.closest=selector=>selector==='[data-f-popup]'?owner:null;
+  api.initializePopups({ownerDocument:document,querySelectorAll:selector=>selector==='[data-f-popup="menu"]'?[owner]:[]});
+  owner.emit('pointerenter',{pointerType:'mouse'});button.emit('focus',{});
+  assert.equal(button.getAttribute('aria-expanded'),'false');
+  button.emit('click',{detail:1});
+  assert.equal(popup.popoverOpen,true);
+  owner.emit('pointerleave',{pointerType:'mouse',relatedTarget:outside});
+  assert.equal(popup.popoverOpen,true);
+  button.emit('click',{detail:1});
+  assert.equal(popup.popoverOpen,false);
+  button.emit('keydown',event('ArrowDown'));
+  assert.equal(document.activeElement,item);
+  document.emit('keydown',event('Escape'));
+  assert.equal(popup.popoverOpen,false);
+  assert.equal(document.activeElement,button);
+  api.detachMenu(button,popup);
+});
+
 const wideHoverRoot=new Node(),anchoredTrigger=new Node(),anchoredPanel=new Node();
 wideHoverRoot.rect={left:300,right:760,top:0,bottom:136,width:460,height:136};
 anchoredTrigger.rect={left:610,right:700,top:40,bottom:88,width:90,height:48};
@@ -694,17 +721,18 @@ check('Strong browser modal still accepts an enabled explicit close control',()=
 });
 check('Header button contrast stays out of its popup while scoped brand and fonts survive',()=>{
   const chrome=new Node(),button=new Node(),popup=new Node();chrome.children=[button,popup];button.parentElement=chrome;
-  button.closest=selector=>selector==='.shell-header,.f-titlebar'?chrome:null;
-  button.computedTheme={'--f-primary':'#493267','--f-text':'#fff','--f-surface':'#fff','--f-accent-text':'#fff','--f-font':'Scoped Serif','--f-danger':'#9D322D'};
-  popup.computedTheme={'--f-primary':'body-brand','--f-text':'#2E2438','--f-surface':'#F6F3F9','--f-accent-text':'#7851A9'};
+  button.closest=selector=>selector.includes('.shell-header')?chrome:null;
+  button.computedTheme={'--f-primary':'#493267','--f-text':'#fff','--f-surface':'#fff','--f-accent-text':'#fff','--f-quiet-text':'#fff','--f-font':'Scoped Serif','--f-danger':'#9D322D'};
+  popup.computedTheme={'--f-primary':'body-brand','--f-text':'#2E2438','--f-surface':'#F6F3F9','--f-accent-text':'#7851A9','--f-quiet-text':'#2E2438'};
   popup.children=[new Node()];api.attachMenu(button,popup);api.toggleMenu(button,popup);
   assert.equal(popup.style.getPropertyValue('--f-primary'),'#493267');assert.equal(popup.style.getPropertyValue('--f-font'),'Scoped Serif');
   assert.equal(popup.style.getPropertyValue('--f-text'),'#2E2438');assert.equal(popup.style.getPropertyValue('--f-surface'),'#F6F3F9');
-  assert.equal(popup.style.getPropertyValue('--f-accent-text'),'#7851A9');api.detachMenu(button,popup);
+  assert.equal(popup.style.getPropertyValue('--f-accent-text'),'#7851A9');
+  assert.equal(popup.style.getPropertyValue('--f-quiet-text'),'#2E2438');api.detachMenu(button,popup);
 });
 check('A detached popup keeps its trigger scope rather than adopting the body palette',()=>{
   const chrome=new Node(),scope=new Node(),button=new Node(),popup=new Node();chrome.children=[scope];scope.children=[button];button.parentElement=scope;
-  button.closest=selector=>selector==='.shell-header,.f-titlebar'?chrome:null;
+  button.closest=selector=>selector.includes('.shell-header')?chrome:null;
   scope.computedTheme={'--f-text':'#282038','--f-surface':'#F5F0FA','--f-accent-text':'#7851A9'};
   button.computedTheme={'--f-primary':'#493267','--f-font':'Brand Font','--f-text':'#fff','--f-surface':'#fff'};
   popup.computedTheme={'--f-primary':'#153A32','--f-font':'Body Font','--f-text':'#112924','--f-surface':'#fff'};

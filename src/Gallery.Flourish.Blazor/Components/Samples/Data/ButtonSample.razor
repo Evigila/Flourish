@@ -34,7 +34,7 @@ else
     <div class="f-inline-actions">
         <Button Icon="save" Text="@Localization.Parse(TextKey.Sample_SaveDraft)" Busy="Saving" BusyLabel="@Localization.Parse(TextKey.Sample_Saving)" OnClick="SaveAsync" />
         <Button Variant="ButtonVariant.Secondary" Icon="restart_alt" Text="@Localization.Parse(TextKey.Sample_Reset)" Disabled="Saving" OnClick="Reset" />
-        <Button Variant="ButtonVariant.Quiet" Icon="info" Text="@Localization.Parse(TextKey.Sample_Instructions)" OnClick="() => HelpVisible = !HelpVisible" />
+        <Button Variant="ButtonVariant.Quiet" Icon="info" Text="@Localization.Parse(TextKey.Sample_Instructions)" AnimatedTrailingArrow="true" OnClick="() => HelpVisible = !HelpVisible" />
     </div>
     <p role="status">@Localization.Parse(TextKey.Sample_SavedCount, SavedCount)</p>
     @if (HelpVisible) { <p>@Localization.Parse(TextKey.Sample_SaveUsesFilledResetUsesOutlinedAndLowerPriorityActionsUseQuiet)</p> }

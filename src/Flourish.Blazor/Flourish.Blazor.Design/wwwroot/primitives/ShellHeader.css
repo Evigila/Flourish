@@ -1,35 +1,38 @@
-.shell-header {
-    --f-shell-header-ink: var(--f-chrome-quiet-ink, var(--f-chrome-ink, var(--f-surface)));
+:is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control]) {
+    --f-shell-header-ink: var(--f-shell-header-foreground, var(--f-chrome-quiet-ink, var(--f-chrome-ink, var(--f-surface))));
     --f-shell-header-button-surface: var(--f-surface-light);
     --f-shell-header-button-ink: var(--f-primary-light, var(--f-primary));
+}
+.shell-header {
     --f-shell-title-size: calc(var(--f-type-body, 14px) + 4px);
     --f-shell-brand-min: 82px;
     --f-shell-brand-padding: 13px;
     --f-shell-brand-border: 1px;
     width: 100%;
     min-height: 68px;
-    color: var(--f-chrome-ink, var(--f-surface));
-    background: var(--f-chrome, var(--f-primary));
+    color: var(--f-shell-header-foreground, var(--f-chrome-ink, var(--f-surface)));
+    background: var(--f-shell-header-background, var(--f-chrome, var(--f-primary)));
     box-shadow: var(--f-shadow-bottom);
 }
 /* Tokens belong to the actual chrome control, never to a menu's panel subtree. */
-.shell-header :is(.f-button-quiet, .f-select.f-select-customized:has(> .f-button-quiet)):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)) {
+:is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control]) :is(.f-button-quiet, .f-select.f-select-customized:has(> .f-button-quiet)):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)) {
     --f-accent-text: var(--f-shell-header-ink);
+    --f-quiet-text: var(--f-shell-header-ink);
     --f-text: var(--f-shell-header-ink);
-    --f-target-preview: var(--f-chrome-preview);
-    --f-target-click: var(--f-chrome-click);
+    --f-target-preview: var(--f-shell-header-hover, var(--f-chrome-preview));
+    --f-target-click: var(--f-shell-header-pressed, var(--f-chrome-click));
 }
 .shell-header-start {
     padding: 8px 10px;
 }
-.shell-header .f-button-elevated:not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)) {
+:is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control]) .f-button-elevated:not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)) {
     --f-text: var(--f-shell-header-button-ink);
     --f-surface: var(--f-shell-header-button-surface);
     --f-surface-preview: var(--f-secondary-navigation-surface, var(--f-preview-light));
     --f-surface-click: var(--f-click-light);
 }
 @supports (appearance: base-select) {
-    .shell-header .f-select.f-select-customized:has(> .f-button-quiet):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)):not(:disabled):not([aria-disabled=true]) {
+    :is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control]) .f-select.f-select-customized:has(> .f-button-quiet):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)):not(:disabled):not([aria-disabled=true]) {
         color: var(--f-shell-header-ink);
     }
 }
@@ -37,25 +40,29 @@
     text-align: start;
     max-width: 100%;
 }
+.shell-header-brand-static {
+    box-sizing: border-box;
+    min-block-size: var(--f-control-height, 44px);
+    gap: 10px;
+    padding-block: 8px;
+    border: 1px solid transparent;
+    color: var(--f-shell-header-ink);
+    line-height: 1.2;
+}
 .shell-header .shell-header-brand {
     justify-content: flex-start;
     padding-inline: var(--f-shell-brand-padding);
     border-inline-width: var(--f-shell-brand-border);
 }
+.shell-header:not([data-f-shell-heading-active]):has(> .shell-header-center) > .shell-header-start {
+    padding-inline-end: var(--f-shell-menu-gap, 12px);
+}
+.shell-header:has(> .shell-header-center) .shell-header-brand {
+    padding-inline-end: 6px;
+}
 .shell-header[data-f-shell-heading-active] > .shell-header-start {
     /* Start the docked title where the expanded brand's logo starts. */
     padding-inline-end: calc(var(--f-shell-brand-padding) + var(--f-shell-brand-border) + var(--f-shell-launcher-gap, 0px));
-}
-.shell-header[data-f-shell-heading-active]:has(> .shell-header-heading [data-f-heading-parent-space]:not([hidden])) > .shell-header-start {
-    padding-inline-end: var(--f-shell-launcher-gap, 0px);
-}
-.shell-header-logo {
-    width: 24px;
-}
-.shell-header-logo img {
-    width: 24px;
-    height: 24px;
-    max-width: 100%;
 }
 .shell-header-title {
     gap: 7px;
@@ -68,31 +75,59 @@
     font-weight: 760;
     letter-spacing: -.01em;
 }
+.shell-header-breadcrumbs a {
+    color: var(--f-shell-header-ink);
+    border-radius: var(--f-radius-control);
+    text-underline-offset: .2em;
+}
+.shell-header-breadcrumbs a:hover {
+    background: var(--f-shell-header-hover, var(--f-chrome-preview));
+}
+.shell-header-breadcrumbs a:active {
+    background: var(--f-shell-header-pressed, var(--f-chrome-click));
+}
+.shell-header-breadcrumbs a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
 .shell-header[data-shell-header-accent-brand] .shell-header-title > strong,
 .shell-header[data-shell-header-accent-context] .shell-header-context {
-    color: var(--f-accent, var(--f-chrome-ink));
+    color: var(--f-shell-header-foreground, var(--f-accent, var(--f-chrome-ink)));
+}
+:is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control])
+    :is(.f-button:focus-visible, .f-select.f-select-customized:focus-visible > .f-select-trigger.f-button):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *)) {
+    outline-color: var(--f-shell-header-foreground, var(--f-accent));
 }
 @media (prefers-reduced-motion: no-preference) {
-    .shell-header-heading-title {
+    .shell-header-heading-main > :is(.shell-header-heading-title,.shell-header-breadcrumbs) {
         transform: translateY(0);
         opacity: 1;
         transition: transform .18s ease-out, opacity .18s ease-out;
     }
-    .shell-header[data-f-shell-heading-exiting] .shell-header-heading-title {
+    .shell-header[data-f-shell-heading-exiting] .shell-header-heading-main > :is(.shell-header-heading-title,.shell-header-breadcrumbs) {
         transform: translateY(-150%);
         opacity: 0;
     }
     @starting-style {
-        .shell-header[data-f-shell-heading-active] .shell-header-heading-title {
+        .shell-header[data-f-shell-heading-active] .shell-header-heading-main > :is(.shell-header-heading-title,.shell-header-breadcrumbs) {
             transform: translateY(-150%);
             opacity: 0;
         }
     }
 }
-.shell-header-title strong,
+.shell-header-title strong:not(.f-brand-wordmark),
 .shell-header-context {
     text-overflow: ellipsis;
     font-weight: 760;
+}
+.shell-header-title .f-brand-wordmark {
+    --f-shell-wordmark-shift: var(--f-shell-header-wordmark-offset, 0px);
+    font-size: var(--f-shell-header-wordmark-size, inherit);
+    line-height: 1.2;
+    padding-block-start: calc(.12em + max(0px, 2 * var(--f-shell-wordmark-shift)));
+    padding-block-end: calc(.12em + max(0px, -2 * var(--f-shell-wordmark-shift)));
+    padding-inline-end: .08em;
+    text-overflow: ellipsis;
 }
 .shell-header-actions {
     padding-inline-start: var(--f-shell-action-gap, 12px);
@@ -103,12 +138,21 @@
 .shell-header-center {
     padding-block: 8px;
 }
+.shell-header-center > .f-topbar-slot > .f-inline-actions {
+    column-gap: var(--f-shell-menu-gap, 12px);
+}
+.shell-header-center .service-menu {
+    padding-inline: 0;
+}
+.shell-header-center .service-menu-trigger {
+    padding-inline: 12px;
+}
 .shell-header-identity {
     max-width: 290px;
-    height: 48px;
+    height: var(--f-control-height, 44px);
     gap: 10px;
     padding: 0 15px;
-    color: var(--f-chrome-ink, var(--f-surface));
+    color: var(--f-shell-header-foreground, var(--f-chrome-ink, var(--f-surface)));
     background: transparent;
     border: 0;
     border-radius: 14px;
@@ -120,7 +164,7 @@
     text-overflow: ellipsis;
 }
 .shell-header-identity-icon {
-    inline-size: 48px;
+    inline-size: var(--f-control-height, 44px);
     justify-content: center;
     padding-inline: 0;
 }
@@ -131,17 +175,17 @@
     font-weight: 400;
 }
 a.shell-header-identity:hover {
-    background: var(--f-chrome-preview);
+    background: var(--f-shell-header-hover, var(--f-chrome-preview));
 }
 a.shell-header-identity:focus-visible {
-    outline: 3px solid var(--f-accent);
+    outline: 3px solid var(--f-shell-header-foreground, var(--f-accent));
     outline-offset: -3px;
 }
 .shell-header-actions .shell-header-action {
-    width: 48px;
-    height: 48px;
+    width: var(--f-control-height, 44px);
+    height: var(--f-control-height, 44px);
     padding: 0;
-    color: var(--f-chrome-ink, var(--f-surface));
+    color: var(--f-shell-header-foreground, var(--f-chrome-ink, var(--f-surface)));
     background: transparent;
     border: 0;
     border-radius: 14px;
@@ -149,10 +193,10 @@ a.shell-header-identity:focus-visible {
     text-decoration: none;
 }
 .shell-header-actions .shell-header-action:hover {
-    background: var(--f-chrome-preview);
+    background: var(--f-shell-header-hover, var(--f-chrome-preview));
 }
 .shell-header-actions .shell-header-action:focus-visible {
-    outline: 3px solid var(--f-accent);
+    outline: 3px solid var(--f-shell-header-foreground, var(--f-accent));
     outline-offset: -3px;
 }
 .shell-header-actions .shell-header-action[data-tooltip]::after {
@@ -170,9 +214,9 @@ a.shell-header-identity:focus-visible {
     opacity: 1;
 }
 .shell-header-actions .shell-header-text-action {
-    height: 48px;
+    height: var(--f-control-height, 44px);
     padding: 0 14px;
-    color: var(--f-chrome-ink, var(--f-surface));
+    color: var(--f-shell-header-foreground, var(--f-chrome-ink, var(--f-surface)));
     background: transparent;
     border: 0;
     border-radius: 14px;
@@ -180,10 +224,10 @@ a.shell-header-identity:focus-visible {
     text-decoration: none;
 }
 .shell-header-actions .shell-header-text-action:hover {
-    background: var(--f-chrome-preview);
+    background: var(--f-shell-header-hover, var(--f-chrome-preview));
 }
 .shell-header-actions .shell-header-text-action:focus-visible {
-    outline: 3px solid var(--f-accent);
+    outline: 3px solid var(--f-shell-header-foreground, var(--f-accent));
     outline-offset: -3px;
 }
 @media (max-width: 760px) {
@@ -214,13 +258,13 @@ a.shell-header-identity:focus-visible {
 }
 
 a.shell-header-identity:active {
-    background: var(--f-chrome-click);
+    background: var(--f-shell-header-pressed, var(--f-chrome-click));
 }
 
 .shell-header-actions .shell-header-action:active {
-    background: var(--f-chrome-click);
+    background: var(--f-shell-header-pressed, var(--f-chrome-click));
 }
 
 .shell-header-actions .shell-header-text-action:active {
-    background: var(--f-chrome-click);
+    background: var(--f-shell-header-pressed, var(--f-chrome-click));
 }

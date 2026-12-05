@@ -18,6 +18,29 @@ internal static class ButtonStructuredLabelChecks
             var icon = await Render(new() { ["Icon"] = "add", ["AdditionalAttributes"] = new Dictionary<string, object> { ["aria-label"] = "Add" } });
             Require(icon.Contains("f-button-icon") && !icon.Contains("f-button-label"), "Icon-only presentation changed.");
         }));
+        tests.Add(("an opted-in trailing arrow remains decorative and keeps native navigation", async () =>
+        {
+            var parameters = new Dictionary<string, object?> { ["Text"] = "Get started", ["Href"] = "/start/" };
+            Require(!(await Render(parameters)).Contains("f-button-animated-arrow"), "Ordinary buttons acquired a trailing decoration.");
+            parameters["AnimatedTrailingArrow"] = true;
+            var html = await Render(parameters);
+            Require(html.Contains("href=\"/start/\"") && html.Contains("f-button-animated-arrow")
+                && Regex.IsMatch(html, @"<span class=""[^""]*f-button-animated-arrow-icon"" aria-hidden=""true"" data-icon=""arrow_forward"""),
+                "The trailing arrow lost its decorative semantics or changed the native link.");
+            parameters["Busy"] = true;
+            var busy = await Render(parameters);
+            Require(busy.Contains("aria-disabled=\"true\"") && !busy.Contains("href=\"/start/\""), "The decoration bypassed busy link protection.");
+            var structured = Structured();
+            structured["AnimatedTrailingArrow"] = true;
+            Require(!(await Render(structured)).Contains("f-button-animated-arrow"), "A structured button acquired a competing trailing element.");
+            var paint = Read("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/controls.css");
+            Require(Regex.IsMatch(paint, @"\.f-button-animated-arrow > \.f-button-animated-arrow-icon \{[^}]*position:\s*absolute;[^}]*opacity:\s*0;")
+                && !Regex.IsMatch(paint, @"\.f-button\.f-button-animated-arrow\s*\{[^}]*padding-inline(?:-end)?:")
+                && Regex.IsMatch(paint, @"\.f-button\.f-button-animated-arrow:not[^{}]+:is\(:hover,:focus-visible\)\s*\{[^}]*padding-inline-end:\s*calc")
+                && Regex.IsMatch(paint, @"@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.f-button\.f-button-animated-arrow\s*\{[^}]*transition:\s*padding-inline-end")
+                && paint.Contains(":is(:hover,:focus-visible) > .f-button-animated-arrow-icon"),
+                "The arrow reserves space at rest, does not expand on activation, or resizes with motion reduction enabled.");
+        }));
         tests.Add(("structured labels are encoded passive spans within one native button", async () =>
         {
             var html = await Render(Structured());

@@ -49,7 +49,7 @@ internal static class NoCompatibilityApiChecks
             Require(typeof(PageBody).GetProperty("CompactSpacing") is null, "The retired compact form spacing parameter survives.");
             Require(typeof(ArkheideSystem.Flourish.Blazor.Components.Patterns.NavigationSurface).GetProperty("CenteredContentGutterScale") is null, "The shell still exposes an alternate centered container API.");
             Require(typeof(PageBody).GetProperty(nameof(PageBody.CenteredContainer))?.PropertyType == typeof(CenteredContainer)
-                && Enum.GetNames<CenteredContainer>().SequenceEqual(new[] { "Standard", "Expanded" }), "Centered containers are missing or contain aliases.");
+                && Enum.GetNames<CenteredContainer>().SequenceEqual(new[] { "Medium", "Large", "Small" }), "Centered containers are missing or contain aliases.");
             return Task.CompletedTask;
         }));
     }

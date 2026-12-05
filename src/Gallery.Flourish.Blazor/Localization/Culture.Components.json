@@ -405,6 +405,16 @@
     "zh-CN": "InitiallyOpen 指定初始展开；Title 是可访问触发器文字。",
     "pt-BR": "InitiallyOpen define expansão inicial; Title é o texto acessível do acionador."
   },
+  "Catalog_DisclosureGroup_Purpose": {
+    "en-US": "Displays related questions or details as divided, individually expandable rows.",
+    "zh-CN": "将相关问题或详情显示为带分隔线、可单独展开的行。",
+    "pt-BR": "Exibe perguntas ou detalhes relacionados como linhas separadas e expansíveis."
+  },
+  "Catalog_DisclosureGroup_Variants": {
+    "en-US": "Supply either or both localized bulk action labels to show expand-all and collapse-all controls.",
+    "zh-CN": "提供本地化操作标签即可显示全部展开、全部折叠中的一项或两项。",
+    "pt-BR": "Forneça um ou ambos os rótulos localizados para exibir as ações em lote."
+  },
   "Catalog_Notice_Purpose": {
     "en-US": "Displays action results or states requiring attention.",
     "zh-CN": "显示操作结果或需要注意的状态。",
@@ -461,9 +471,9 @@
     "pt-BR": "Largura e margens consistentes para conteúdo da página."
   },
   "Catalog_PageBody_Variants": {
-    "en-US": "Omitted Fluid inherits Program layout. true uses fluid width, false uses centered width. CenteredContainer defaults to Standard; Expanded halves each side gutter for this page and increases content width. Both retain standard vertical spacing. FullWidth uses the complete content region. FillHeight fills a fixed shell stage, removes document bottom spacing and gives content the space below the direct PageHeading. Combine FullWidth, FillHeight and a Compact heading with a direct EditingGrid for a full remaining-space editor.",
-    "zh-CN": "Fluid 省略时继承 Program 的布局配置；true 使用流动宽度，false 使用中心宽度。CenteredContainer 默认 Standard（标准中心容器）；Expanded（扩大中心容器）仅将当前页面每侧留白减半、扩大正文宽度，两者均采用默认纵向间距。FullWidth 使用完整正文区域。FillHeight 填满固定 shell 内容区，移除文档底部留白，将直接子级 PageHeading 下的剩余空间交给正文。FullWidth、FillHeight、Compact 标题与直接子级 EditingGrid 组合为填满可用空间的表格编辑区。",
-    "pt-BR": "Fluid omitido herda o layout de Program. true usa largura fluida, false usa largura central. CenteredContainer é Standard por padrão; Expanded reduz cada recuo lateral à metade nesta página e amplia o conteúdo. Ambos mantêm o espaçamento vertical padrão. FullWidth usa toda a região. FillHeight preenche a área fixa do shell, remove o espaço inferior do documento e entrega ao conteúdo o espaço abaixo de PageHeading direto. Combine FullWidth, FillHeight, título Compact e EditingGrid direto para um editor com todo o espaço restante."
+    "en-US": "Omitted Fluid inherits Program layout. Use Fluid=false for a centered page and choose Medium, Large or Small. FullWidth uses the complete content region. FillHeight fills a fixed shell stage and gives content the space below the direct PageHeading. Combine FullWidth, FillHeight and a Compact heading with a direct EditingGrid for a full remaining-space editor.",
+    "zh-CN": "Fluid 省略时继承 Program 的布局配置。使用 Fluid=false 启用居中布局，可选择 Medium、Large 或 Small。FullWidth 使用完整正文区域。FillHeight 填满固定内容区，将直接子级 PageHeading 下的剩余空间交给正文。FullWidth、FillHeight、Compact 标题与直接子级 EditingGrid 可组合为填满可用空间的表格编辑区。",
+    "pt-BR": "Fluid omitido herda o layout de Program. Use Fluid=false para uma página centralizada e escolha Medium, Large ou Small. FullWidth usa toda a região. FillHeight preenche a área fixa e entrega ao conteúdo o espaço abaixo de PageHeading direto. Combine FullWidth, FillHeight, título Compact e EditingGrid direto para um editor com todo o espaço restante."
   },
   "Catalog_PageHeading_Purpose": {
     "en-US": "Normal-flow page heading with a separate floating text title.",
@@ -471,9 +481,9 @@
     "pt-BR": "Título de página no fluxo com título de texto flutuante separado."
   },
   "Catalog_PageHeading_Variants": {
-    "en-US": "Default 50px headings stay in normal flow. Once fully above the viewport, a separate decorative 38px title slides in; it leaves when the original returns. The original parent link and actions render once and are visually positioned into the compact bar without losing state or focus. Its parent link is icon-only; narrow actions wrap. Compact stays explicitly compact; DocumentFlow does not add the floating title.",
-    "zh-CN": "默认 50px 大标题保留在正文布局；完全滚出可视区上缘后，独立的 38px 装饰文字标题滑入，原标题返回时退出。返回链接和操作只渲染一次，通过原位置留位在紧凑条中呈现，保留状态与焦点；返回仅显示图标，窄屏操作可换行。Compact 始终紧凑；DocumentFlow 不添加浮动标题。",
-    "pt-BR": "O título padrão de 50px permanece no fluxo. Ao sair totalmente acima da área visível, um título decorativo separado de 38px desliza para dentro; sai quando o original retorna. O link superior e as ações são renderizados uma vez e posicionados na barra compacta sem perder estado ou foco. O link mostra só o ícone; ações estreitas quebram linha. Compact permanece compacto; DocumentFlow não adiciona título flutuante."
+    "en-US": "The heading stays in flow. After it scrolls out of view, a ShellHeader can dock its title, breadcrumb trail and original actions. Breadcrumbs supplies ordered ancestors for deeper pages. Without a ShellHeader, the standalone overlay uses the original parent and actions. Compact and DocumentFlow keep the title in its original location.",
+    "zh-CN": "标题保留在正文布局中。滚出可视区后，ShellHeader 可呈现标题、面包屑和原操作。通过 Breadcrumbs 可指定较深层页面的上级路径。无 ShellHeader 时，独立浮层使用原上级链接和操作。Compact 和 DocumentFlow 将标题保留在原位置。",
+    "pt-BR": "O título permanece no fluxo. Ao sair da área visível, ShellHeader pode exibir o título, a trilha de navegação e as ações originais. Breadcrumbs fornece os ancestrais ordenados de páginas mais profundas. Sem ShellHeader, a sobreposição usa o link superior e as ações originais. Compact e DocumentFlow mantêm o título em seu local original."
   },
   "Catalog_Section_Purpose": {
     "en-US": "Organizes titled page sections.",
@@ -679,6 +689,26 @@
     "en-US": "Artistic title, subtitle and description for product presentation.",
     "zh-CN": "提供产品介绍页的艺术标题、副标题和正文。",
     "pt-BR": "Título artístico, subtítulo e descrição para apresentação de produto."
+  },
+  "Catalog_PresentationCard_Purpose": {
+    "en-US": "Describes a product or service with a heading and an optional action or status.",
+    "zh-CN": "以标题介绍产品或服务，并可提供操作或状态。",
+    "pt-BR": "Apresenta um produto ou serviço com título e ação ou status opcional."
+  },
+  "Catalog_PresentationCard_Variants": {
+    "en-US": "Compose cards in PresentationBand.Cards. The grid uses up to three columns and aligns footers along equal-height rows.",
+    "zh-CN": "在 PresentationBand.Cards 中组合卡片。网格最多三列，卡片等高，底部内容对齐。",
+    "pt-BR": "Componha cartões em PresentationBand.Cards. A grade usa até três colunas e alinha os rodapés em linhas de altura igual."
+  },
+  "Catalog_PresentationShowcase_Purpose": {
+    "en-US": "Pairs expandable feature descriptions with a responsive illustration.",
+    "zh-CN": "将可展开的功能介绍与响应式演示图组合展示。",
+    "pt-BR": "Combina descrições expansíveis de recursos com uma ilustração responsiva."
+  },
+  "Catalog_PresentationShowcase_Variants": {
+    "en-US": "The first feature starts selected, and one feature stays visible as readers switch between options. At narrow widths, the illustration appears below its description.",
+    "zh-CN": "默认选中第一项功能，切换时始终有一项可见。窄屏时演示图显示在描述下方。",
+    "pt-BR": "O primeiro recurso começa selecionado, e um recurso permanece visível durante a troca de opções. Em larguras estreitas, a ilustração aparece abaixo da descrição."
   },
   "Catalog_PresentationHero_Variants": {
     "en-US": "Artistic presentation title and standard actions delegate one semantic band with FullHeight=true, MinHeight=0 and IncludeInProgress=true. BackgroundImageUrl forwards decorative cover media and the standard Tone gradient. SideContent remains a separate bounded column and stacks below 860px. StackTitleWords preserves the accessible title. Business pages use PageHeading.",
@@ -961,9 +991,9 @@
     "pt-BR": "Destinos de navegação em menu superior."
   },
   "Catalog_Primitives_ServiceMenu_Variants": {
-    "en-US": "Items uses ServiceLink. Unlike ActionMenu commands, entries navigate directly.",
-    "zh-CN": "Items 使用 ServiceLink；与 ActionMenu 的命令操作不同，项目直接导航。",
-    "pt-BR": "Items usa ServiceLink. Diferentemente dos comandos de ActionMenu, entradas navegam diretamente."
+    "en-US": "Items uses ServiceLink for destinations. Expanded provides a wider panel with an optional heading and per-link descriptions. DisableEnhancedNavigation preserves native document links.",
+    "zh-CN": "Items 使用 ServiceLink 提供导航目标。Expanded 提供更宽的面板，可显示标题和每个链接的说明。DisableEnhancedNavigation 保留原生文档导航。",
+    "pt-BR": "Items usa ServiceLink para destinos. Expanded oferece um painel mais largo com título opcional e descrições por link. DisableEnhancedNavigation preserva a navegação nativa."
   },
   "Catalog_Primitives_PrimaryNavigationItem_Purpose": {
     "en-US": "Primary navigation link with unavailable state.",

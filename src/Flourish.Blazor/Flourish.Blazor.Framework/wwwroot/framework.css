@@ -113,7 +113,7 @@
 .f-no-titlebar { grid-template-rows:minmax(0,1fr); }
 .f-no-titlebar .f-navigation,.f-no-titlebar .f-content-scroll { grid-row:1; }
 .f-no-secondary .f-navigation { grid-template-columns:minmax(0,1fr); }
-.f-page-body { --f-centered-gutter-scale:1; min-width:0; }
+.f-page-body { min-width:0; }
 /* A fixed-stage work area keeps its heading and gives the remaining height to content. */
 :is(.f-content-scroll,.application-stage,.content-stage):has(> .f-page-fill-height) { overflow:hidden; }
 .f-page-body.f-page-fill-height { display:flex; flex-direction:column; height:100%; max-height:100%; min-height:0; box-sizing:border-box; padding-block:0; overflow:hidden; }
@@ -124,8 +124,16 @@
 .f-page-body:has(> .f-empty-state[data-presentation=watermark]) > .f-page-heading { flex:0 0 auto; }
 .f-empty-state[data-presentation=watermark] { display:grid; place-items:center; flex:1 0 auto; min-width:0; min-height:260px; box-sizing:border-box; padding:32px 0; text-align:center; }
 .f-empty-state[data-presentation=watermark] > .f-empty-title { min-width:0; max-width:100%; margin:0; overflow-wrap:anywhere; }
-.f-page-centered { max-width:calc(100% - max(0px,calc(100% - var(--f-content-width,100%)))*var(--f-centered-gutter-scale,1)); margin-inline:auto; }
-.f-page-centered-expanded { --f-centered-gutter-scale:0.5; }
+.f-page-centered,.f-content-container,.shell-header {
+ --f-centered-width:var(--f-content-width,1180px);
+ --f-centered-gutter:max(16px,var(--f-page-gutter,24px));
+}
+:is(.f-page-centered-small,.f-content-container-small) { --f-centered-width:min(var(--f-content-width,1180px),720px); }
+:is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active] {
+ --f-centered-width:100%;
+ --f-centered-gutter:calc(max(16px,var(--f-page-gutter,24px)) / 2);
+}
+.f-page-centered { max-width:var(--f-centered-width); margin-inline:auto; }
 .f-page-full { max-width:none; }
 .f-page-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1em; min-width:0; box-sizing:border-box; }
 .f-heading-title { display:flex; flex:1 1 320px; flex-direction:column; align-items:flex-start; min-width:0; }

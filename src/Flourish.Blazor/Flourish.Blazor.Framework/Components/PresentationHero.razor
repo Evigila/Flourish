@@ -1,5 +1,5 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
-<PresentationBand Class="@($"f-presentation-hero {(SideContent is not null ? "f-presentation-hero-split" : null)} {Class}".Trim())" Tone="Tone" MinHeight="MinHeight" Dotted="Dotted" BackgroundImageUrl="@BackgroundImageUrl" FullHeight="FullHeight" IncludeInProgress="IncludeInProgress" AdditionalAttributes="HeroAttributes">
+<PresentationBand Class="@HeroClass" Tone="Tone" CenteredContainer="CenteredContainer" MinHeight="MinHeight" Dotted="Dotted" BackgroundImageUrl="@BackgroundImageUrl" FullHeight="FullHeight" IncludeInProgress="IncludeInProgress" AdditionalAttributes="HeroAttributes">
     @if (SideContent is not null)
     {
         <div class="f-presentation-hero-layout">
@@ -14,6 +14,15 @@
     [Parameter] public string? Subtitle { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public PresentationTone Tone { get; set; }
+    [Parameter] public CenteredContainer CenteredContainer { get; set; } = CenteredContainer.Medium;
+    /// <summary>Centers the main heading, copy and actions within the available foreground.</summary>
+    [Parameter] public bool Centered { get; set; }
+    /// <summary>Frames the background image with a soft light in a centered Brand hero without a side column.</summary>
+    [Parameter] public bool AmbientGlow { get; set; }
+    /// <summary>Uses the host's wordmark typography for the hero title.</summary>
+    [Parameter] public bool Wordmark { get; set; }
+    /// <summary>Limits wordmark typography to the first exact match in the title, or in each word of a stacked title.</summary>
+    [Parameter] public string? WordmarkText { get; set; }
     [Parameter] public int MinHeight { get; set; } = PresentationBand.DefaultMinHeight;
     [Parameter] public bool Dotted { get; set; }
     /// <summary>Forwards a decorative background image to the owned presentation band and its standard Tone gradient.</summary>
@@ -29,19 +38,41 @@
     [Parameter] public bool StackTitleWords { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+    private bool HasAmbientGlow => AmbientGlow && Centered && Tone == PresentationTone.Brand
+        && SideContent is null && !string.IsNullOrWhiteSpace(BackgroundImageUrl);
+    private bool WholeTitleWordmark => Wordmark && string.IsNullOrWhiteSpace(WordmarkText);
+    private string HeroClass => $"f-presentation-hero{(SideContent is not null ? " f-presentation-hero-split" : null)}{(Centered ? " f-presentation-hero-centered" : null)}{(HasAmbientGlow ? " f-presentation-hero-ambient-glow" : null)}{(WholeTitleWordmark ? " f-presentation-wordmark" : null)} {Class}".TrimEnd();
     private RenderFragment MainContent => @<div class="f-presentation-hero-content">
         <h1 id="@TitleId" aria-label="@(StackTitleWords ? Title : null)" class="@(StackTitleWords ? "f-presentation-title-words" : null)">
             @if (StackTitleWords)
             {
-                @foreach (var word in Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) { <span aria-hidden="true">@word</span> }
+                @foreach (var word in Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) { <span aria-hidden="true">@RenderTitleText(word)</span> }
             }
-            else { @Title }
+            else { @RenderTitleText(Title) }
         </h1>
         @if (!string.IsNullOrWhiteSpace(Subtitle)) { <p class="f-presentation-hero-subtitle">@Subtitle</p> }
         @if (!string.IsNullOrWhiteSpace(Description)) { <p class="f-presentation-hero-description">@Description</p> }
         @ChildContent
         @if (Actions is not null) { <div class="f-presentation-hero-actions">@Actions</div> }
     </div>;
+    private RenderFragment RenderTitleText(string? text) => builder =>
+    {
+        if (text is not null && Wordmark && WordmarkText is { } wordmark && !string.IsNullOrWhiteSpace(wordmark))
+        {
+            var start = text.IndexOf(wordmark, StringComparison.Ordinal);
+            if (start >= 0)
+            {
+                builder.AddContent(0, text[..start]);
+                builder.OpenElement(1, "span");
+                builder.AddAttribute(2, "class", "f-presentation-wordmark-text");
+                builder.AddContent(3, wordmark);
+                builder.CloseElement();
+                builder.AddContent(4, text[(start + wordmark.Length)..]);
+                return;
+            }
+        }
+        builder.AddContent(5, text);
+    };
     private IReadOnlyDictionary<string, object> HeroAttributes {
         get {
             var attributes = AdditionalAttributes is null ? new Dictionary<string, object>() : new Dictionary<string, object>(AdditionalAttributes);

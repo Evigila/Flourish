@@ -1,6 +1,6 @@
 .f-field:has(> .f-field-control [data-f-field-input]),
 .f-search:has(> [data-f-field-input]) {
-    --f-floating-label-block: calc(var(--f-control-height,48px) / 2);
+    --f-floating-label-block: calc(var(--f-control-height,44px) / 2);
     --f-floating-label-size: var(--f-type-body,14px);
     --f-floating-label-line: transparent;
     --f-floating-label-ink: var(--f-ink-soft,var(--f-muted));

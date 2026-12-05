@@ -1,4 +1,14 @@
 {
+  "Sample_DisclosureGroup_ExpandAll": {
+    "en-US": "Expand all",
+    "zh-CN": "全部展开",
+    "pt-BR": "Expandir tudo"
+  },
+  "Sample_DisclosureGroup_CollapseAll": {
+    "en-US": "Collapse all",
+    "zh-CN": "全部折叠",
+    "pt-BR": "Recolher tudo"
+  },
   "Sample_FloatingNotice_WithActions": {
     "en-US": "Show actions with save bar",
     "zh-CN": "显示操作通知与统一操作区",
@@ -969,15 +979,20 @@
     "zh-CN": "这是虚构记录。切换页面后目录只保留当前页面的板块，滚动只发生在示例正文区域。",
     "pt-BR": "Este é um registro fictício. A troca de página atualiza o índice das seções, e apenas a área de conteúdo do exemplo rola."
   },
-  "Sample_StandardCenteredContainer": {
-    "en-US": "Standard centered container",
-    "zh-CN": "标准中心容器",
-    "pt-BR": "Contêiner central padrão"
+  "Sample_MediumCenteredContainer": {
+    "en-US": "Medium centered container",
+    "zh-CN": "中型中心容器",
+    "pt-BR": "Contêiner central médio"
   },
-  "Sample_ExpandedCenteredContainer": {
-    "en-US": "Expanded centered container",
-    "zh-CN": "扩大中心容器",
-    "pt-BR": "Contêiner central ampliado"
+  "Sample_LargeCenteredContainer": {
+    "en-US": "Large centered container",
+    "zh-CN": "大型中心容器",
+    "pt-BR": "Contêiner central grande"
+  },
+  "Sample_SmallCenteredContainer": {
+    "en-US": "Small centered container",
+    "zh-CN": "小型中心容器",
+    "pt-BR": "Contêiner central pequeno"
   },
   "Sample_FluidContentArea": {
     "en-US": "Fluid content area",
@@ -3508,5 +3523,25 @@
     "en-US": "Unavailable",
     "zh-CN": "暂不可用",
     "pt-BR": "Indisponível"
+  },
+  "Sample_PresentationCardLibraryTitle": {
+    "en-US": "Keep project resources together",
+    "zh-CN": "集中管理项目资源",
+    "pt-BR": "Mantenha os recursos do projeto juntos"
+  },
+  "Sample_PresentationCardReviewTitle": {
+    "en-US": "Review work with your team",
+    "zh-CN": "与团队共同审阅工作",
+    "pt-BR": "Revise o trabalho com sua equipe"
+  },
+  "Sample_PresentationCardReviewDescription": {
+    "en-US": "Give teammates a single place to see what is ready for feedback.",
+    "zh-CN": "让团队成员集中查看哪些工作已准备好征求反馈。",
+    "pt-BR": "Dê à equipe um único local para ver o que está pronto para receber comentários."
+  },
+  "Sample_PresentationCardInDevelopment": {
+    "en-US": "In development",
+    "zh-CN": "开发中",
+    "pt-BR": "Em desenvolvimento"
   }
 }

@@ -328,7 +328,7 @@ internal static class SplitButtonChecks
                 await Reject(new() { [nameof(SplitButton.Width)] = width, [nameof(SplitButton.FullWidth)] = true }, nameof(SplitButton.Width));
             var rootPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
             var layout = File.ReadAllText(Path.Combine(rootPath, "src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/split-button.css"));
-            Require(layout.Contains(".f-split-button:not(.f-secondary-row) > :is(.f-split-button-secondary,.f-split-button-menu)", StringComparison.Ordinal) && layout.Contains("flex:0 0 48px; width:48px; height:48px", StringComparison.Ordinal), "Fixed square secondary layout escaped the library or changed existing navigation-row sizing.");
+            Require(layout.Contains(".f-split-button:not(.f-secondary-row) > :is(.f-split-button-secondary,.f-split-button-menu)", StringComparison.Ordinal) && layout.Contains("flex:0 0 var(--f-control-height,44px); width:var(--f-control-height,44px); height:var(--f-control-height,44px)", StringComparison.Ordinal), "Fixed square secondary layout escaped the library or changed existing navigation-row sizing.");
         }));
         tests.Add(("native split panels beat interactive hiding in the complete Framework and optional Design cascade", () =>
         {

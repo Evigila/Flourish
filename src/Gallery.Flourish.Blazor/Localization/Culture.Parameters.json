@@ -1,4 +1,14 @@
 {
+  "Parameter_BulkActionLabel_DisclosureGroup": {
+    "en-US": "Localized text for this optional bulk action. Omit the label to hide that action.",
+    "zh-CN": "可选批量操作的本地化文字。省略标签即可隐藏该操作。",
+    "pt-BR": "Texto localizado desta ação em lote opcional. Omita o rótulo para ocultar a ação."
+  },
+  "Parameter_ChildContent_DisclosureGroup": {
+    "en-US": "Independent Disclosure rows to open or close together.",
+    "zh-CN": "可批量展开或折叠的独立 Disclosure 行。",
+    "pt-BR": "Linhas Disclosure independentes que podem ser abertas ou fechadas em conjunto."
+  },
   "Parameter_Description_Avatar": {
     "en-US": "Optional profile description below the centered name.",
     "zh-CN": "可选的资料描述，居中显示在姓名下方。",
@@ -151,9 +161,9 @@
     "pt-BR": "Mostra ou oculta a porcentagem visível; aria-valuenow permanece disponível."
   },
   "Parameter_CenteredContainer": {
-    "en-US": "Standard (default) keeps normal centered gutters; Expanded halves both side gutters and widens content. Applies only to centered pages, with Fluid=false or an inherited centered layout. Fluid and FullWidth retain their sizing. Vertical spacing remains standard; each nested PageBody selects its own mode.",
-    "zh-CN": "Standard（默认）为标准中心容器；Expanded 将两侧留白减半、扩大正文宽度。仅对 Fluid=false 或继承居中布局的页面生效。流式和 FullWidth 使用各自宽度规则，纵向间距采用默认布局，每个嵌套 PageBody 独立选择模式。",
-    "pt-BR": "Standard (padrão) mantém os recuos centrais normais; Expanded reduz ambos à metade e amplia o conteúdo. Aplica-se a páginas centrais, com Fluid=false ou layout central herdado. Fluid e FullWidth mantêm sua largura. O espaçamento vertical é padrão; cada PageBody aninhado escolhe seu próprio modo."
+    "en-US": "Medium uses the configured width by default. Large uses the available width with compact side gutters. Small limits single-column content to a narrower width. Fluid and FullWidth take precedence on PageBody.",
+    "zh-CN": "默认的 Medium 使用配置宽度。Large 使用可用宽度并保留紧凑侧边距。Small 为单列正文提供更窄的宽度。PageBody 的 Fluid 和 FullWidth 优先。",
+    "pt-BR": "Medium usa a largura configurada por padrão. Large ocupa a largura disponível com margens laterais compactas. Small limita o conteúdo de coluna única a uma largura menor. Fluid e FullWidth têm prioridade em PageBody."
   },
   "Parameter_Description_Button": {
     "en-US": "Passive secondary text below Text; activates the full-width structured label. Requires Text and cannot be combined with ChildContent.",
@@ -440,6 +450,16 @@
     "zh-CN": "浏览器增强后，Actions 与 ChildContent 均可在鼠标进入时展开且不抢焦点，离开触发区和菜单后关闭；键盘与触屏仍可激活。顶部栏菜单自动启用。原生 SSR 保留 details 点击/键盘展开。",
     "pt-BR": "Após aprimoramento no navegador, Actions e ChildContent abrem ao entrar com o mouse sem roubar foco e fecham ao sair do acionador e painel. Teclado/toque continuam disponíveis; menus superiores ativam isto. SSR nativo mantém details por clique/teclado."
   },
+  "Parameter_ServiceMenuOpenOnHover": {
+    "en-US": "Defaults to true and opens the service menu on mouse hover or keyboard focus. Set false for explicit activation by click, tap or keyboard.",
+    "zh-CN": "默认为 true，鼠标悬停或键盘聚焦时打开服务菜单。设为 false 时，通过点击、轻触或按键打开。",
+    "pt-BR": "O padrão true abre o menu ao passar o mouse ou receber foco pelo teclado. Use false para abrir por clique, toque ou tecla."
+  },
+  "Parameter_AnimatedTrailingArrow": {
+    "en-US": "Expands the end of a plain labeled button to reveal a decorative arrow on hover or keyboard focus. It takes no space at rest and respects reduced motion. Defaults to false.",
+    "zh-CN": "普通文字按钮在悬停或键盘聚焦时向末端扩展并显示装饰箭头。静止时箭头不占空间，并遵循减少动态效果的设置。默认为 false。",
+    "pt-BR": "Expande o fim do botão com rótulo para mostrar uma seta decorativa ao passar o mouse ou focar pelo teclado. Em repouso, a seta não ocupa espaço. Respeita o movimento reduzido. O padrão é false."
+  },
   "Parameter_Actions_Field": {
     "en-US": "Optional ordinary buttons or InlineActions beside the input. The library aligns them with the control and moves them below on narrow screens. They do not inherit this Field's required or validation context; submission and callbacks remain with the caller.",
     "zh-CN": "可选的输入旁普通按钮或 InlineActions。库将操作与输入对齐，窄屏时移到下一行。操作不继承此 Field 的必填或验证上下文；提交与回调仍由调用方负责。",
@@ -480,15 +500,65 @@
     "zh-CN": "正文后面的标准页脚插槽，适用于展示页面的文档流组合。",
     "pt-BR": "Rodapé padrão após o conteúdo principal, para páginas de apresentação em fluxo de documento."
   },
+  "Parameter_Items_PresentationShowcase": {
+    "en-US": "Ordered feature titles, descriptions and illustration fragments. Each fragment is shown when its feature expands.",
+    "zh-CN": "按顺序提供功能标题、描述和演示图片段。展开某项功能时显示对应片段。",
+    "pt-BR": "Títulos, descrições e fragmentos de ilustração em ordem. Cada fragmento aparece quando seu recurso é expandido."
+  },
+  "Parameter_PresentationBandCards": {
+    "en-US": "Optional PresentationCard elements after the band content. They wrap in a grid by default or scroll horizontally when ScrollCards is set.",
+    "zh-CN": "横幅正文之后的可选 PresentationCard。默认排列为响应式网格，启用 ScrollCards 后横向滚动。",
+    "pt-BR": "Elementos PresentationCard opcionais após o conteúdo da faixa. Por padrão, formam uma grade; com ScrollCards, passam a ter rolagem horizontal."
+  },
+  "Parameter_PresentationContours": {
+    "en-US": "Adds a neutral board and contour lines that become more visible toward the bottom.",
+    "zh-CN": "使用中性背景板，等高线从上到下逐渐显现。",
+    "pt-BR": "Usa um painel neutro com curvas de nível que ficam mais visíveis na parte inferior."
+  },
+  "Parameter_PresentationBandScrollCards": {
+    "en-US": "Enables a horizontal card track with snapping and previous and next actions.",
+    "zh-CN": "启用横向滚动和吸附效果，并显示上一张与下一张按钮。",
+    "pt-BR": "Ativa a faixa horizontal de cartões com encaixe e ações de navegação anterior e seguinte."
+  },
+  "Parameter_PresentationBandScrollCardsToEdge": {
+    "en-US": "With ScrollCards enabled, extends its viewport to the band edge while keeping the heading and actions inside the centered container.",
+    "zh-CN": "启用 ScrollCards 后，将滚动区域延伸至横幅末端，标题和按钮仍在居中容器内。",
+    "pt-BR": "Com ScrollCards ativo, estende a área de rolagem até a borda da faixa e mantém o título e as ações no contêiner centralizado."
+  },
+  "Parameter_PresentationCardFooter": {
+    "en-US": "Optional status or action aligned at the bottom of the card.",
+    "zh-CN": "可选的状态或操作，对齐到卡片底部。",
+    "pt-BR": "Status ou ação opcional alinhados à base do cartão."
+  },
   "Parameter_DocumentFlow": {
     "en-US": "Document scrolling with natural height for presentation hosts. false retains the business shell's single content scroll region.",
     "zh-CN": "使用文档滚动与自然高度，适用于展示类宿主；false 保留业务壳单一正文滚动轨道。",
     "pt-BR": "Rolagem do documento com altura natural para apresentação. false mantém a única região de rolagem da estrutura de negócio."
   },
   "Parameter_Tone": {
-    "en-US": "Banner background color role: Canvas, Surface or Primary; content retains the centered width track. Explicitly alternate adjacent roles rather than coloring by DOM order.",
-    "zh-CN": "展示横幅背景颜色角色：Canvas、Surface 或 Primary；内部内容仍使用居中限宽轨道。推荐相邻横幅交替不同角色，而非自动按 DOM 次序换色。",
-    "pt-BR": "Cor de fundo do banner: Canvas, Surface ou Primary; o conteúdo mantém a faixa central limitada. Alterne papéis explicitamente, em vez de usar a ordem do DOM."
+    "en-US": "Presentation color role. Canvas, Surface and Primary follow the active theme. Brand uses a fixed foreground and background that the host can configure.",
+    "zh-CN": "展示区域的配色。Canvas、Surface 和 Primary 跟随当前主题。Brand 使用由宿主配置的固定背景色和前景色。",
+    "pt-BR": "Papel visual da apresentação. Canvas, Surface e Primary seguem o tema ativo. Brand usa cores fixas de texto e fundo que o aplicativo pode configurar."
+  },
+  "Parameter_BottomWatermark": {
+    "en-US": "Reserves a dedicated area below the footer content for its decorative wordmark. Defaults to false.",
+    "zh-CN": "在页脚内容下方为装饰性文字水印预留空间。默认为 false。",
+    "pt-BR": "Reserva um espaço abaixo do conteúdo do rodapé para a marca tipográfica decorativa. O padrão é false."
+  },
+  "Parameter_AmbientGlow": {
+    "en-US": "Places the supplied image in a soft glow in a centered Brand hero without a side column. The glow stays still with reduced motion. Defaults to false.",
+    "zh-CN": "在无侧栏且居中的 Brand 首屏中，以柔和光晕衬托所提供的图像。启用减少动态效果时，光晕保持静止。默认为 false。",
+    "pt-BR": "Envolve a imagem em um brilho suave no hero centralizado com tom Brand e sem coluna lateral. O brilho fica estático com movimento reduzido. O padrão é false."
+  },
+  "Parameter_Wordmark": {
+    "en-US": "Applies the host's wordmark typography to the hero title or the footer's project name and watermark. Defaults to false.",
+    "zh-CN": "将宿主的字标字体应用到首屏标题或页脚的项目名称和水印。默认为 false。",
+    "pt-BR": "Aplica a tipografia da marca ao título do hero ou ao nome do projeto e à marca decorativa no rodapé. O padrão é false."
+  },
+  "Parameter_WordmarkText": {
+    "en-US": "When Wordmark is enabled, style only the first exact match in the title or in each word of a stacked title. If blank, style the entire title.",
+    "zh-CN": "启用 Wordmark 后，仅为标题中第一个完全匹配的片段应用字标字体。逐词分行时，每一行分别匹配。留空时应用到整个标题。",
+    "pt-BR": "Com Wordmark ativo, estiliza a primeira ocorrência exata no título ou em cada palavra do título empilhado. Se vazio, estiliza o título inteiro."
   },
   "Parameter_MinHeight": {
     "en-US": "Nonnegative minimum banner height in px, default 0. FullHeight=true also applies a minimum of 100dvh (100vh fallback), except the sole directly nested band in a fixed ContentSurface uses the remaining stage height. FullHeight=false with 0 uses natural content height; footer content stays naturally sized. Long text, narrow screens and zoom may grow the band without clipping controls.",
@@ -624,6 +694,11 @@
     "en-US": "Centers ordinary board content; false aligns at the top start. CodeBlock always starts at the top start.",
     "zh-CN": "将背景板普通子内容居中；false 时靠左上。CodeBlock 始终从左上开始。",
     "pt-BR": "Centraliza conteúdo comum do painel; false alinha no início superior. CodeBlock sempre começa no início superior."
+  },
+  "Parameter_Centered_PresentationHero": {
+    "en-US": "Centers the main title, copy and actions in the foreground. Defaults to false.",
+    "zh-CN": "将首屏的主标题、文案和操作居中。默认为 false。",
+    "pt-BR": "Centraliza o título, o texto e as ações principais na área em primeiro plano. O padrão é false."
   },
   "Parameter_CopyText": {
     "en-US": "Complete text to copy; null hides the copy action. Display it through child content such as CodeBlock.",

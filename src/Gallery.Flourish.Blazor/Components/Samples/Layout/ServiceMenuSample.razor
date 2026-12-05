@@ -17,7 +17,8 @@
 }
 else
 {
-    <ArkheideSystem.Flourish.Blazor.Components.Primitives.ServiceMenu Id="@(Id + "-menu")" Label="@Localization.Parse(TextKey.Sample_HelpChapters)" Items="Links" />
+    <ArkheideSystem.Flourish.Blazor.Components.Primitives.ServiceMenu Id="@(Id + "-menu")" Label="@Localization.Parse(TextKey.Sample_HelpChapters)"
+        Items="Links" Expanded="true" OpenOnHover="false" PanelHeading="@Localization.Parse(TextKey.Sample_Documentation)" />
     <section id="@(Id + "-start")"><h3>@Localization.Parse(TextKey.Sample_QuickStartFictional)</h3><p>@Localization.Parse(TextKey.Sample_CreateAWorkspaceThenAddResourcesToTheDirectory)</p></section>
     <section id="@(Id + "-sharing")"><h3>@Localization.Parse(TextKey.Sample_SharedResourcesFictional)</h3><p>@Localization.Parse(TextKey.Sample_TheApplicationManagesSharingLinksAndAccessPermissions)</p></section>
 }
@@ -26,5 +27,11 @@ else
     [Parameter] public bool Preview { get; set; }
     private readonly string Id = $"service-menu-sample-{Guid.NewGuid():N}";
     private static readonly IReadOnlyList<ArkheideSystem.Flourish.Blazor.Components.Primitives.ServiceLink> EmptyLinks = [];
-    private IReadOnlyList<ArkheideSystem.Flourish.Blazor.Components.Primitives.ServiceLink> Links => [new(Localization.Parse(TextKey.Sample_QuickStart), $"#{Id}-start"), new(Localization.Parse(TextKey.Sample_SharedResources), $"#{Id}-sharing")];
+    private IReadOnlyList<ArkheideSystem.Flourish.Blazor.Components.Primitives.ServiceLink> Links =>
+    [
+        new(Localization.Parse(TextKey.Sample_QuickStart), $"#{Id}-start")
+            { Description = Localization.Parse(TextKey.Sample_CreateAWorkspaceThenAddResourcesToTheDirectory) },
+        new(Localization.Parse(TextKey.Sample_SharedResources), $"#{Id}-sharing")
+            { Description = Localization.Parse(TextKey.Sample_TheApplicationManagesSharingLinksAndAccessPermissions) }
+    ];
 }

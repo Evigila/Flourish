@@ -38,7 +38,7 @@ internal static class GridChecks
                     [nameof(PageBody.Fluid)] = false, [nameof(PageBody.CenteredContainer)] = container,
                     [nameof(PageBody.ChildContent)] = content
                 });
-                Require(html.Contains("f-page-centered-expanded", StringComparison.Ordinal) == (container == CenteredContainer.Expanded), "The production page did not select its centered variant.");
+                Require(html.Contains("f-page-centered-large", StringComparison.Ordinal) == (container == CenteredContainer.Large), "The production page did not select its centered variant.");
                 Require(Regex.Matches(html, "<section").Count == 2 && html.Contains("Direct section") && html.Contains("Form section"), "Changing horizontal geometry lost a direct or form section.");
                 Require(!html.Contains("f-page-compact-spacing", StringComparison.Ordinal), "The retired compact spacing mode still changes section composition.");
             }

@@ -823,13 +823,13 @@ if (browserPath) {
         assert.equal(result.dark.applicationSecondary,'rgb(24, 35, 29)');
         assert.deepEqual(result.systemDark,result.dark);
     });
-    await check('Plain Button text and child content share centered Noto line boxes for native buttons and links', async () => {
+    await check('Plain Button text and child content share centered line boxes for native buttons and links', async () => {
         const samples = ['Export XML','Configuração geral','中文搜索字段','Ág 中文输入'];
         const codePoints = new Set(Array.from(samples.join(''),character=>character.codePointAt(0)));
         const fontRoot = new URL('../../Flourish.Blazor.Design/wwwroot/',sourcePath);
         const sourceFonts = await fs.readFile(new URL('fonts.css',fontRoot),'utf8');
         const faces = [...sourceFonts.matchAll(/@font-face\s*\{[^{}]+\}/g)].map(match=>match[0])
-            .filter(face=>face.includes('font-style: normal;') && [...face.matchAll(/U\+([a-f0-9]+)(?:-([a-f0-9]+))?/ig)]
+            .filter(face=>/font-style: (?:normal|oblique 0deg 10deg);/.test(face) && [...face.matchAll(/U\+([a-f0-9]+)(?:-([a-f0-9]+))?/ig)]
                 .some(([,from,to])=>[...codePoints].some(point=>point>=parseInt(from,16) && point<=parseInt(to??from,16))));
         const localFaces = (await Promise.all(faces.map(async face=>{
             const uri = /url\(([^)]+)\)/.exec(face)[1], bytes = await fs.readFile(new URL(uri,fontRoot));
@@ -849,7 +849,7 @@ if (browserPath) {
         const result = await browserSessionFixture(markup,async ({evaluate})=>{
             const sampleText = JSON.stringify(samples.join(''));
             const loaded = await evaluate("(async()=>{const sample="+sampleText+";"
-                + "return (await Promise.all([document.fonts.load('650 14px Noto Sans',sample),document.fonts.load('650 14px Noto Sans SC',sample)])).map(faces=>faces.length>0);})()");
+                + "return (await Promise.all([document.fonts.load('650 14px Google Sans Flex',sample),document.fonts.load('650 14px Noto Sans SC',sample)])).map(faces=>faces.length>0);})()");
             async function measure(size) {
                 await evaluate("document.body.style.setProperty('--f-type-body',"+JSON.stringify(size+'px')+")");
                 return evaluate("Array.from(document.querySelectorAll('.button-row'),row=>Array.from(row.children,control=>{"

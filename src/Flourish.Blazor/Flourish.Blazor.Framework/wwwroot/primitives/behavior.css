@@ -162,7 +162,7 @@
 }
 .service-menu-trigger {
     display: flex;
-    min-height: 48px;
+    min-height: var(--f-control-height, 44px);
     align-items: center;
     user-select: none;
 }
@@ -177,19 +177,28 @@
     pointer-events: none;
     visibility: hidden;
 }
-.service-menu:hover > .service-menu-view,
-.service-menu-trigger:focus-visible + .service-menu-view,
-.service-menu-view:focus-within {
+.service-menu[data-f-popup-hover=true]:hover > .service-menu-view,
+.service-menu[data-f-popup-focus=true] > .service-menu-trigger:focus-visible + .service-menu-view,
+.service-menu-view:focus-within,
+.service-menu-view[data-f-open] {
     pointer-events: auto;
     visibility: visible;
 }
 .service-menu-view nav {
     display: grid;
 }
-.service-menu-view a {
+.service-menu-view :is(a, .service-menu-unavailable) {
     display: flex;
     min-height: 52px;
     align-items: center;
+}
+.service-menu-view.service-menu-view-expanded {
+    inline-size: min(28rem, calc(100vw - 24px));
+}
+.service-menu-view-expanded :is(a, .service-menu-unavailable) {
+    flex-direction: column;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
 .service-menu-view {
@@ -198,7 +207,7 @@
 }
 }
 @media (hover: none) {
-.service-menu:focus-within > .service-menu-view {
+.service-menu[data-f-popup-focus=true]:focus-within > .service-menu-view {
     pointer-events: auto;
     visibility: visible;
 }
@@ -228,13 +237,16 @@
 
 /* ShellHeader.css */
 .shell-header {
+    --f-shell-logo-size: var(--f-shell-header-logo-size, 24px);
+    --f-shell-brand-track: calc(var(--f-shell-brand-min, 82px) + max(0px, var(--f-shell-logo-size) - 24px));
     position: relative;
     z-index: 50;
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: minmax(var(--f-shell-brand-min, 82px), 1fr) fit-content(calc(100% - var(--f-shell-brand-min, 82px)));
+    grid-template-columns: minmax(var(--f-shell-brand-track), 1fr) fit-content(calc(100% - var(--f-shell-brand-track)));
     align-items: center;
     min-width: 0;
+    padding-inline: max(var(--f-centered-gutter), calc((100% - var(--f-centered-width)) / 2 + var(--f-centered-gutter)));
     /* Surface rows can be auto while chrome keeps its own growable baseline. */
     min-height: 68px;
 }
@@ -272,21 +284,17 @@
     grid-row: 2;
     box-sizing: border-box;
     min-width: 0;
-    margin-inline-start: var(--f-shell-content-start, var(--f-page-gutter, 0px));
-    margin-inline-end: var(--f-shell-content-end, var(--f-page-gutter, 0px));
-}
-.shell-header:not([data-shell-header-follow-content]) > .shell-header-center {
     margin-inline: var(--f-shell-inline-padding, 10px);
 }
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) {
-    grid-template-columns: var(--f-shell-content-start) minmax(0, 1fr) var(--f-shell-content-end);
+.shell-header[data-shell-header-layout="inline"] {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) > .shell-header-center {
+.shell-header[data-shell-header-layout="inline"] > .shell-header-center {
     grid-column: 2;
     grid-row: 1;
     margin-inline: 0;
 }
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) > .shell-header-actions {
+.shell-header[data-shell-header-layout="inline"] > .shell-header-actions {
     grid-column: 3;
 }
 .shell-header-heading[hidden] {
@@ -323,7 +331,45 @@
     flex: 1 1 0;
     min-inline-size: 0;
 }
-.shell-header-heading-main > [data-f-heading-parent-space],
+.shell-header-heading-main > [hidden] {
+    display: none;
+}
+.shell-header-breadcrumbs {
+    min-width: 0;
+}
+.shell-header-breadcrumbs > ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.shell-header-breadcrumbs li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+.shell-header-breadcrumbs li + li {
+    margin-inline-start: 8px;
+}
+.shell-header-breadcrumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 4px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+.shell-header-breadcrumb-separator {
+    flex: none;
+    user-select: none;
+}
+.shell-header-breadcrumbs .shell-header-heading-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .shell-header-heading-actions {
     flex: none;
 }
@@ -358,12 +404,16 @@
 }
 .shell-header-logo {
     display: grid;
-    flex: 0 0 24px;
+    flex: 0 0 var(--f-shell-logo-size);
+    inline-size: var(--f-shell-logo-size);
+    block-size: var(--f-shell-logo-size);
     place-items: center;
     overflow: hidden;
 }
 .shell-header-logo img {
     display: block;
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: contain;
 }
 .shell-header-title {
@@ -407,13 +457,13 @@
 }
 /* The measured fit already includes every action. Release both rows again in
    stacked/no-script fallback instead of forcing narrow controls out of reach. */
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) > .shell-header-actions,
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) > .shell-header-actions > .f-topbar-slot > .f-inline-actions,
-.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"]) > .shell-header-actions > .f-topbar-slot > form > .f-inline-actions {
+.shell-header[data-shell-header-layout="inline"]:not([data-f-shell-heading-active]) > .shell-header-actions,
+.shell-header[data-shell-header-layout="inline"]:not([data-f-shell-heading-active]) > .shell-header-actions > .f-topbar-slot > .f-inline-actions,
+.shell-header[data-shell-header-layout="inline"]:not([data-f-shell-heading-active]) > .shell-header-actions > .f-topbar-slot > form > .f-inline-actions {
     flex-wrap: nowrap;
 }
 .shell-header-identity {
-    min-width: 48px;
+    min-width: var(--f-control-height, 44px);
     justify-content: center;
 }
 .shell-header-identity strong {
@@ -428,7 +478,7 @@
 .shell-header-actions .shell-header-action {
     position: relative;
     display: grid;
-    min-width: 48px;
+    min-width: var(--f-control-height, 44px);
     place-items: center;
 }
 .shell-header-actions .shell-header-action[data-tooltip]::after {

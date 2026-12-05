@@ -3,30 +3,11 @@ const surfaceSelector = '.content-surface,.navigation-surface';
 const pixels = value => Number.parseFloat(value) || 0;
 const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
 
-// Geometry is taken from the actual page, including navigation rails and its
-// scrollbar. The wings never change the page's selected container width.
-export function resolveHeaderLayout(header, content, startWidth, endWidth, direction = 'ltr', centerWidth = 0) {
+function contentInsets(header, content, direction) {
     if (!(header.width > 0) || !(content.right > content.left)) return null;
     const left = clamp(content.left - header.left, 0, header.width);
     const right = clamp(header.right - content.right, 0, header.width - left);
-    const start = direction === 'rtl' ? right : left;
-    const end = direction === 'rtl' ? left : right;
-    // A wide business page can leave almost no outside gutter. Only the menu's
-    // intrinsic controls, not that page-wide center track, must fit beside wings.
-    if (startWidth + centerWidth + endWidth > header.width + 0.5)
-        return { start, end, mode:'stacked' };
-    let fittedStart = Math.max(start, startWidth), fittedEnd = Math.max(end, endWidth);
-    const excess = fittedStart + centerWidth + fittedEnd - header.width;
-    if (excess > 0) {
-        const startSpace = fittedStart - startWidth, endSpace = fittedEnd - endWidth;
-        const space = startSpace + endSpace;
-        if (space > 0) {
-            fittedStart -= excess * startSpace / space;
-            fittedEnd -= excess * endSpace / space;
-        }
-    }
-    const exact = Math.abs(fittedStart - start) < 0.5 && Math.abs(fittedEnd - end) < 0.5;
-    return { start:fittedStart, end:fittedEnd, mode:exact ? 'aligned' : 'fitted' };
+    return direction === 'rtl' ? { start:right, end:left } : { start:left, end:right };
 }
 
 function stageFor(header) {
@@ -66,6 +47,9 @@ function contentBounds(target) {
 function intrinsicWidth(element, parentStyle) {
     if (!element) return 0;
     const style = getComputedStyle(element);
+    // A native picker's options enter the top layer while open. Only its
+    // select box belongs to the header row, even if the option DOM has boxes.
+    if (element.matches('select')) return Math.max(element.getBoundingClientRect().width, pixels(style.minWidth));
     const children = [...element.children].filter(node => {
         const position = getComputedStyle(node).position;
         // A clipped label can have a zero-width box and still have measurable text.
@@ -74,7 +58,7 @@ function intrinsicWidth(element, parentStyle) {
     });
     // Ignore stretched layout wrappers, but retain a real control's own box.
     // An icon-only Button is wider than its glyph even with zero padding.
-    const control = element.matches('button,a,input,select,textarea,summary,.f-button,.f-menu-trigger,.service-menu-trigger,.shell-header-identity');
+    const control = element.matches('button,a,input,textarea,summary,.f-button,.f-menu-trigger,.service-menu-trigger,.shell-header-identity');
     const width = !children.length || control ? element.getBoundingClientRect().width : 0;
     // Keep nonshrinking flex constraints even when a previous narrow track has
     // constrained the measured box. Read CSS rather than duplicating target sizes.
@@ -106,17 +90,16 @@ function update(state) {
     const { header } = state;
     if (!header.isConnected) { disposeShellHeader(header); return; }
     const context = stageFor(header);
-    if (!context) { disposeShellHeader(header); return; }
     const wrapper = header.closest('.f-document-surface-header');
-    const documentHeader = wrapper?.parentElement === context.surface ? wrapper : null;
+    const documentHeader = wrapper && wrapper.parentElement === context?.surface ? wrapper : null;
     const documentStage = documentHeader ? context.stage : null;
     if (state.documentStage !== documentStage) {
         state.documentStage?.style.removeProperty('--f-document-header-height');
         state.documentStage = documentStage;
     }
-    const target = targetFor(context.stage, context.surface);
-    const footers = new Set([...context.surface.querySelectorAll('.f-presentation-footer')]
-        .filter(node => node.closest(surfaceSelector) === context.surface && !context.stage.contains(node)));
+    const target = context ? targetFor(context.stage, context.surface) : null;
+    const footers = new Set(context ? [...context.surface.querySelectorAll('.f-presentation-footer')]
+        .filter(node => node.closest(surfaceSelector) === context.surface && !context.stage.contains(node)) : []);
     for (const footer of state.footers) if (!footers.has(footer)) {
         clearFooterLayout(footer);
         state.footerStyles.delete(footer);
@@ -127,35 +110,33 @@ function update(state) {
     const end = header.querySelector(':scope > .shell-header-actions');
     const controlsFor = container => container ? [...container.querySelectorAll('.f-button,button,select,.service-menu-trigger,.shell-header-identity strong')]
         .filter(node => !node.closest('.f-menu-panel,[data-f-popup-panel],.f-dialog')) : [];
-    const observed = new Set([header, documentHeader, context.stage, target, start, center, end, ...controlsFor(center), ...controlsFor(end), ...footers,
+    const observed = new Set([header, documentHeader, context?.stage, target, start, center, end, ...controlsFor(center), ...controlsFor(end), ...footers,
         ...header.querySelectorAll(':scope > .shell-header-start .shell-header-title > *')].filter(Boolean));
     for (const node of state.observed) if (!observed.has(node)) state.resize?.unobserve(node);
     for (const node of observed) if (!state.observed.has(node)) state.resize?.observe(node);
     state.observed = observed;
-    if (state.surface !== context.surface) {
+    const surface = context?.surface ?? header;
+    if (state.surface !== surface) {
         state.mutation?.disconnect();
-        state.surface = context.surface;
-        state.mutation?.observe(context.surface, { attributes:true, attributeFilter:['class','style','hidden','data-f-native-select-ready','data-shell-header-follow-content','data-f-shell-heading-active'], childList:true, subtree:true });
+        state.surface = surface;
+        state.mutation?.observe(surface, { attributes:true, attributeFilter:['class','style','hidden','data-f-native-select-ready','data-f-shell-heading-active'], childList:true, subtree:true });
     }
-    const bounds = contentBounds(target);
-    // Docking has its own grid. Keep the expanded fit while the brand and menu are hidden.
+    // Use the actual Medium container after padding, even inside a narrow host.
+    // An active dock has its own Large layout and temporarily hides the menu.
     if (!header.hasAttribute('data-f-shell-heading-active')) {
-        const headerBounds = header.getBoundingClientRect();
-        const followsContent = header.getAttribute('data-shell-header-follow-content') === 'true';
-        const menuBounds = followsContent ? bounds : headerBounds;
-        const layout = resolveHeaderLayout(headerBounds, menuBounds,
-            intrinsicWidth(start), intrinsicWidth(end), getComputedStyle(header).direction, intrinsicWidth(center));
-        if (!layout) return;
-        setProperty(header, '--f-shell-content-start', layout.start);
-        setProperty(header, '--f-shell-content-end', layout.end);
-        if (header.getAttribute('data-shell-header-layout') !== layout.mode)
-            header.setAttribute('data-shell-header-layout', layout.mode);
+        const style = getComputedStyle(header);
+        const width = header.getBoundingClientRect().width - pixels(style.paddingLeft) - pixels(style.paddingRight);
+        const controlsWidth = intrinsicWidth(start) + intrinsicWidth(center) + intrinsicWidth(end);
+        const layout = controlsWidth > width + .5 ? 'stacked' : 'inline';
+        if (header.getAttribute('data-shell-header-layout') !== layout)
+            header.setAttribute('data-shell-header-layout', layout);
     }
     if (documentHeader) setProperty(documentStage, '--f-document-header-height', documentHeader.getBoundingClientRect().height);
     // Foreground footer copy shares the same measured edges; the decorative
     // wordmark remains outside its independently padded full-width container.
+    const bounds = target && contentBounds(target);
     for (const footer of footers) {
-        const insets = resolveHeaderLayout(footer.getBoundingClientRect(), bounds, 0, 0, getComputedStyle(footer).direction);
+        const insets = contentInsets(footer.getBoundingClientRect(), bounds, getComputedStyle(footer).direction);
         if (!insets) continue;
         setProperty(footer, '--f-presentation-footer-content-start', insets.start);
         setProperty(footer, '--f-presentation-footer-content-end', insets.end);
@@ -179,7 +160,7 @@ export function initializeShellHeaders(scope = document) {
             state = { header, observed:new Set(), footers:new Set(), footerStyles:new Map(), frame:0, surface:null };
             state.resize = new ResizeObserver(() => schedule(state));
             state.mutation = new MutationObserver(records => {
-                if (records.some(record => record.attributeName === 'data-shell-header-follow-content' || record.attributeName === 'data-f-shell-heading-active'
+                if (records.some(record => record.attributeName === 'data-f-shell-heading-active'
                     || record.target !== header && !(record.attributeName === 'style'
                     && state.footers.has(record.target)
                     && state.footerStyles.get(record.target) === record.target.getAttribute('style')))) schedule(state);
@@ -201,7 +182,5 @@ export function disposeShellHeader(header) {
     state.documentStage?.style.removeProperty('--f-document-header-height');
     window.removeEventListener('resize', state.onResize);
     header.removeAttribute('data-shell-header-layout');
-    header.style.removeProperty('--f-shell-content-start');
-    header.style.removeProperty('--f-shell-content-end');
     headers.delete(header);
 }

@@ -68,7 +68,7 @@ internal static class InlineActionsChecks
                     [nameof(PageBody.ChildContent)] = content
                 });
                 Require(html.StartsWith($"<div class=\"f-page-body f-page-{mode}", StringComparison.Ordinal), "The actual page width renderer was bypassed.");
-                Require(html.Contains("f-page-centered-expanded", StringComparison.Ordinal) == (mode == "centered" && container == CenteredContainer.Expanded), "Centered geometry escaped its page width mode.");
+                Require(html.Contains("f-page-centered-large", StringComparison.Ordinal) == (mode == "centered" && container == CenteredContainer.Large), "Centered geometry escaped its page width mode.");
                 var direct = html[..html.IndexOf("<section", StringComparison.Ordinal)];
                 Require(Regex.Matches(direct, "class=\"f-inline-actions\"").Count == 3, "A direct page action row gained a wrapper or disappeared.");
                 foreach (var alignment in Enum.GetValues<HorizontalAlignment>())

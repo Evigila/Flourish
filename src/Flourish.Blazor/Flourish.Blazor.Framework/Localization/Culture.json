@@ -210,6 +210,11 @@
     "zh-CN": "返回",
     "pt-BR": "Voltar"
   },
+  "Heading_Breadcrumbs": {
+    "en-US": "Breadcrumbs",
+    "zh-CN": "面包屑导航",
+    "pt-BR": "Trilha de navegação"
+  },
   "Dialog_Close": {
     "en-US": "Close",
     "zh-CN": "关闭",
@@ -840,6 +845,26 @@
     "zh-CN": "生产使用：FullHeight=true、MinHeight=0保持视口最小高度和正文自然增长。可选BackgroundImageUrl在标准Tone渐变下渲染装饰cover背景，不改变高度或操作。Dotted保持独立且默认false，正文使用ContentContainer。",
     "pt-BR": "Uso em produção: FullHeight=true e MinHeight=0 mantêm o mínimo da janela e crescimento natural. BackgroundImageUrl mostra mídia cover decorativa sob o gradiente de Tone sem alterar altura ou ações. Dotted é independente e false por padrão; o conteúdo usa ContentContainer."
   },
+  "Usage_PresentationCard_Scenario": {
+    "en-US": "Product and service summaries",
+    "zh-CN": "产品和服务介绍",
+    "pt-BR": "Resumos de produtos e serviços"
+  },
+  "Usage_PresentationCard_Guidance": {
+    "en-US": "Production use: compose a responsive grid in the Cards slot of PresentationBand. Supply a heading, optional icon, label and description, and a Footer with a real action or status.",
+    "zh-CN": "生产使用：通过 PresentationBand 的 Cards 插槽排布响应式网格。提供标题，以及可选的图标、标签和说明，Footer 可放置实际操作或状态。",
+    "pt-BR": "Uso em produção: componha uma grade responsiva no slot Cards de PresentationBand. Forneça um título, ícone, rótulo e descrição opcionais, e um Footer com uma ação real ou um status."
+  },
+  "Usage_PresentationShowcase_Scenario": {
+    "en-US": "Expandable feature illustrations",
+    "zh-CN": "可展开的功能演示",
+    "pt-BR": "Ilustrações de recursos expansíveis"
+  },
+  "Usage_PresentationShowcase_Guidance": {
+    "en-US": "Production use: provide ordered descriptions and illustrations in a presentation band. A native single-selection group keeps one feature visible and pairs it with a shared media stage. The visual stacks below its description at narrow widths.",
+    "zh-CN": "生产使用：在展示横幅内按顺序提供功能描述和演示图。原生单选组始终显示一项功能，演示图使用共用的展示区。窄屏时演示图位于描述下方。",
+    "pt-BR": "Uso em produção: forneça descrições e ilustrações em ordem dentro de uma faixa. Um grupo de seleção única mantém um recurso visível e usa uma área compartilhada para a ilustração. Em larguras estreitas, a ilustração fica abaixo da descrição."
+  },
   "Usage_ContentContainer_Scenario": {
     "en-US": "Centered bounded content",
     "zh-CN": "中心限宽内容",
@@ -865,20 +890,16 @@
     "zh-CN": "品牌与身份顶部栏",
     "pt-BR": "Cabeçalho de marca e identidade"
   },
-  "Usage_Primitives_ShellHeader_Guidance": {
-    "en-US": "Production use: branding, services, identity and action slots. May be the top bar of an explicit page host; it does not own the entire page's scrolling or navigation.",
-    "zh-CN": "生产使用：品牌、服务、身份和操作插槽；可作为明确页面宿主的顶部栏，不独立管理整个页面滚动和导航。",
-    "pt-BR": "Uso em produção: slots de marca, serviços, identidade e ações. Pode ser a barra superior de uma estrutura explícita de página; não controla toda a rolagem ou navegação da página."
-  },
+  "Usage_Primitives_ShellHeader_Guidance": {     "en-US": "The Medium top bar places the launcher, brand and navigation at the inline start and identity and actions at the inline end. A linked page heading docks in a Large top bar.",     "zh-CN": "中型顶部栏将启动器、品牌和导航放在起始侧，将身份和操作放在结束侧。页面标题联动进入大型顶部栏。",     "pt-BR": "A barra Medium posiciona o iniciador, a marca e a navegação no início da linha e a identidade e as ações no fim. Um título vinculado se encaixa na barra Large."   },
   "Usage_Primitives_ServiceMenu_Scenario": {
     "en-US": "Top-level service navigation",
     "zh-CN": "顶部服务导航",
     "pt-BR": "Navegação superior de serviços"
   },
   "Usage_Primitives_ServiceMenu_Guidance": {
-    "en-US": "Production use: ServiceLink destinations. Use ActionMenu for commands; user authorization and session switching belong to the host.",
-    "zh-CN": "生产使用：ServiceLink 导航目标；不是执行命令的 ActionMenu，也不负责用户授权或会话切换。",
-    "pt-BR": "Uso em produção: destinos ServiceLink. Use ActionMenu para comandos; autorização de usuários e troca de sessão pertencem ao aplicativo."
+    "en-US": "ServiceLink supplies destinations. Expanded gives the panel room for a heading and link descriptions. Disabled links remain visible without navigation. Use ActionMenu for commands.",
+    "zh-CN": "ServiceLink 提供导航目标。Expanded 为面板标题和链接说明留出空间。禁用的链接仍然可见。命令操作使用 ActionMenu。",
+    "pt-BR": "ServiceLink fornece destinos. Expanded amplia o painel para incluir um título e descrições. Links desativados continuam visíveis. Use ActionMenu para comandos."
   },
   "Usage_Primitives_SecondaryNavigationItem_Scenario": {
     "en-US": "Secondary business-shell navigation",
@@ -995,11 +1016,7 @@
     "zh-CN": "自定义业务导航宿主",
     "pt-BR": "Estruturas de navegação de negócio personalizadas"
   },
-  "Usage_Patterns_NavigationSurface_Guidance": {
-    "en-US": "Production use: two navigation levels and one business scroll area. ConfigureLayout.SetContentWidth supplies the centered reference width; each PageBody selects its Standard or Expanded centered container. Standard applications usually use ApplicationLayout; presentation pages use a document-flow content host.",
-    "zh-CN": "生产使用：两级导航与单一业务滚动区。ConfigureLayout.SetContentWidth 提供中心容器的参考宽度；每个 PageBody 选择标准或扩大中心容器。标准应用通常使用 ApplicationLayout，展示页面使用文档流内容宿主。",
-    "pt-BR": "Uso em produção: dois níveis de navegação e uma área de rolagem de negócio. ConfigureLayout.SetContentWidth fornece a largura central de referência; cada PageBody escolhe o contêiner central Standard ou Expanded. Aplicações padrão normalmente usam ApplicationLayout; páginas de apresentação usam uma estrutura em fluxo de documento."
-  },
+  "Usage_Patterns_NavigationSurface_Guidance": {     "en-US": "ConfigureLayout.SetContentWidth supplies the Medium reference width. Each centered PageBody selects its own size. Standard applications use ApplicationLayout. Presentation pages use a document-flow content host.",     "zh-CN": "ConfigureLayout.SetContentWidth 提供 Medium 参考宽度，各居中 PageBody 独立选择尺寸。标准应用使用 ApplicationLayout，展示页面使用文档流内容宿主。",     "pt-BR": "ConfigureLayout.SetContentWidth fornece a largura Medium. Cada PageBody centralizado escolhe seu tamanho. Aplicações padrão usam ApplicationLayout. Páginas de apresentação usam fluxo de documento."   },
   "Usage_Patterns_ContentSurface_Scenario": {
     "en-US": "Custom content hosts",
     "zh-CN": "自定义内容宿主",
@@ -1205,21 +1222,13 @@
     "zh-CN": "业务页面和记录标题",
     "pt-BR": "Títulos de páginas e registros de negócio"
   },
-  "Usage_PageHeading_Guidance": {
-    "en-US": "Production use: collapsible heading, parent link and actions. Use PresentationHero for artistic presentation titles.",
-    "zh-CN": "生产使用：可收缩标题、上级链接和操作区；艺术化标题使用 PresentationHero，不以业务大标题强制套用营销版式。",
-    "pt-BR": "Uso em produção: título recolhível, link para o nível superior e ações. Use PresentationHero para títulos artísticos de apresentação."
-  },
+  "Usage_PageHeading_Guidance": {     "en-US": "ShellHeader docks the title and original actions once the heading scrolls out of view. Breadcrumbs supplies ordered ancestor links. Use PresentationHero for presentation titles.",     "zh-CN": "标题滚出可视区后，ShellHeader 展示标题及原操作。Breadcrumbs 提供按顺序排列的上级链接。展示页面标题使用 PresentationHero。",     "pt-BR": "ShellHeader recebe o título e as ações originais quando o título sai da área visível. Breadcrumbs fornece links de ancestrais em ordem. Use PresentationHero para títulos de apresentação."   },
   "Usage_PageBody_Scenario": {
     "en-US": "Business page content width",
     "zh-CN": "业务页面正文宽度",
     "pt-BR": "Largura do conteúdo de páginas de negócio"
   },
-  "Usage_PageBody_Guidance": {
-    "en-US": "Production use: controlled content width and gutters; direct child sections follow the page layout. CenteredContainer selects Standard or Expanded when Fluid is false; Expanded halves each side gutter for this page only. FullWidth takes precedence. FillHeight fills a fixed shell stage, retains the direct PageHeading and gives the remaining space to content such as EditingGrid. Use Compact on the heading for immediate collapse. Use PresentationBand/ContentContainer for full-width backgrounds with bounded content.",
-    "zh-CN": "生产使用：受控正文宽度与边距；直接子区块遵循页面布局。Fluid 为 false 时，CenteredContainer 选择 Standard（标准）或 Expanded（扩大）；扩大模式仅将当前页面每侧留白减半。FullWidth 优先。FillHeight 填满固定 shell 内容区，保留直接子级 PageHeading，将剩余空间交给 EditingGrid 等正文；标题设置 Compact 可立即进入坍塌状态。全宽背景且内容限宽的展示区使用 PresentationBand / ContentContainer。",
-    "pt-BR": "Uso em produção: largura e margens controladas; seções filhas diretas seguem o layout da página. CenteredContainer escolhe Standard ou Expanded quando Fluid é false; Expanded reduz cada recuo lateral à metade apenas nesta página. FullWidth tem prioridade. FillHeight preenche a área fixa do shell, preserva PageHeading direto e entrega o espaço restante ao conteúdo, como EditingGrid. Compact recolhe o título imediatamente. Use PresentationBand/ContentContainer para fundos de largura total com conteúdo limitado."
-  },
+  "Usage_PageBody_Guidance": {     "en-US": "CenteredContainer selects Medium, Large or Small when Fluid is false. FullWidth takes precedence. FillHeight fills a fixed shell stage and gives the remaining space below PageHeading to content such as EditingGrid. Use PresentationBand and ContentContainer for full-width backgrounds with bounded content.",     "zh-CN": "Fluid 为 false 时，CenteredContainer 可选择 Medium、Large 或 Small。FullWidth 优先。FillHeight 填满固定内容区，将 PageHeading 下的剩余空间交给 EditingGrid 等正文。全宽背景且内容限宽的展示区使用 PresentationBand 和 ContentContainer。",     "pt-BR": "CenteredContainer escolhe Medium, Large ou Small quando Fluid é false. FullWidth tem prioridade. FillHeight preenche a área fixa e entrega o espaço abaixo de PageHeading ao conteúdo, como EditingGrid. Use PresentationBand e ContentContainer para fundos de largura total com conteúdo limitado."   },
   "Usage_NumberBox_Scenario": {
     "en-US": "Model-bound numeric input",
     "zh-CN": "绑定模型的数值输入",
@@ -1376,9 +1385,19 @@
     "pt-BR": "Conteúdo expansível nativo"
   },
   "Usage_Disclosure_Guidance": {
-    "en-US": "Production use: details/summary disclosure. Title names the trigger; expansion does not change business boolean fields.",
-    "zh-CN": "生产使用：details / summary 展开区；Title 提供触发名称，不用于修改业务布尔字段。",
-    "pt-BR": "Uso em produção: expansão com details/summary. Title nomeia o acionador; a expansão não altera campos booleanos de negócio."
+    "en-US": "Production use: full-width details/summary row. Title names the trigger and InitiallyOpen sets its initial state. Compose independent rows in DisclosureGroup to offer bulk actions.",
+    "zh-CN": "生产使用：整行 details/summary 展开。Title 为触发器命名，InitiallyOpen 设置初始状态。使用 DisclosureGroup 组合独立的展开行，并提供批量操作。",
+    "pt-BR": "Uso em produção: linha details/summary de largura total. Title nomeia o acionador e InitiallyOpen define o estado inicial. Agrupe linhas independentes em DisclosureGroup para oferecer ações em lote."
+  },
+  "Usage_DisclosureGroup_Scenario": {
+    "en-US": "Expandable questions and details",
+    "zh-CN": "可展开的问题和详情",
+    "pt-BR": "Perguntas e detalhes expansíveis"
+  },
+  "Usage_DisclosureGroup_Guidance": {
+    "en-US": "Production use: compose independent Disclosure rows in ChildContent. Supply localized labels for optional expand-all and collapse-all actions. Individual rows work without browser enhancement.",
+    "zh-CN": "生产使用：在 ChildContent 中组合独立的 Disclosure 行。可通过本地化标签提供全部展开和全部折叠操作。各行可独立展开和折叠。",
+    "pt-BR": "Uso em produção: componha linhas independentes de Disclosure em ChildContent. Forneça rótulos localizados para as ações opcionais de expandir ou recolher tudo. Cada linha funciona sem aprimoramento do navegador."
   },
   "Usage_Dialog_Scenario": {
     "en-US": "Generic modal and content views",

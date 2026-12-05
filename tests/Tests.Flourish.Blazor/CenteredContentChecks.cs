@@ -41,15 +41,23 @@ internal static class CenteredContentChecks
             }
             finally { CultureInfo.CurrentCulture = previous; }
         }));
-        tests.Add(("PageBody exposes standard and expanded centered containers with a standard default", async () =>
+        tests.Add(("PageBody and ContentContainer expose Large, Medium and Small with a Medium default", async () =>
         {
-            Require(new PageBody().CenteredContainer == CenteredContainer.Standard, "The public centered container default is not Standard.");
-            Require(Enum.GetNames<CenteredContainer>().SequenceEqual(new[] { "Standard", "Expanded" }), "Centered containers have an alternate contract or aliases.");
-            var ordinary = await Render<PageBody>(new());
-            var expanded = await Render<PageBody>(new() { [nameof(PageBody.CenteredContainer)] = CenteredContainer.Expanded });
-            Require(HasClass(ordinary, "f-page-centered") && !HasClass(ordinary, "f-page-centered-expanded"), "An omitted container does not retain standard centered geometry.");
-            Require(HasClass(expanded, "f-page-centered") && HasClass(expanded, "f-page-centered-expanded"), "Expanded centered geometry did not reach the production page.");
-            Require(!ordinary.Contains("style=") && !expanded.Contains("style="), "Container geometry leaked into host inline styles.");
+            Require(new PageBody().CenteredContainer == CenteredContainer.Medium && new ContentContainer().CenteredContainer == CenteredContainer.Medium,
+                "The public centered container default is not Medium.");
+            foreach (var size in Enum.GetValues<CenteredContainer>())
+            {
+                var body = await Render<PageBody>(new() { [nameof(PageBody.CenteredContainer)] = size });
+                var content = await Render<ContentContainer>(new() { [nameof(ContentContainer.CenteredContainer)] = size });
+                foreach (var (html, className) in new[] { (body, "f-page-centered"), (content, "f-content-container") })
+                {
+                    Require(HasClass(html, className)
+                        && HasClass(html, className + "-large") == (size == CenteredContainer.Large)
+                        && HasClass(html, className + "-small") == (size == CenteredContainer.Small),
+                        "The selected centered width did not reach the rendered component.");
+                    Require(!html.Contains("style="), "Container geometry leaked into host inline styles.");
+                }
+            }
         }));
         tests.Add(("page width precedence ignores centered variants outside effective centered layout", async () =>
         {
@@ -58,7 +66,7 @@ internal static class CenteredContentChecks
                 var inheritedFluid = await Render<PageBody>(new() { [nameof(PageBody.CenteredContainer)] = container }, fluid: true);
                 var explicitFluid = await Render<PageBody>(new() { [nameof(PageBody.Fluid)] = true, [nameof(PageBody.CenteredContainer)] = container });
                 foreach (var html in new[] { inheritedFluid, explicitFluid })
-                    Require(HasClass(html, "f-page-fluid") && !HasClass(html, "f-page-centered-expanded"), "A centered variant changed an inherited or explicit fluid page.");
+                    Require(HasClass(html, "f-page-fluid") && !HasClass(html, "f-page-centered"), "A centered variant changed an inherited or explicit fluid page.");
                 foreach (var fluid in new bool?[] { null, false, true })
                 {
                     var html = await Render<PageBody>(new()
@@ -66,15 +74,15 @@ internal static class CenteredContentChecks
                         [nameof(PageBody.Fluid)] = fluid, [nameof(PageBody.FullWidth)] = true,
                         [nameof(PageBody.CenteredContainer)] = container
                     }, fluid: true);
-                    Require(HasClass(html, "f-page-full") && !HasClass(html, "f-page-fluid") && !HasClass(html, "f-page-centered-expanded"), "FullWidth did not override fluid defaults and centered geometry.");
+                    Require(HasClass(html, "f-page-full") && !HasClass(html, "f-page-fluid") && !HasClass(html, "f-page-centered"), "FullWidth did not override fluid defaults and centered geometry.");
                 }
             }
-            var explicitCentered = await Render<PageBody>(new() { [nameof(PageBody.Fluid)] = false, [nameof(PageBody.CenteredContainer)] = CenteredContainer.Expanded }, fluid: true);
-            Require(HasClass(explicitCentered, "f-page-centered-expanded"), "An explicit centered page cannot override a fluid application default.");
+            var explicitCentered = await Render<PageBody>(new() { [nameof(PageBody.Fluid)] = false, [nameof(PageBody.CenteredContainer)] = CenteredContainer.Large }, fluid: true);
+            Require(HasClass(explicitCentered, "f-page-centered-large"), "An explicit centered page cannot override a fluid application default.");
         }));
         tests.Add(("PageBody rejects unknown centered containers even when the width mode ignores valid variants", async () =>
         {
-            foreach (var value in new[] { -1, 2, int.MaxValue })
+            foreach (var value in new[] { -1, 3, int.MaxValue })
             foreach (var (fluid, fullWidth) in new[] { (false, false), (true, false), (true, true) })
             {
                 try
@@ -89,7 +97,7 @@ internal static class CenteredContentChecks
                 throw new InvalidOperationException("An unknown centered container reached rendering.");
             }
         }));
-        tests.Add(("a nested standard PageBody resets its expanded parent's centered geometry", async () =>
+        tests.Add(("a nested Medium PageBody resets its Large parent's centered geometry", async () =>
         {
             RenderFragment child = builder =>
             {
@@ -99,27 +107,27 @@ internal static class CenteredContentChecks
             };
             var html = await Render<PageBody>(new()
             {
-                [nameof(PageBody.CenteredContainer)] = CenteredContainer.Expanded,
+                [nameof(PageBody.CenteredContainer)] = CenteredContainer.Large,
                 [nameof(PageBody.ChildContent)] = child
             });
             Require(Regex.Matches(html, "class=\"f-page-body f-page-centered").Count == 2
-                && Regex.Matches(html, "f-page-centered-expanded").Count == 1
+                && Regex.Matches(html, "f-page-centered-large").Count == 1
                 && html.Contains("Nested standard content"), "Nested pages do not retain independent centered contracts.");
             var framework = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css");
-            var body = Rule(framework, ".f-page-body");
-            var expanded = Rule(framework, ".f-page-centered-expanded");
-            Require(body.Contains("--f-centered-gutter-scale:1") && expanded.Contains("--f-centered-gutter-scale:0.5"), "A nested page inherits expanded geometry instead of resetting to Standard.");
-            Require(framework.IndexOf(".f-page-centered-expanded", StringComparison.Ordinal) > framework.IndexOf(".f-page-body {", StringComparison.Ordinal), "The default reset wins over the expanded variant.");
+            var medium = Rule(framework, ".f-page-centered,.f-content-container,.shell-header");
+            var large = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
+            Require(medium.Contains("--f-centered-width:var(--f-content-width") && large.Contains("--f-centered-width:100%"), "The default centered measure does not reset an inherited Large width.");
+            Require(framework.IndexOf(".f-page-centered-large", StringComparison.Ordinal) > framework.IndexOf(medium, StringComparison.Ordinal), "The default reset wins over the Large variant.");
         }));
-        tests.Add(("centered containers reduce minimum and wide-screen gutters without changing other layouts or vertical rhythm", () =>
+        tests.Add(("centered containers change horizontal gutters without changing other layouts or vertical rhythm", () =>
         {
             var css = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/foundation.css");
             var framework = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css");
-            Require(framework.Contains(".f-page-centered { max-width:calc(100% - max(0px,calc(100% - var(--f-content-width,100%)))*var(--f-centered-gutter-scale,1)); margin-inline:auto; }"), "Framework-only centered layout ignored the page variant.");
-            Require(css.Contains(".f-page-centered { --f-content-gutter:calc(max(var(--f-page-gutter),calc((100% - var(--f-content-width))/2))*var(--f-centered-gutter-scale,1)); }"), "Design no longer scales the full per-side centered gutter.");
+            Require(framework.Contains(".f-page-centered { max-width:var(--f-centered-width); margin-inline:auto; }"), "Framework-only centered layout ignored the page variant.");
+            Require(css.Contains(".f-page-centered { --f-content-gutter:max(var(--f-centered-gutter),calc((100% - var(--f-centered-width))/2)); }"), "Design no longer applies the selected centered geometry.");
             Require(css.Contains(".f-page-fluid { --f-content-gutter:max(var(--f-page-gutter),calc((100% - var(--f-content-width))/6)); }")
                 && css.Contains(".f-page-full { --f-content-gutter:0px; }"), "Centered scaling leaked into fluid or full-width layouts.");
-            var expanded = Rule(framework, ".f-page-centered-expanded");
+            var expanded = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
             Require(!Regex.IsMatch(expanded, @"(?:padding|margin)(?:-[a-z]+)?\s*:"), "Expanded horizontal geometry also changes section spacing.");
             Require(!framework.Contains("f-page-compact-spacing") && !css.Contains("f-page-compact-spacing"), "The retired compact form spacing behavior survives.");
             Require(Rule(css, ".f-section").Contains("padding-top:clamp(44px,7vw,84px)"), "Ordinary section spacing changed with the container width.");

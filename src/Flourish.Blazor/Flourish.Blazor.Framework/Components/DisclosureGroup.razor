@@ -1,0 +1,29 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+
+<div @attributes="AdditionalAttributes" class="f-disclosure-group @Class" data-f-disclosure-group>
+    @if (!string.IsNullOrWhiteSpace(ExpandAllLabel) || !string.IsNullOrWhiteSpace(CollapseAllLabel))
+    {
+        <div class="f-disclosure-group-actions" hidden>
+            @if (!string.IsNullOrWhiteSpace(ExpandAllLabel))
+            {
+                <Button Variant="ButtonVariant.Secondary" data-f-disclosure-action="expand">@ExpandAllLabel</Button>
+            }
+            @if (!string.IsNullOrWhiteSpace(CollapseAllLabel))
+            {
+                <Button Variant="ButtonVariant.Secondary" data-f-disclosure-action="collapse">@CollapseAllLabel</Button>
+            }
+        </div>
+    }
+    <div class="f-disclosure-group-items">@ChildContent</div>
+</div>
+
+@code {
+    /// <summary>Localized text for the optional action that opens the group's disclosures.</summary>
+    [Parameter] public string? ExpandAllLabel { get; set; }
+    /// <summary>Localized text for the optional action that closes the group's disclosures.</summary>
+    [Parameter] public string? CollapseAllLabel { get; set; }
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Independent Disclosure components to display as divided rows and operate together.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

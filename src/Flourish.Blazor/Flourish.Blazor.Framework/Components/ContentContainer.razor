@@ -1,7 +1,20 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
-<div class="@($"f-content-container {Class}".Trim())" @attributes="AdditionalAttributes">@ChildContent</div>
+<div class="@($"f-content-container{WidthClass} {Class}".Trim())" @attributes="AdditionalAttributes">@ChildContent</div>
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? Class { get; set; }
+    [Parameter] public CenteredContainer CenteredContainer { get; set; } = CenteredContainer.Medium;
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? WidthClass => CenteredContainer switch
+    {
+        CenteredContainer.Large => " f-content-container-large",
+        CenteredContainer.Small => " f-content-container-small",
+        _ => null
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (!Enum.IsDefined(CenteredContainer)) throw new ArgumentOutOfRangeException(nameof(CenteredContainer));
+    }
 }

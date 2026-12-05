@@ -5,8 +5,8 @@
 .f-split-button-secondary { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
 /* Navigation rows retain their existing 36px secondary controls and independent expansion. */
 .f-split-button:not(.f-secondary-row) > .f-split-button-primary { flex:1 1 auto; }
-.f-split-button:not(.f-secondary-row) > :is(.f-split-button-secondary,.f-split-button-menu) { flex:0 0 48px; width:48px; height:48px; box-sizing:border-box; }
-.f-split-button:not(.f-secondary-row) > .f-split-button-menu > summary { width:48px; height:48px; box-sizing:border-box; justify-content:center; }
+.f-split-button:not(.f-secondary-row) > :is(.f-split-button-secondary,.f-split-button-menu) { flex:0 0 var(--f-control-height,44px); width:var(--f-control-height,44px); height:var(--f-control-height,44px); box-sizing:border-box; }
+.f-split-button:not(.f-secondary-row) > .f-split-button-menu > summary { width:var(--f-control-height,44px); height:var(--f-control-height,44px); box-sizing:border-box; justify-content:center; }
 .f-split-button-menu { position:relative; }
 .f-split-button-menu > summary { list-style:none; }
 .f-split-button-menu > summary::-webkit-details-marker { display:none; }

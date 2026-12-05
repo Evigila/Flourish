@@ -1,7 +1,10 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
 
 <details @attributes="AdditionalAttributes" class="f-disclosure @Class" open="@InitiallyOpen">
-    <summary><span class="f-toggle-track" aria-hidden="true"><span class="f-toggle-thumb"></span></span><span>@Title</span></summary>
+    <summary>
+        <span class="f-disclosure-title">@Title</span>
+        <span class="f-disclosure-indicator" aria-hidden="true"></span>
+    </summary>
     <div class="f-disclosure-content">@ChildContent</div>
 </details>
 

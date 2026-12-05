@@ -3,118 +3,46 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const source = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/patterns/header-layout.js', import.meta.url), 'utf8');
-const { resolveHeaderLayout, initializeShellHeaders, disposeShellHeader } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { initializeShellHeaders, disposeShellHeader } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
-test('wide chrome preserves exact presentation content edges while both wings fit', () => {
-    const header = { left:0, right:1920, width:1920 };
-    const text = { left:394, right:1526 }; // 1180 container including its 24px padding.
-    const layout = resolveHeaderLayout(header, text, 224, 280);
-    assert.equal(layout.mode, 'aligned');
-    assert.equal(header.left + layout.start, text.left);
-    assert.equal(header.right - layout.end, text.right);
-});
-
-test('wide page tracks fit intrinsic menus beside wings instead of forcing a second row', () => {
-    for (const text of [{ left:117, right:1249 }, { left:332, right:1342 }]) {
-        const layout = resolveHeaderLayout({ left:0, right:1366, width:1366 }, text, 224, 280, 'ltr', 264);
-        assert.equal(layout.mode, 'fitted');
-        assert.ok(layout.start >= 224 && layout.end >= 280);
-        assert.ok(1366 - layout.start - layout.end >= 264);
-    }
-});
-
-test('only real control overflow stacks menus and generous alignment gutters can give space back', () => {
-    const header = { left:0, right:1366, width:1366 }, content = { left:400, right:966 };
-    const fitted = resolveHeaderLayout(header, content, 224, 280, 'ltr', 800);
-    assert.equal(fitted.mode, 'fitted');
-    assert.ok(fitted.start >= 224 && fitted.end >= 280);
-    assert.ok(Math.abs(header.width - fitted.start - fitted.end - 800) < 0.001);
-    const narrow = resolveHeaderLayout({ left:0, right:767, width:767 }, { left:24, right:743 }, 224, 280, 'ltr', 264);
-    assert.equal(narrow.mode, 'stacked');
-    assert.deepEqual([narrow.start, narrow.end], [24, 24], 'stacked navigation keeps actual page alignment');
-    assert.equal(resolveHeaderLayout({ left:0, right:768, width:768 }, { left:24, right:744 }, 224, 280, 'ltr', 264).mode, 'fitted');
-});
-
-test('fitted and aligned CSS use the same first-row tracks without fixing header height', async () => {
+test('normal chrome bounds its three zones to Medium and docked chrome uses Large', async () => {
+    const framework = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css', import.meta.url), 'utf8');
+    assert.match(framework, /\.f-page-centered,\.f-content-container,\.shell-header \{\s*--f-centered-width:var\(--f-content-width,1180px\)/);
+    assert.match(framework, /\.shell-header\[data-f-shell-heading-active\] \{\s*--f-centered-width:100%/);
     const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/behavior.css', import.meta.url), 'utf8');
-    const selector = '.shell-header:is([data-shell-header-layout="aligned"],[data-shell-header-layout="fitted"])';
-    const rule = suffix => css.slice(css.indexOf(selector + suffix)).split('}')[0];
-    assert.match(rule(' {'), /grid-template-columns:\s*var\(--f-shell-content-start\) minmax\(0, 1fr\) var\(--f-shell-content-end\)/);
-    assert.match(rule(' > .shell-header-center {'), /grid-row:\s*1/);
-    assert.match(rule(' > .shell-header-actions {'), /grid-column:\s*3/);
-    assert.doesNotMatch(rule(' {'), /(?:^|;)\s*(?:height|max-height)\s*:/);
+    assert.match(css, /\.shell-header \{[^}]*padding-inline: max\(var\(--f-centered-gutter\), calc\(\(100% - var\(--f-centered-width\)\) \/ 2 \+ var\(--f-centered-gutter\)\)\)/);
+    assert.match(css, /data-shell-header-layout="inline"\] \{\s*grid-template-columns: max-content minmax\(0, 1fr\) max-content/);
+    assert.match(css, /data-shell-header-layout="inline"\] > \.shell-header-center \{\s*grid-column: 2;\s*grid-row: 1/);
+    assert.match(css, /data-shell-header-layout="inline"\] > \.shell-header-actions \{\s*grid-column: 3/);
+    assert.match(css, /\.shell-header-actions \{[^}]*justify-self: end/);
 });
 
-test('compact desktop and narrow brand reservations fit without changing the measured content track', async () => {
+test('document presentation bands use the remaining viewport and the shared centered width', async () => {
+    const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/presentation/layout.css', import.meta.url), 'utf8');
+    assert.match(css, /\.f-content-container \{[^}]*max-width:var\(--f-centered-width\)[^}]*padding-inline:var\(--f-centered-gutter\)/);
+    assert.doesNotMatch(css, /--f-presentation-gutter-scale/);
+    assert.match(css, /min-height:max\(calc\(100dvh - var\(--f-document-header-height\)\),var\(--f-band-min-height,0px\)\)/);
+});
+
+test('only opted-in brand and context use the accent fallback behind fixed foreground', async () => {
     const paint = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css', import.meta.url), 'utf8');
-    const widths = [...paint.matchAll(/--f-shell-brand-min:\s*(\d+)px/g)].map(match => Number(match[1]));
-    assert.deepEqual(widths, [82, 78]);
-    const header = { left:0, right:1366, width:1366 }, content = { left:82, right:1284 };
-    for (const width of widths) {
-        const layout = resolveHeaderLayout(header, content, width, 82);
-        assert.equal(layout.mode, 'aligned');
-        assert.equal(layout.start, content.left);
-        assert.equal(header.right - layout.end, content.right);
-    }
-    assert.equal(resolveHeaderLayout(header, { left:81, right:1285 }, widths[0], 81).mode, 'fitted');
-    assert.equal(resolveHeaderLayout(header, { left:81, right:1285 }, widths[1], 81).mode, 'aligned');
-});
-
-test('the dock reserves the same logical inline inset as the visible brand', async () => {
-    const root = '../../src/Flourish.Blazor/';
-    const paint = await readFile(new URL(root + 'Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css', import.meta.url), 'utf8');
-    const behavior = await readFile(new URL(root + 'Flourish.Blazor.Framework/wwwroot/primitives/behavior.css', import.meta.url), 'utf8');
-    const rule = (css, selector) => css.slice(css.indexOf(selector + ' {')).split('}')[0];
-    const brand = rule(paint, '.shell-header .shell-header-brand');
-    const dock = rule(paint, '.shell-header[data-f-shell-heading-active] > .shell-header-start');
-    assert.match(brand, /padding-inline: var\(--f-shell-brand-padding\)/);
-    assert.match(brand, /border-inline-width: var\(--f-shell-brand-border\)/);
-    assert.match(dock, /padding-inline-end: calc\(var\(--f-shell-brand-padding\) \+ var\(--f-shell-brand-border\) \+ var\(--f-shell-launcher-gap, 0px\)\)/);
-    assert.match(behavior, /\.shell-header-start:has\(> \.shell-header-launcher:not\(:empty\)\) \{\s*--f-shell-launcher-gap: var\(--f-shell-action-gap, 12px\)/);
-    assert.match(paint, /\.shell-header\[data-f-shell-heading-active\]:has\([^\n]+\) > \.shell-header-start \{\s*padding-inline-end: var\(--f-shell-launcher-gap, 0px\)/);
-    assert.match(rule(paint, '.shell-header-actions'), /padding-inline-start: var\(--f-shell-action-gap, 12px\)/);
-    assert.doesNotMatch(behavior, /\[data-f-shell-heading-active\][^{]*> \.shell-header-start:not\(/,
-        'the dock keeps the same inset even when the launcher is disabled');
-});
-
-test('only opted-in brand and context names use the header accent', async () => {
-    const paint = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css', import.meta.url), 'utf8');
-    const accent = [...paint.matchAll(/([^{}]+)\{[^{}]*\bcolor:\s*var\(--f-accent, var\(--f-chrome-ink\)\)[^{}]*\}/g)];
+    const accent = [...paint.matchAll(/([^{}]+)\{[^{}]*\bcolor:\s*var\(--f-shell-header-foreground, var\(--f-accent, var\(--f-chrome-ink\)\)\)[^{}]*\}/g)];
     assert.deepEqual(accent.flatMap(match => match[1].split(',').map(selector => selector.trim())), [
         '.shell-header[data-shell-header-accent-brand] .shell-header-title > strong',
         '.shell-header[data-shell-header-accent-context] .shell-header-context',
     ]);
 });
 
-test('document presentation bands use the remaining viewport and eighty percent of the previous gutters', async () => {
-    const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/presentation/layout.css', import.meta.url), 'utf8');
-    assert.match(css, /\.f-document-surface > \.content-stage\s*\{[^}]*--f-presentation-gutter-scale:\.8/);
-    assert.match(css, /max-width:calc\(100% \* \(1 - var\(--f-presentation-gutter-scale\)\) \+ var\(--f-content-width,1180px\) \* var\(--f-presentation-gutter-scale\)\)/);
-    for (const width of [24, 18]) assert.ok(css.includes(`padding-inline:calc(${width}px * var(--f-presentation-gutter-scale))`));
-    assert.match(css, /min-height:max\(calc\(100dvh - var\(--f-document-header-height\)\),var\(--f-band-min-height,0px\)\)/);
-});
-
-test('a dynamic expanded page and changed navigation rails are reflected by actual content bounds', () => {
-    const header = { left:40, right:2440, width:2400 };
-    const standard = resolveHeaderLayout(header, { left:778, right:1958 }, 220, 260);
-    const expanded = resolveHeaderLayout(header, { left:563, right:2173 }, 220, 260);
-    assert.equal(standard.mode, 'aligned');
-    assert.equal(expanded.mode, 'aligned');
-    assert.ok(expanded.start < standard.start && expanded.end < standard.end);
-    assert.equal(header.width - expanded.start - expanded.end, 1610);
-    const collapsedRails = resolveHeaderLayout(header, { left:485, right:2173 }, 220, 260);
-    assert.equal(collapsedRails.start, 445);
-});
-
-test('RTL mirrors inline wings while preserving physical content edges and invalid geometry fails closed', () => {
-    const header = { left:20, right:1940, width:1920 };
-    const layout = resolveHeaderLayout(header, { left:400, right:1500 }, 300, 200, 'rtl');
-    assert.equal(layout.start, 440);
-    assert.equal(layout.end, 380);
-    assert.equal(layout.mode, 'aligned');
-    const fitted = resolveHeaderLayout(header, { left:44, right:1916 }, 300, 200, 'rtl', 260);
-    assert.deepEqual([fitted.start, fitted.end, fitted.mode], [300, 200, 'fitted']);
-    assert.equal(resolveHeaderLayout({ left:0, right:0, width:0 }, { left:0, right:0 }, 1, 1), null);
+test('header wordmark alignment reserves paint space and shares navigation spacing', async () => {
+    const paint = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css', import.meta.url), 'utf8');
+    const wordmark = paint.match(/\.shell-header-title \.f-brand-wordmark\s*\{([^}]+)\}/)[1];
+    assert.match(wordmark, /padding-block-start:[^;]+var\(--f-shell-wordmark-shift\)/);
+    assert.match(wordmark, /padding-block-end:[^;]+var\(--f-shell-wordmark-shift\)/);
+    assert.match(wordmark, /padding-inline-end:/);
+    assert.doesNotMatch(wordmark, /(?:^|\s)translate\s*:/);
+    const groupGap = paint.match(/\.shell-header-center > \.f-topbar-slot > \.f-inline-actions\s*\{\s*column-gap:\s*([^;]+)/)[1];
+    const brandGap = paint.match(/:has\(> \.shell-header-center\) > \.shell-header-start\s*\{\s*padding-inline-end:\s*([^;]+)/)[1];
+    assert.equal(groupGap, brandGap);
 });
 
 test('removed headers release every subscription and pending animation frame', () => {
@@ -170,7 +98,7 @@ test('header fit survives docking and the footer tracks real content edges throu
         };
     }
     const surface = {};
-    const header = element(['shell-header'], { left:0, right:1920, width:1920 });
+    const header = element(['shell-header'], { left:0, right:1920, width:1920 }, { paddingLeft:'394px', paddingRight:'394px' });
     const documentHeader = element(['f-document-surface-header'], { height:68 });
     documentHeader.parentElement = surface;
     header.closest = selector => selector === '.f-document-surface-header' ? documentHeader : surface;
@@ -253,15 +181,13 @@ test('header fit survives docking and the footer tracks real content edges throu
         resize(); flush();
         assert.equal(stage.style.getPropertyValue('--f-document-header-height'), '112px', 'wrapped header height must reduce the presentation viewport again');
         assert.deepEqual(physicalFooterEdges(firstFooter), [442, 1478]);
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'fitted');
-        assert.equal(header.style.getPropertyValue('--f-shell-content-start'), '220px', 'default layout places services after the brand');
-        assert.equal(header.style.getPropertyValue('--f-shell-content-end'), '318px', 'default actions keep their own width');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline');
         const brand = brandWing.children[0];
         const brandRect = brand.rect;
         header.setAttribute('data-f-shell-heading-active', '');
         brand.rect = { width:0 };
         resize(); flush();
-        assert.equal(header.style.getPropertyValue('--f-shell-content-start'), '220px', 'docking must retain the expanded brand reservation');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'docking keeps the last expanded layout');
         const label = element(['shell-header-title'], { width:0 });
         const brandName = element(['strong'], { width:0 });
         label.rendered = brandName.rendered = true;
@@ -274,17 +200,13 @@ test('header fit survives docking and the footer tracks real content edges throu
         assert.ok(mutationSettings.attributeFilter.includes('data-f-shell-heading-active'));
         mutation([{ target:header, attributeName:'data-f-shell-heading-active' }]);
         flush();
-        assert.equal(header.style.getPropertyValue('--f-shell-content-start'), '224px', 'returning from docking must measure brand text even when clipped');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline');
         brand.rect = brandRect;
         brand.children = [];
-        header.setAttribute('data-shell-header-follow-content', 'true');
-        mutation([{ target:header, attributeName:'data-shell-header-follow-content' }]);
         flush();
         assert.ok(observed.has(center) && menus.every(menu => observed.has(menu)), 'menu controls must be observed even when their containing slot stays page-wide');
         assert.ok(observed.has(identity.children[1]) && observed.has(languageTrigger) && observed.has(logout), 'right-side controls and identity text must refresh fit even when the constrained wing stays the same width');
         assert.ok(mutationSettings.attributeFilter.includes('data-f-native-select-ready'), 'native language enhancement must refresh the control set even without a class/style change');
-        assert.equal(Number.parseFloat(header.style.getPropertyValue('--f-shell-content-start')), 442);
-        assert.equal(1920 - Number.parseFloat(header.style.getPropertyValue('--f-shell-content-end')), 1478);
         mutation([{ target:firstFooter, attributeName:'style' }]);
         assert.equal(frames.size, 0, 'controller-owned footer styles must not feed another observer pass');
 
@@ -318,31 +240,29 @@ test('header fit survives docking and the footer tracks real content edges throu
         target.rect = { left:195, right:1614, width:1419 };
         resize();
         flush();
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'fitted', 'a 1px brand-gutter shortage should fit the menu instead of adding a row');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'a 1px brand-gutter shortage should fit the menu instead of adding a row');
         target.computed.paddingLeft = target.computed.paddingRight = '25px';
         resize();
         flush();
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'aligned', 'the stretched 442px track must not replace the actual 220px branding requirement');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'the stretched 442px track must not replace the actual 220px branding requirement');
         target.rect = { left:0, right:1920, width:1920 };
         target.computed.paddingLeft = target.computed.paddingRight = '24px';
         resize();
         flush();
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'fitted', 'the page-wide InlineActions and open popup must not become intrinsic menu requirements');
-        assert.equal(header.style.getPropertyValue('--f-shell-content-start'), '220px');
-        assert.equal(header.style.getPropertyValue('--f-shell-content-end'), '318px', 'identity200 + language48 + gap12 + POST/logout48 + outer10 cannot be reduced to 26px glyphs');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'the page-wide InlineActions and open popup must not become intrinsic menu requirements');
         assert.deepEqual(physicalFooterEdges(replacement), [24, 1896], 'footer copy still follows the page rather than the clamped menu track');
         languageTrigger.rect.width = logout.rect.width = 26;
         resize();
         flush();
-        assert.equal(header.style.getPropertyValue('--f-shell-content-end'), '318px', 'an already constrained control box must recover its nonshrinking CSS basis, avoiding the previous 44px shortfall');
-        header.rect = { left:0, right:801, width:801 };
+        header.computed.paddingLeft = header.computed.paddingRight = '24px';
+        header.rect = { left:0, right:849, width:849 };
         resize();
         flush();
         assert.equal(header.getAttribute('data-shell-header-layout'), 'stacked', '220px brand + 264px menu + 318px business actions need 802px');
-        header.rect = { left:0, right:802, width:802 };
+        header.rect = { left:0, right:850, width:850 };
         resize();
         flush();
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'fitted', 'intrinsic menu geometry must recover a first row without measuring the old stretched slot');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'intrinsic menu geometry must recover a first row without measuring the old stretched slot');
         assert.equal(postForm.getAttribute('method'), 'post');
         assert.equal(postForm.getAttribute('action'), '/org/example/auth/organization-logout');
         assert.equal(postForm.children[0], antiforgery); assert.equal(postForm.children[1], logout);
@@ -360,7 +280,24 @@ test('header fit survives docking and the footer tracks real content edges throu
         assert.equal(header.getAttribute('data-shell-header-layout'), 'stacked', 'identity font metrics are part of the right-side budget even while its parent box stays constrained');
         identity.children[1].rect.width--;
         resize(); flush();
-        assert.equal(header.getAttribute('data-shell-header-layout'), 'fitted', 'a released right-side constraint must recover the same single-row contract');
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'a released right-side constraint must recover the same single-row contract');
+
+        const nativeLocale = element(['f-select', 'f-select-customized'], { width:48 }, { display:'flex' });
+        nativeLocale.matches = selector => selector.split(',').includes('select');
+        const nativeLabel = iconButton(), option = element(['native-option'], { width:190 }), optionGroup = element(['native-group'], { width:230 });
+        nativeLocale.children = [nativeLabel, optionGroup];
+        optionGroup.children = [option];
+        actionGroup.children[0] = nativeLocale;
+        optionGroup.rendered = false;
+        resize(); flush();
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline');
+        optionGroup.rendered = true;
+        mutation([{ target:nativeLocale, attributeName:'style' }]);
+        flush();
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'inline', 'visible native picker rows are outside the header width budget');
+        nativeLocale.rect.width = 49;
+        resize(); flush();
+        assert.equal(header.getAttribute('data-shell-header-layout'), 'stacked', 'a real trigger size increase still affects fit');
         resize();
         disposeShellHeader(header);
         assert.equal(frames.size, 0);

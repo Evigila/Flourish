@@ -1,0 +1,35 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+<article class="@(Contours ? "f-presentation-card f-presentation-contours" : "f-presentation-card")">
+    <header class="f-presentation-card-heading">
+        @if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <span class="f-presentation-card-icon"><Icon Name="@Icon" /></span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Label))
+        {
+            <p class="f-presentation-card-label">@Label</p>
+        }
+        <h3>@Title</h3>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <p class="f-presentation-card-description">@Description</p>
+    }
+    @if (Footer is not null)
+    {
+        <div class="f-presentation-card-footer">@Footer</div>
+    }
+</article>
+
+@code {
+    /// <summary>Flourish icon name. The icon is decorative.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Optional visible label above the heading.</summary>
+    [Parameter] public string? Label { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Uses a neutral display board with a decorative topographic contour effect.</summary>
+    [Parameter] public bool Contours { get; set; }
+    /// <summary>Optional status or host-supplied action aligned at the card's bottom.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+}

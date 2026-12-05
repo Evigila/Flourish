@@ -158,16 +158,51 @@ internal static class PresentationChecks
             Check(!empty.Contains("f-app-launcher"), "A launcher with no services must not add an empty trigger.");
         }));
 
+        tests.Add(("expanded service menu preserves navigation, availability and encoded content", async () =>
+        {
+            Primitives.ServiceLink[] items =
+            [
+                new("Colligere <safe>", "/product/") { Description = "A <safe> description", UseBrandWordmark = true },
+                new("Unavailable", "/unavailable/") { Description = "Coming later", Disabled = true }
+            ];
+            var parameters = new Dictionary<string, object?>
+            {
+                [nameof(Primitives.ServiceMenu.Label)] = "Products",
+                [nameof(Primitives.ServiceMenu.PanelHeading)] = "Browse <safe>",
+                [nameof(Primitives.ServiceMenu.Items)] = items
+            };
+            var compact = await Render<Primitives.ServiceMenu>(parameters);
+            Check(!compact.Contains("service-menu-view-expanded") && !compact.Contains("A &lt;safe&gt; description")
+                && !compact.Contains("data-enhance-nav") && !compact.Contains("f-brand-wordmark"),
+                "The default service menu acquired expanded presentation artifacts.");
+            Check(compact.Contains("data-f-popup-hover=\"true\"") && compact.Contains("data-f-popup-focus=\"true\""),
+                "The compact service menu lost its default entry behavior.");
+            parameters.Add(nameof(Primitives.ServiceMenu.Expanded), true);
+            parameters.Add(nameof(Primitives.ServiceMenu.DisableEnhancedNavigation), true);
+            parameters.Add(nameof(Primitives.ServiceMenu.OpenOnHover), false);
+            var expanded = await Render<Primitives.ServiceMenu>(parameters);
+            Check(expanded.Contains("service-menu-view-expanded") && expanded.Contains("Browse &lt;safe&gt;")
+                && expanded.Contains("class=\"f-brand-wordmark\">Colligere &lt;safe&gt;")
+                && expanded.Contains("A &lt;safe&gt; description"), "The expanded panel lost its title, wordmark or encoded description.");
+            Check(Regex.IsMatch(expanded, @"<a href=""/product/"" role=""menuitem"" data-enhance-nav=""false"">")
+                && Regex.IsMatch(expanded, @"<button\b[^>]*class=""service-menu-unavailable""[^>]*disabled[^>]*>[\s\S]*?Coming later")
+                && !expanded.Contains("href=\"/unavailable/\""), "The expanded panel changed enabled navigation or made a disabled row navigable.");
+            Check(expanded.Contains("data-f-popup-hover=\"false\"") && expanded.Contains("data-f-popup-focus=\"false\""),
+                "Explicit activation still allows hover or focus to open the service menu.");
+        }));
+
         tests.Add(("shell header brand is one standard Quiet link button with a bounded logo and encoded title", async () =>
         {
-            var html = await Render<Primitives.ShellHeader>(new()
+            var parameters = new Dictionary<string, object?>
             {
                 [nameof(Primitives.ShellHeader.HomeHref)] = "/home/",
                 [nameof(Primitives.ShellHeader.HomeAriaLabel)] = "Project home",
                 [nameof(Primitives.ShellHeader.LogoPath)] = "/logo.svg",
                 [nameof(Primitives.ShellHeader.BrandName)] = "Project <safe>",
+                [nameof(Primitives.ShellHeader.UseBrandWordmark)] = true,
                 [nameof(Primitives.ShellHeader.ContextName)] = "Portal <safe>"
-            });
+            };
+            var html = await Render<Primitives.ShellHeader>(parameters);
             var brand = Regex.Match(html, @"<a\b[^>]*class=""[^""]*\bshell-header-brand\b[^""]*""[^>]*>[\s\S]*?</a>").Value;
             Check(Regex.Matches(html, @"<a\b").Count == 1 && !string.IsNullOrEmpty(brand),
                 "The brand entry introduced more than one interactive link.");
@@ -179,8 +214,17 @@ internal static class PresentationChecks
             Check(logo.Contains("src=\"/logo.svg\"") && Regex.IsMatch(logo, "\\salt(?:=\"\"|='')?(?=\\s|/?>)")
                 && logo.Contains("width=\"24\"") && logo.Contains("height=\"24\"")
                 && brand.Contains("class=\"shell-header-logo\" aria-hidden=\"true\"")
-                && brand.Contains("Project &lt;safe&gt;") && brand.Contains("Portal &lt;safe&gt;"),
+                && brand.Contains("class=\"f-brand-wordmark\">Project &lt;safe&gt;")
+                && brand.Contains("class=\"shell-header-context\">Portal &lt;safe&gt;"),
                 "The Quiet button lost its decorative logo or encoded brand/context content: " + brand);
+            parameters.Add(nameof(Primitives.ShellHeader.DisableBrandLink), true);
+            var passive = await Render<Primitives.ShellHeader>(parameters);
+            Check(passive.Contains("data-shell-header-home-href=\"/home/\"")
+                && passive.Contains("<span class=\"shell-header-brand shell-header-brand-static\">")
+                && passive.Contains("class=\"f-brand-wordmark\">Project &lt;safe&gt;")
+                && passive.Contains("class=\"shell-header-context\">Portal &lt;safe&gt;")
+                && !Regex.IsMatch(passive, @"<(?:a|button)\b|\stabindex=|\srole=""(?:link|button)"""),
+                "The passive brand lost its content or left an interactive control.");
             var paint = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css");
             Check(!Regex.IsMatch(paint, @"(?:a\.)?shell-header-brand\s*:(?:hover|focus-visible|active)"),
                 "The brand still owns a second interaction paint instead of using Quiet Button.");
@@ -196,7 +240,7 @@ internal static class PresentationChecks
                 "The fallback header no longer reserves its logo, standard Button bounds and responsive wing insets.");
         }));
 
-        tests.Add(("compact header branding fits its 68px minimum using unchanged standard Button geometry", () =>
+        tests.Add(("compact header branding fits its 68px minimum using standard Button geometry", () =>
         {
             static double Number(string declarations, string pattern)
             {
@@ -207,9 +251,10 @@ internal static class PresentationChecks
             var paint = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css");
             var layout = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/behavior.css");
             var button = Rule(ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/controls.css"), ".f-button");
-            Check(button.Contains("padding:10px 13px", StringComparison.Ordinal) && button.Contains("gap:10px", StringComparison.Ordinal),
+            Check(button.Contains("padding:8px 13px", StringComparison.Ordinal) && button.Contains("gap:10px", StringComparison.Ordinal),
                 "Compact branding replaced standard Button padding or its content gap.");
-            var buttonMinimum = Number(button, @"(?:^|;)\s*min-height\s*:\s*([\d.]+)px");
+            Check(Regex.IsMatch(button, @"(?:^|;)\s*min-height\s*:\s*var\(--f-control-height,\s*44px\)"),
+                "The Button minimum height no longer uses the standard control token.");
             var buttonPadding = Number(button, @"(?:^|;)\s*padding\s*:\s*([\d.]+)px");
             var buttonBorder = Number(button, @"(?:^|;)\s*border\s*:\s*([\d.]+)px");
             Check(new[] { ".shell-header-title", ".shell-header-heading-title" }.All(selector =>
@@ -217,23 +262,32 @@ internal static class PresentationChecks
                 "The brand and docked heading must use the same header title scale.");
             var header = Rule(paint, ".shell-header");
             var type = Rule(ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/foundation.css"), ":root, .f-root");
+            var buttonMinimum = Number(type, @"(?:^|;)\s*--f-control-height\s*:\s*([\d.]+)px");
             var bodySize = Number(type, @"(?:^|;)\s*--f-type-body\s*:\s*([\d.]+)px");
             var titleIncrease = Number(header, @"--f-shell-title-size:\s*calc\(var\(--f-type-body,\s*14px\)\s*\+\s*([\d.]+)px\)");
             var textLine = (bodySize + titleIncrease) * Number(button, @"(?:^|;)\s*line-height\s*:\s*([\d.]+)");
-            var logoSize = Number(Rule(paint, ".shell-header-logo img"), @"(?:^|;)\s*height\s*:\s*([\d.]+)px");
+            var shellLayout = Rule(layout, ".shell-header");
+            var logoSize = Number(shellLayout, @"--f-shell-logo-size:\s*var\(--f-shell-header-logo-size,\s*([\d.]+)px\)");
             var wingPadding = Number(Rule(paint, ".shell-header-start"), @"(?:^|;)\s*padding\s*:\s*([\d.]+)px");
             var baseline = Number(header, @"(?:^|;)\s*min-height\s*:\s*([\d.]+)px");
             Check(header.Contains("box-shadow: var(--f-shadow-bottom)", StringComparison.Ordinal)
                 && !Regex.IsMatch(header, @"(?:^|;)\s*border(?:-bottom)?\s*:"),
                 "The header must use the shared bottom elevation without a separator border.");
             var brandHeight = Math.Max(buttonMinimum, Math.Max(logoSize, textLine) + 2 * (buttonPadding + buttonBorder));
-            Check(logoSize == 24 && buttonMinimum == 48 && brandHeight + 2 * wingPadding <= baseline && baseline == 68,
+            Check(logoSize == 24 && buttonMinimum == 44 && brandHeight + 2 * wingPadding <= baseline && baseline == 68,
                 "The larger heading scale must still fit the header baseline and standard Button geometry.");
-            Check(Rule(layout, ".shell-header-logo").Contains("flex: 0 0 24px", StringComparison.Ordinal)
-                && !paint.Contains("43px", StringComparison.Ordinal) && !layout.Contains("flex-basis: 43px", StringComparison.Ordinal),
-                "A larger logo reservation survived the compact desktop/narrow dimensions.");
+            var mark = Rule(layout, ".shell-header-logo");
+            var image = Rule(layout, ".shell-header-logo img");
+            Check(mark.Contains("flex: 0 0 var(--f-shell-logo-size)", StringComparison.Ordinal)
+                && mark.Contains("inline-size: var(--f-shell-logo-size)", StringComparison.Ordinal)
+                && mark.Contains("block-size: var(--f-shell-logo-size)", StringComparison.Ordinal)
+                && image.Contains("inline-size: 100%", StringComparison.Ordinal)
+                && image.Contains("block-size: 100%", StringComparison.Ordinal)
+                && image.Contains("object-fit: contain", StringComparison.Ordinal)
+                && shellLayout.Contains("max(0px, var(--f-shell-logo-size) - 24px)", StringComparison.Ordinal),
+                "The configured mark must grow its reserved box and fallback track while retaining the image aspect ratio.");
             foreach (var declarations in new[] { header, Rule(layout, ".shell-header"), Rule(paint, ".shell-header-brand"), Rule(layout, ".shell-header-brand") })
-                Check(!Regex.IsMatch(declarations, @"(?:^|;)\s*(?:height|max-height|overflow(?:-[xy])?|padding(?:-[a-z]+)?)\s*:(?!\s*auto\b)"),
+                Check(!Regex.IsMatch(declarations, @"(?:^|;)\s*(?:height|max-height|overflow(?:-[xy])?|padding(?:-block(?:-[a-z]+)?)?)\s*:(?!\s*auto\b)"),
                     "Header or brand introduces a fixed cap, clipping or custom Button padding instead of natural multi-row growth.");
             foreach (var surface in new[] { "content-surface", "navigation-surface" })
                 Check(Regex.IsMatch(ReadSource($"src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/patterns/{surface}.css"), @"--f-topbar-height\s*:\s*auto\b")
@@ -307,7 +361,7 @@ internal static class PresentationChecks
             var design = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/presentation.css");
             var heading = Rule(layout, ".f-presentation-band-heading");
             Check(heading.Contains("align-items:flex-start", StringComparison.Ordinal) && heading.Contains("text-align:start", StringComparison.Ordinal), "Section headings use a centered host-specific default.");
-            Check(Rule(design, ".f-presentation-band-heading :is(h1,h2,h3,h4,h5,h6)").Contains("font-size:var(--f-type-h2,28px)", StringComparison.Ordinal), "Band section titles do not use the standard H2 scale.");
+            Check(Rule(design, ".f-presentation-band-heading :is(h1,h2,h3,h4,h5,h6)").Contains("font-size:var(--f-presentation-band-title-size,var(--f-type-h2,28px))", StringComparison.Ordinal), "Band section titles must default to the standard H2 scale while allowing presentation sizing.");
             Check(Rule(layout, ".f-document-surface .f-page-heading").Contains("position:relative", StringComparison.Ordinal), "A website page title competes with its sticky top bar.");
             var gutter = Rule(layout, ".f-document-surface .f-page-body.f-page-full > .f-page-heading");
             Check(gutter.Contains("var(--f-content-width,1180px)", StringComparison.Ordinal) && gutter.Contains("24px", StringComparison.Ordinal), "Full-width page titles drift away from the centered band track.");
@@ -373,6 +427,31 @@ internal static class PresentationChecks
             }
             foreach (var level in new[] { 0, 7 }) await Reject<PresentationBand>(new() { ["HeadingLevel"] = level }, "HeadingLevel");
             await Reject<PresentationBand>(new() { ["Tone"] = (PresentationTone)int.MaxValue }, "Tone");
+        }));
+
+        tests.Add(("the presentation card track keeps standard arrows and only extends on opt-in", async () =>
+        {
+            var parameters = new Dictionary<string, object?>
+            {
+                [nameof(PresentationBand.Title)] = "Licenses",
+                [nameof(PresentationBand.Cards)] = Text("License choices"),
+                [nameof(PresentationBand.ScrollCards)] = true,
+                [nameof(PresentationBand.PreviousCardLabel)] = "Previous choice",
+                [nameof(PresentationBand.NextCardLabel)] = "Next choice"
+            };
+            var bounded = await Render<PresentationBand>(parameters);
+            Check(!bounded.Contains("f-presentation-band-card-bleed", StringComparison.Ordinal), "The card track extended without opting in.");
+            parameters[nameof(PresentationBand.ScrollCardsToEdge)] = true;
+            var extended = await Render<PresentationBand>(parameters);
+            Check(extended.Contains("f-presentation-band-card-bleed", StringComparison.Ordinal), "The card track could not opt into the band edge.");
+            var controls = Regex.Matches(extended, @"<button\b[^>]*>");
+            Check(controls.Count == 2 && controls.All(button => button.Value.Contains("f-button-quiet", StringComparison.Ordinal)), "The track did not use the borderless standard action.");
+            Check(extended.Contains("aria-label=\"Previous choice\"", StringComparison.Ordinal)
+                && extended.Contains("aria-label=\"Next choice\"", StringComparison.Ordinal)
+                && Regex.IsMatch(extended, @"class=""f-presentation-card-track-viewport""[^>]*tabindex=""0"""), "The track lost names or native keyboard scrolling.");
+            parameters[nameof(PresentationBand.ScrollCards)] = false;
+            var grid = await Render<PresentationBand>(parameters);
+            Check(grid.Contains("f-presentation-cards", StringComparison.Ordinal) && !grid.Contains("f-presentation-band-card-bleed", StringComparison.Ordinal), "The edge option leaked into the ordinary card grid.");
         }));
 
         tests.Add(("presentation banners default to viewport height and preserve configured minimums and decorative dots", async () =>

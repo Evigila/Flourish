@@ -1,11 +1,14 @@
 import { attachAccessFormSpacing, detachAccessFormSpacing, initializePopups } from '../controls.js';
+import { initializePresentationCardTracks } from '../presentation/card-track.js';
+import { initializeDisclosureGroups } from './disclosure-group.js';
 import { initializePresentationProgress } from '../presentation/progress.js';
+import { initializePresentationShowcases } from '../presentation/showcase.js';
 import { initializeShellHeaders } from '../patterns/header-layout.js';
 import { initializePrimaryNavigationPreviews } from '../patterns/primary-navigation-preview.js';
 
 const selectableInputTypes = new Set(["text", "email", "tel", "url", "number"]);
 const accessFormRoots = new Set();
-let noticeModule, headingModule, gridDividerModule, appGridModule;
+let noticeModule, headingModule, gridDividerModule, appGridModule, revealModule;
 function synchronizeAccessForms() {
     // Static SSR controls have no component after-render callback.
     if (document.querySelectorAll('[data-f-notice-frame]').length)
@@ -16,8 +19,13 @@ function synchronizeAccessForms() {
         (gridDividerModule ??= import('../patterns/uniform-grid-dividers.js')).then(module => module.initializeGridDividers(document));
     if (document.querySelectorAll('[data-f-app-grid-order-key]').length)
         (appGridModule ??= import('../patterns/app-uniform-grid-order.js')).then(module => module.initializeAppUniformGrids(document));
+    if (revealModule || document.querySelectorAll('.f-presentation-reveal').length)
+        (revealModule ??= import('../presentation/reveal.js')).then(module => module.initializePresentationReveals(document));
     initializePopups(document);
+    initializeDisclosureGroups(document);
+    initializePresentationCardTracks(document);
     initializePresentationProgress(document);
+    initializePresentationShowcases(document);
     initializeShellHeaders(document);
     initializePrimaryNavigationPreviews(document);
     for (const root of accessFormRoots) {

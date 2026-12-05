@@ -2,7 +2,7 @@
 @inherits TextComponentBase
 @using ArkheideSystem.Flourish.Blazor.Hosting
 @inject ApplicationOptions Options
-<footer class="@($"f-presentation-footer {Class}".Trim())" @attributes="AdditionalAttributes">
+<footer class="@FooterClass" @attributes="AdditionalAttributes">
     <span class="f-presentation-watermark" aria-hidden="true">@EffectiveProjectName</span>
     <ContentContainer Class="f-presentation-footer-content">
         <div class="f-presentation-footer-identity"><strong>@EffectiveProjectName</strong>@if (!string.IsNullOrWhiteSpace(Copyright)) { <span>@Copyright</span> }</div>
@@ -13,8 +13,20 @@
     [Parameter] public string? ProjectName { get; set; }
     [Parameter] public string? Copyright { get; set; }
     [Parameter] public string? LinksLabel { get; set; }
+    [Parameter] public PresentationTone Tone { get; set; } = PresentationTone.Primary;
+    /// <summary>Reserves space for the decorative wordmark at the foot of the footer.</summary>
+    [Parameter] public bool BottomWatermark { get; set; }
+    /// <summary>Uses the host's wordmark typography for the project name and decorative watermark.</summary>
+    [Parameter] public bool Wordmark { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>Aligns footer navigation at the top while preserving the bottom identity.</summary>
+    [Parameter] public bool ActionsAtTop { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+    protected override void OnParametersSet()
+    {
+        if (!Enum.IsDefined(Tone)) throw new ArgumentOutOfRangeException(nameof(Tone));
+    }
+    private string FooterClass => $"f-presentation-footer{(Tone != PresentationTone.Primary ? $" f-presentation-{Tone.ToString().ToLowerInvariant()}" : null)}{(BottomWatermark ? " f-presentation-footer-bottom-watermark" : null)}{(Wordmark ? " f-presentation-wordmark" : null)}{(ActionsAtTop && Actions is not null ? " f-presentation-footer-top-actions" : null)} {Class}".TrimEnd();
     private string EffectiveProjectName => ProjectName ?? (Options.Project.NameText is { } text ? Texts.Get(text) : Options.Project.Name);
 }

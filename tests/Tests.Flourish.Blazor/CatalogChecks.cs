@@ -79,7 +79,7 @@ internal static class CatalogChecks
         Check(Entry(typeof(Controls.UniformGrid)).ApiParameters.Single(parameter => parameter.Name == "ContentHeight")
             .DescriptionKey == "Key.Parameter_ContentHeight", "Content height must describe its rectangular layout and fixed-height exclusion.");
         Equal("false", typeof(Controls.PageBody), "FillHeight");
-        Equal("CenteredContainer.Standard", typeof(Controls.PageBody), "CenteredContainer");
+        Equal("CenteredContainer.Medium", typeof(Controls.PageBody), "CenteredContainer");
         Equal("false", typeof(Controls.UniformGrid), "Centered");
         foreach (var type in new[] { typeof(Controls.UniformGrid), typeof(Controls.UniformGridItem), typeof(Controls.UniformGridButton) })
             Equal(string.Empty, type, "IconSupport");

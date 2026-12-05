@@ -23,6 +23,8 @@ else
     [Parameter] public string Text { get; set; } = string.Empty;
     [Parameter] public string Description { get; set; } = string.Empty;
     [Parameter] public string TrailingText { get; set; } = string.Empty;
+    /// <summary>Reveals a decorative trailing arrow on pointer hover or keyboard focus for a plain labeled button.</summary>
+    [Parameter] public bool AnimatedTrailingArrow { get; set; }
     [Parameter] public string? Href { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Busy { get; set; }
@@ -40,9 +42,10 @@ else
     private string? LinkHref => Href?.StartsWith('#') == true ? Navigation.Uri.Split('#', 2)[0] + Href : Href;
     private bool HasStructuredLabel => !string.IsNullOrWhiteSpace(Description) || !string.IsNullOrWhiteSpace(TrailingText);
     private bool IsIconOnly => !HasStructuredLabel && !string.IsNullOrWhiteSpace(Icon) && string.IsNullOrWhiteSpace(Text) && ChildContent is null;
+    private bool HasAnimatedArrow => AnimatedTrailingArrow && !HasStructuredLabel && (!string.IsNullOrWhiteSpace(Text) || ChildContent is not null);
     private bool IsMenuItem => AdditionalAttributes?.Any(attribute => string.Equals(attribute.Key, "role", StringComparison.OrdinalIgnoreCase)
         && string.Equals(attribute.Value?.ToString(), "menuitem", StringComparison.Ordinal)) == true;
-    private string ButtonClass => $"f-button {VariantClass} {(IsIconOnly ? "f-button-icon" : null)} {(HasStructuredLabel ? "f-button-structured" : null)} {(IsMenuItem ? "f-menu-item f-dropdown-item" : null)} {Class}";
+    private string ButtonClass => $"f-button {VariantClass} {(IsIconOnly ? "f-button-icon" : null)} {(HasStructuredLabel ? "f-button-structured" : null)} {(IsMenuItem ? "f-menu-item f-dropdown-item" : null)} {Class}{(HasAnimatedArrow ? " f-button-animated-arrow" : null)}";
     private IReadOnlyDictionary<string, object>? LinkAttributes => AdditionalAttributes is null ? null
         : AdditionalAttributes.Where(attribute => !string.Equals(attribute.Key, "href", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(attribute => attribute.Key, attribute => attribute.Value);
@@ -68,6 +71,10 @@ else
         {
             @if (!string.IsNullOrWhiteSpace(Text)) { <span class="f-button-text">@Text</span> }
             @ChildContent
+            @if (HasAnimatedArrow)
+            {
+                <ArkheideSystem.Flourish.Blazor.Components.Icon Name="arrow_forward" Class="f-button-animated-arrow-icon" />
+            }
         }
     </text>;
     private string VariantClass => Variant switch

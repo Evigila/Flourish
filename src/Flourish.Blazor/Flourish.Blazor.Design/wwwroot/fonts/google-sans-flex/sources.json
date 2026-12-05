@@ -1,0 +1,32 @@
+{
+  "license": "OFL-1.1",
+  "source": "https://github.com/google/fonts",
+  "licenseSourceCommit": "d4c1d3820c9bb17ec1a7a526967b1cdafb0885ad",
+  "stylesheetSource": "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wght@1..144,-10..0,1..1000&display=swap",
+  "files": [
+    {
+      "name": "google-sans-flex-vietnamese.woff2",
+      "source": "https://fonts.gstatic.com/s/googlesansflex/v28/t5tFIQcYNIWbFgDgAAzZ34auoVyXkJCOvoOmPWNbN5hF8Ju1x4d-JwN2l9sIKwkaN7T3Qec.woff2",
+      "bytes": 45220,
+      "sha256": "497c032ca0ab92217b22858d56ed345d6125545f7a3b3a45e002ed9a32081a68"
+    },
+    {
+      "name": "google-sans-flex-latin-ext.woff2",
+      "source": "https://fonts.gstatic.com/s/googlesansflex/v28/t5tFIQcYNIWbFgDgAAzZ34auoVyXkJCOvoOmPWNbN5hF8Ju1x4d-JwN2l9sIKwkaNrT3Qec.woff2",
+      "bytes": 112864,
+      "sha256": "668eebc5d315d32e4081fba06ff359c52d23318f6fc779db553c5cba97be7192"
+    },
+    {
+      "name": "google-sans-flex-latin.woff2",
+      "source": "https://fonts.gstatic.com/s/googlesansflex/v28/t5tFIQcYNIWbFgDgAAzZ34auoVyXkJCOvoOmPWNbN5hF8Ju1x4d-JwN2l9sIKwkaOLT3.woff2",
+      "bytes": 229784,
+      "sha256": "84eb176cbd7edbdaa7b7cef1641db64bdad7992379f014d185a0648119a68900"
+    },
+    {
+      "name": "OFL.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/d4c1d3820c9bb17ec1a7a526967b1cdafb0885ad/ofl/googlesansflex/OFL.txt",
+      "bytes": 4488,
+      "sha256": "fc13d69f63e36d284b6e383d4d1463d8ad404f0aa065e57cf961252d51063137"
+    }
+  ]
+}

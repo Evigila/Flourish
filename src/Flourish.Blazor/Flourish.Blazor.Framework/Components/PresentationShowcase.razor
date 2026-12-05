@@ -1,0 +1,37 @@
+@namespace ArkheideSystem.Flourish.Blazor.Components
+
+@if (Items.Count > 0)
+{
+    <div class="f-presentation-showcase" data-f-presentation-showcase>
+        <div class="f-presentation-showcase-layout">
+            <span class="f-presentation-showcase-marker" aria-hidden="true" hidden></span>
+            <fieldset class="f-presentation-showcase-list">
+                @for (var index = 0; index < Items.Count; index++)
+                {
+                    var item = Items[index];
+                    var optionId = $"{_groupName}-{index}";
+                    var featureId = $"{optionId}-feature";
+                    <div class="f-presentation-showcase-item">
+                        <input type="radio" class="f-presentation-showcase-option f-sr-only" id="@optionId" name="@_groupName"
+                               checked="@(index == 0)" aria-controls="@featureId" />
+                        <label class="f-presentation-showcase-trigger" for="@optionId">
+                            <span>@item.Title</span>
+                            <ExpansionIndicator />
+                        </label>
+                        <div class="f-presentation-showcase-feature" id="@featureId">
+                            <p class="f-presentation-showcase-description">@item.Description</p>
+                            <div class="f-presentation-showcase-visual">@item.Visual</div>
+                        </div>
+                    </div>
+                }
+            </fieldset>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string _groupName = $"f-presentation-showcase-{Guid.NewGuid():N}";
+
+    /// <summary>Ordered features in a native single-selection group. The first feature starts selected.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<PresentationShowcaseItem> Items { get; set; } = [];
+}

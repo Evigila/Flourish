@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -101,17 +101,17 @@ internal static class DynamicSampleChecks
             Check(layoutSelect is not null && pageBodies.Count == 2 && layoutButtons.Count >= 2,
                 "The actual PageBody scenario did not render its layout selector, content body and spreadsheet body.");
             var selector = layoutSelect!;
-            Check(selector.Options.Select(option => option.Value).SequenceEqual(new[] { "standard", "expanded", "fluid", "full" }),
-                "The PageBody selector does not offer the two centered containers alongside fluid and full width.");
-            Check(Get<string>(sample, "Mode") == "standard" && selector.Value == "standard",
-                "The PageBody scenario does not start with the standard centered container.");
+            Check(selector.Options.Select(option => option.Value).SequenceEqual(new[] { "medium", "large", "small", "fluid", "full" }),
+                "The PageBody selector does not offer three centered containers alongside fluid and full width.");
+            Check(Get<string>(sample, "Mode") == "medium" && selector.Value == "medium",
+                "The PageBody scenario does not start with the Medium centered container.");
             Check(sample.GetType().GetField("CompactSpacing", PrivateInstance) is null,
                 "The PageBody scenario retained the retired vertical compact-spacing state.");
             var contentBody = pageBodies[0];
             var spreadsheetBody = pageBodies[1];
             await Event(renderer, layoutButtons[0], "ClickAsync", new MouseEventArgs());
             Check(Get<int>(sample, "Count") == 1, "The actual PageBody increment button did not update its bound count.");
-            foreach (var mode in new[] { "expanded", "fluid", "full", "standard", "expanded" })
+            foreach (var mode in new[] { "large", "small", "fluid", "full", "medium", "large" })
             {
                 await Event(renderer, selector, "Change", new ChangeEventArgs { Value = mode });
                 await Languages(renderer, root, language, html =>
@@ -121,18 +121,20 @@ internal static class DynamicSampleChecks
                     Check(pageBodies.Count == 2 && ReferenceEquals(pageBodies[0], contentBody) && ReferenceEquals(pageBodies[1], spreadsheetBody),
                         "Changing PageBody mode or language remounted its retained content bodies.");
                     Check(contentBody.Fluid == (mode == "fluid") && contentBody.FullWidth == (mode == "full")
-                        && contentBody.CenteredContainer == (mode == "expanded" ? CenteredContainer.Expanded : CenteredContainer.Standard),
+                        && contentBody.CenteredContainer == (mode == "large" ? CenteredContainer.Large
+                            : mode == "small" ? CenteredContainer.Small : CenteredContainer.Medium),
                         "The PageBody selector did not update the production width contract.");
                     var classes = Regex.Match(html, @"<div class=""(f-page-body[^""]*)""").Groups[1].Value
                         .Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     Check(classes.Contains(mode == "full" ? "f-page-full" : mode == "fluid" ? "f-page-fluid" : "f-page-centered")
-                        && classes.Contains("f-page-centered-expanded") == (mode == "expanded"),
-                        "Expanded centered width leaked into fluid/full width or failed to reach the rendered body.");
+                        && classes.Contains("f-page-centered-large") == (mode == "large")
+                        && classes.Contains("f-page-centered-small") == (mode == "small"),
+                        "Centered width leaked into fluid/full width or failed to reach the rendered body.");
                     Check(spreadsheetBody.FullWidth && spreadsheetBody.FillHeight,
                         "Changing the main content width changed the independent full-stage spreadsheet body.");
                     Check(Get<int>(sample, "Count") == 1, "Changing content width or language reset the actual action count.");
                     Contains(html, language.Parse("Key.Sample_LocalOnlyActionCount", 1), "The retained PageBody action count did not change language.");
-                    foreach (var (value, key) in new[] { ("standard", "Key.Sample_StandardCenteredContainer"), ("expanded", "Key.Sample_ExpandedCenteredContainer"),
+                    foreach (var (value, key) in new[] { ("medium", "Key.Sample_MediumCenteredContainer"), ("large", "Key.Sample_LargeCenteredContainer"), ("small", "Key.Sample_SmallCenteredContainer"),
                         ("fluid", "Key.Sample_Fluid"), ("full", "Key.Sample_FullWidth") })
                         Check(selector.Options.Single(option => option.Value == value).Text == language.Parse(key),
                             "The selected layout mode labels did not refresh in the existing SelectBox.");
@@ -141,7 +143,7 @@ internal static class DynamicSampleChecks
                 });
             }
             await Event(renderer, layoutButtons[1], "ClickAsync", new MouseEventArgs());
-            Check(Get<int>(sample, "Count") == 0 && Get<string>(sample, "Mode") == "expanded",
+            Check(Get<int>(sample, "Count") == 0 && Get<string>(sample, "Mode") == "large",
                 "The actual reset button reset the selected centered width alongside the action count.");
         }, component =>
         {

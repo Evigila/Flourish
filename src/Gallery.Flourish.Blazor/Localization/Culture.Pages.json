@@ -565,9 +565,9 @@
     "pt-BR": "Restaurar padrões"
   },
   "Appearance_FontDescription": {
-    "en-US": "Gallery uses installed Noto Sans and Noto Sans CJK SC, falling back through the font stack when unavailable.",
-    "zh-CN": "Gallery 配置 Noto Sans 与 Noto Sans CJK SC，使用设备已安装的字体；未安装时按字体栈回退。",
-    "pt-BR": "Gallery usa Noto Sans e Noto Sans CJK SC instaladas, com alternativas quando indisponíveis."
+    "en-US": "Gallery uses the bundled Google Sans Flex with Noto Sans and Noto Sans SC for additional glyphs.",
+    "zh-CN": "Gallery 使用自带的 Google Sans Flex，并由 Noto Sans 和 Noto Sans SC 补充字形。",
+    "pt-BR": "A galeria usa Google Sans Flex e recorre a Noto Sans e Noto Sans SC para glifos adicionais."
   },
   "Appearance_FontLanguages": {
     "en-US": "SetFont can add language-specific fonts such as Noto Sans CJK TC, JP or KR.",

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ArkheideSystem.Flourish.Blazor;
+using ArkheideSystem.Flourish.Blazor.Abstract;
 using ArkheideSystem.Flourish.Blazor.Components;
 using ArkheideSystem.Flourish.Blazor.Hosting;
 using Microsoft.AspNetCore.Components;
@@ -60,6 +61,64 @@ internal static class PresentationIdentityChecks
             Require(!custom.Contains("©", StringComparison.Ordinal) && !custom.Contains("<span> </span>", StringComparison.Ordinal), "An omitted copyright created a notice or empty content.");
             Require(options.Project.Name == original && (await Render<PresentationFooter>(renderer, new())) == configured, "A footer override mutated shared project configuration or another footer.");
         }));
+        tests.Add(("branded hero keeps one progress scene and branded footer reserves decorative wordmark space", async () =>
+        {
+            using var services = Services();
+            await using var renderer = Renderer(services);
+            var hero = await Render<PresentationHero>(renderer, new()
+            {
+                [nameof(PresentationHero.Title)] = "The product",
+                [nameof(PresentationHero.Centered)] = true,
+                [nameof(PresentationHero.AmbientGlow)] = true,
+                [nameof(PresentationHero.Wordmark)] = true,
+                [nameof(PresentationHero.BackgroundImageUrl)] = "/images/mark.png",
+                [nameof(PresentationHero.Tone)] = PresentationTone.Brand,
+                [nameof(PresentationHero.CenteredContainer)] = CenteredContainer.Small
+            });
+            Require(hero.Contains("f-presentation-brand", StringComparison.Ordinal)
+                && hero.Contains("f-presentation-hero-centered", StringComparison.Ordinal)
+                && hero.Contains("f-presentation-hero-ambient-glow", StringComparison.Ordinal)
+                && hero.Contains("f-presentation-wordmark", StringComparison.Ordinal)
+                && DecorativeImageMatches(hero, "/images/mark.png")
+                && hero.Contains("class=\"f-content-container f-content-container-small\"", StringComparison.Ordinal)
+                && Regex.Matches(hero, "data-presentation-band=\"true\"").Count == 1,
+                "A centered branded hero should retain its selected content width and a single progress destination.");
+            var imageless = await Render<PresentationHero>(renderer, new()
+            {
+                [nameof(PresentationHero.Title)] = "No image",
+                [nameof(PresentationHero.Centered)] = true,
+                [nameof(PresentationHero.AmbientGlow)] = true,
+                [nameof(PresentationHero.Tone)] = PresentationTone.Brand
+            });
+            Require(!imageless.Contains("f-presentation-hero-ambient-glow", StringComparison.Ordinal)
+                && !imageless.Contains("f-presentation-wordmark", StringComparison.Ordinal),
+                "A hero without media should keep ordinary paint and default typography.");
+            var mixedTitle = new Dictionary<string, object?>
+            {
+                [nameof(PresentationHero.Title)] = "Bem-vindo <à> Colligere & equipe",
+                [nameof(PresentationHero.Wordmark)] = true,
+                [nameof(PresentationHero.WordmarkText)] = "Colligere"
+            };
+            var mixed = await Render<PresentationHero>(renderer, mixedTitle);
+            Require(Regex.Matches(mixed, "<h1\\b").Count == 1
+                && mixed.Contains("Bem-vindo &lt;", StringComparison.Ordinal)
+                && mixed.Contains("&gt; <span class=\"f-presentation-wordmark-text\">Colligere</span> &amp; equipe", StringComparison.Ordinal),
+                "A localized title must keep its escaped text and use the wordmark only for the matched substring.");
+            mixedTitle[nameof(PresentationHero.WordmarkText)] = "colligere";
+            Require(!(await Render<PresentationHero>(renderer, mixedTitle)).Contains("f-presentation-wordmark", StringComparison.Ordinal),
+                "A nonmatching substring should keep the entire title in standard typography.");
+            var footer = await Render<PresentationFooter>(renderer, new()
+            {
+                [nameof(PresentationFooter.ProjectName)] = "The product",
+                [nameof(PresentationFooter.BottomWatermark)] = true,
+                [nameof(PresentationFooter.Wordmark)] = true,
+                [nameof(PresentationFooter.Tone)] = PresentationTone.Brand
+            });
+            Require(footer.Contains("class=\"f-presentation-footer f-presentation-brand f-presentation-footer-bottom-watermark f-presentation-wordmark\"", StringComparison.Ordinal)
+                && footer.Contains("class=\"f-presentation-watermark\" aria-hidden=\"true\"", StringComparison.Ordinal)
+                && !footer.Contains("data-presentation-band", StringComparison.Ordinal),
+                "The branded footer must keep its lower watermark decorative and outside presentation progress.");
+        }));
         tests.Add(("bounded access layout separates stable identity from native operation transport without a second main", async () =>
         {
             using var services = Services();
@@ -111,6 +170,120 @@ internal static class PresentationIdentityChecks
                 && html.Contains("method=\"post\" action=\"/auth/local\" data-enhance=\"false\"", StringComparison.Ordinal)
                 && html.Contains("name=\"__RequestVerificationToken\" value=\"fixture\"", StringComparison.Ordinal)
                 && Regex.IsMatch(html, @"<button\b[^>]*type=""submit"""), "Layout replaced the sole main boundary, native POST or real submit control.");
+        }));
+        tests.Add(("presentation band cards preserve article headings and expose only their real actions", async () =>
+        {
+            using var services = Services();
+            await using var renderer = Renderer(services);
+            RenderFragment link = builder =>
+            {
+                builder.OpenComponent<Button>(0);
+                builder.AddAttribute(1, nameof(Button.Variant), ButtonVariant.Underline);
+                builder.AddAttribute(2, nameof(Button.Href), "/service/");
+                builder.AddAttribute(3, nameof(Button.Text), "Explore");
+                builder.CloseComponent();
+            };
+            RenderFragment cards = builder =>
+            {
+                builder.OpenComponent<PresentationCard>(0);
+                builder.AddAttribute(1, nameof(PresentationCard.Icon), "folder_open");
+                builder.AddAttribute(2, nameof(PresentationCard.Label), "Library <safe>");
+                builder.AddAttribute(3, nameof(PresentationCard.Title), "Collect & organize");
+                builder.AddAttribute(4, nameof(PresentationCard.Description), "Resources in one place.");
+                builder.AddAttribute(5, nameof(PresentationCard.Footer), link);
+                builder.CloseComponent();
+
+                builder.OpenComponent<PresentationCard>(6);
+                builder.AddAttribute(7, nameof(PresentationCard.Title), "Review together");
+                builder.AddAttribute(8, nameof(PresentationCard.Footer), (RenderFragment)(status => status.AddContent(0, "In development")));
+                builder.CloseComponent();
+            };
+            var parameters = new Dictionary<string, object?>
+            {
+                [nameof(PresentationBand.Title)] = "Explore the products",
+                [nameof(PresentationBand.ChildContent)] = (RenderFragment)(content => content.AddContent(0, "The introduction comes first.")),
+                [nameof(PresentationBand.Cards)] = cards
+            };
+            var html = await Render<PresentationBand>(renderer, parameters);
+            Require(html.IndexOf("The introduction comes first.", StringComparison.Ordinal)
+                < html.IndexOf("class=\"f-presentation-cards\"", StringComparison.Ordinal)
+                && Regex.Matches(html, "<article class=\"f-presentation-card\">").Count == 2
+                && html.Contains("Library &lt;safe&gt;", StringComparison.Ordinal)
+                && html.Contains("<h3>Collect &amp; organize</h3>", StringComparison.Ordinal),
+                "The card grid must follow the introduction and keep each native article and escaped heading.");
+            Require(html.Contains("aria-hidden=\"true\" data-icon=\"folder_open\"", StringComparison.Ordinal)
+                && html.Contains("href=\"/service/\"", StringComparison.Ordinal)
+                && html.Contains("f-button-underline", StringComparison.Ordinal)
+                && html.Contains("class=\"f-presentation-card-footer\">In development</div>", StringComparison.Ordinal)
+                && !html.Contains("tabindex", StringComparison.Ordinal),
+                "Card chrome must remain passive and keep decorative icons, genuine links, and noninteractive statuses distinct.");
+            parameters.Remove(nameof(PresentationBand.Cards));
+            Require(!(await Render<PresentationBand>(renderer, parameters)).Contains("f-presentation-cards", StringComparison.Ordinal),
+                "An ordinary band must omit the optional card grid.");
+        }));
+        tests.Add(("presentation contour boards opt in independently from card layout and dot patterns", async () =>
+        {
+            using var services = Services();
+            await using var renderer = Renderer(services);
+            var band = await Render<PresentationBand>(renderer, new()
+            {
+                [nameof(PresentationBand.Contours)] = true,
+                [nameof(PresentationBand.Dotted)] = true,
+                [nameof(PresentationBand.ScrollCards)] = true,
+                [nameof(PresentationBand.ScrollCardsToEdge)] = true,
+                [nameof(PresentationBand.Cards)] = (RenderFragment)(builder => builder.AddContent(0, "Cards"))
+            });
+            Require(band.Contains("f-presentation-contours", StringComparison.Ordinal)
+                && band.Contains("f-presentation-band-card-bleed", StringComparison.Ordinal)
+                && !band.Contains("f-presentation-dotted", StringComparison.Ordinal),
+                "Contour boards should keep the edge-extending track and use only the requested decorative effect.");
+
+            var cardParameters = new Dictionary<string, object?> { [nameof(PresentationCard.Title)] = "Explore" };
+            var plainCard = await Render<PresentationCard>(renderer, cardParameters);
+            cardParameters[nameof(PresentationCard.Contours)] = true;
+            var boardCard = await Render<PresentationCard>(renderer, cardParameters);
+            Require(!plainCard.Contains("f-presentation-contours", StringComparison.Ordinal)
+                && boardCard.Contains("<article class=\"f-presentation-card f-presentation-contours\">", StringComparison.Ordinal)
+                && boardCard.Contains("<h3>Explore</h3>", StringComparison.Ordinal),
+                "The contour option must preserve the card heading and leave ordinary cards unchanged.");
+        }));
+        tests.Add(("presentation showcase uses an isolated native radio group with one feature selected", async () =>
+        {
+            using var services = Services();
+            await using var renderer = Renderer(services);
+            PresentationShowcaseItem[] items =
+            [
+                new("Collect <safely>", "Open & review.",
+                    visual => visual.AddContent(0, "Library illustration")),
+                new("Work together", "Share updates.",
+                    visual => visual.AddContent(0, "Review illustration"))
+            ];
+            var parameters = new Dictionary<string, object?> { [nameof(PresentationShowcase.Items)] = items };
+            var html = await Render<PresentationShowcase>(renderer, parameters);
+            Require(html.Contains("data-f-presentation-showcase", StringComparison.Ordinal)
+                && Regex.IsMatch(html, @"<span class=""f-presentation-showcase-marker"" aria-hidden=""true"" hidden(?:=|\s|>)"),
+                "The showcase's decorative selection marker should stay hidden until its position is measured.");
+            var radios = Regex.Matches(html, @"<input type=""radio""(?<attributes>[^>]*)>");
+            Require(radios.Count == 2, "Each showcase feature needs its own native radio option.");
+
+            var first = radios[0].Groups["attributes"].Value;
+            var second = radios[1].Groups["attributes"].Value;
+            var group = Regex.Match(first, @"\bname=""([^""]+)""").Value;
+            Require(group.Length > 0 && second.Contains(group, StringComparison.Ordinal)
+                && Regex.IsMatch(first, @"\schecked(?:=|\s|$)") && !Regex.IsMatch(second, @"\schecked(?:=|\s|$)"),
+                "The native group must select only the first option initially.");
+            var optionId = Regex.Match(first, @"\bid=""([^""]+)""").Groups[1].Value;
+            var featureId = Regex.Match(first, @"\baria-controls=""([^""]+)""").Groups[1].Value;
+            Require(optionId.Length > 0 && featureId.Length > 0
+                && html.Contains($"for=\"{optionId}\"", StringComparison.Ordinal)
+                && html.Contains($"id=\"{featureId}\"", StringComparison.Ordinal)
+                && html.Contains("Collect &lt;safely&gt;", StringComparison.Ordinal)
+                && html.Contains("Open &amp; review.", StringComparison.Ordinal)
+                && html.Contains("Library illustration", StringComparison.Ordinal)
+                && html.Contains("Review illustration", StringComparison.Ordinal),
+                "Each labelled option must control its own encoded description and visual.");
+            Require(!(await Render<PresentationShowcase>(renderer, parameters)).Contains(group, StringComparison.Ordinal),
+                "A second showcase reused another group's radio name.");
         }));
         tests.Add(("compact identity keeps configured project heading semantics and optional description", async () =>
         {

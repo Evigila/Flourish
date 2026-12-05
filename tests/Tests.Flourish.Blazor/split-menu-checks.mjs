@@ -124,7 +124,7 @@ test("normal content-width Buttons and the split's square triangle keep their se
   assert.equal(normal["justify-self"], "start");
   assert.equal(normal["align-self"], "start");
   const layout = await readFile(join(frameworkRoot, "split-button.css"), "utf8");
-  assert.match(layout, /\.f-split-button:not\(\.f-secondary-row\) > :is\(\.f-split-button-secondary,\.f-split-button-menu\)\s*\{[^}]*flex:0 0 48px; width:48px; height:48px/);
+  assert.match(layout, /\.f-split-button:not\(\.f-secondary-row\) > :is\(\.f-split-button-secondary,\.f-split-button-menu\)\s*\{[^}]*flex:0 0 var\(--f-control-height,44px\); width:var\(--f-control-height,44px\); height:var\(--f-control-height,44px\)/);
   assert.match(layout, /\.f-split-button-menu-content\s*\{[^}]*display:grid/);
 });
 

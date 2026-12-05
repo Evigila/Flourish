@@ -81,7 +81,14 @@ internal static class Program
             await CheckPage(provider, scenario);
 
         var entries = ComponentCatalog.Groups.SelectMany(group => group.Entries).ToArray();
-        Check(entries.Length == 93 && entries.Count(entry => entry.Name == "Primitives.AppLauncher") == 1, "Expected 93 guides, including one AppLauncher guide.");
+        Check(entries.Length == 96 && entries.Count(entry => entry.Name == "Primitives.AppLauncher") == 1,
+            "Expected 96 guides, including one AppLauncher guide.");
+        Check(entries.Count(entry => entry.ComponentType == typeof(DisclosureGroup)) == 1,
+            "DisclosureGroup needs one production guide.");
+        Check(entries.Count(entry => entry.ComponentType == typeof(PresentationCard)) == 1,
+            "PresentationCard needs one production guide.");
+        Check(entries.Count(entry => entry.ComponentType == typeof(PresentationShowcase)) == 1,
+            "PresentationShowcase needs one production guide.");
         Check(entries.Count(entry => entry.ComponentType == typeof(MultiStateButton)) == 1, "The multistate button needs one production guide.");
         Check(entries.Count(entry => entry.ComponentType == typeof(AppUniformGrid)) == 1
             && entries.Count(entry => entry.ComponentType == typeof(AppUniformGridButton)) == 1,
@@ -98,8 +105,14 @@ internal static class Program
         Check(!entries.Any(entry => entry.Name == "IdentityCard"), "The retired IdentityCard must not retain a Gallery guide or sample.");
         Check(entries.Count(entry => entry.Name == "Card") == 1, "Account summaries must reuse the single Card guide.");
         var registeredSamples = typeof(SampleCatalog).Assembly.GetTypes().Select(type => type.GetCustomAttribute<SampleFor>()).Where(sample => sample is not null).ToArray();
+        Check(registeredSamples.Count(sample => sample!.ComponentName == nameof(DisclosureGroup)) == 1,
+            "DisclosureGroup needs one executable sample.");
         Check(registeredSamples.Count(sample => sample!.ComponentName == nameof(SaveChangesBar)) == 1,
             "The persistent save bar must have one executable sample.");
+        Check(registeredSamples.Count(sample => sample!.ComponentName == nameof(PresentationCard)) == 1,
+            "PresentationCard needs one executable sample.");
+        Check(registeredSamples.Count(sample => sample!.ComponentName == nameof(PresentationShowcase)) == 1,
+            "PresentationShowcase needs one executable sample.");
         Check(registeredSamples.Count(sample => sample!.ComponentName == "Card") == 1 && !registeredSamples.Any(sample => sample!.ComponentName == "IdentityCard"),
             "Account summaries must reuse the single Card sample without a retired IdentityCard registration.");
         foreach (var entry in entries)
@@ -184,22 +197,24 @@ internal static class Program
                     var previewStart = headings[controlHeading].Index + headings[controlHeading].Length;
                     var preview = html[previewStart..headings[controlHeading + 1].Index];
                     var bodies = Regex.Matches(preview, @"<div class=""(f-page-body[^""]*)"">\s*<p>(.*?)</p>\s*</div>", RegexOptions.Singleline).ToArray();
-                    Check(bodies.Length == 4, context + ": the actual guide must show standard/expanded centered, fluid and full-width previews.");
+                    Check(bodies.Length == 5, context + ": the actual guide must show three centered, fluid and full-width previews.");
                     foreach (var (index, widthClass, labelKey) in new[]
                     {
-                        (0, "f-page-centered", "Key.Sample_StandardCenteredContainer"),
-                        (1, "f-page-centered", "Key.Sample_ExpandedCenteredContainer"),
-                        (2, "f-page-fluid", "Key.Sample_FluidContentArea"),
-                        (3, "f-page-full", "Key.Sample_FullWidthContentArea")
+                        (0, "f-page-centered", "Key.Sample_MediumCenteredContainer"),
+                        (1, "f-page-centered", "Key.Sample_LargeCenteredContainer"),
+                        (2, "f-page-centered", "Key.Sample_SmallCenteredContainer"),
+                        (3, "f-page-fluid", "Key.Sample_FluidContentArea"),
+                        (4, "f-page-full", "Key.Sample_FullWidthContentArea")
                     })
                     {
                         var classes = bodies[index].Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        Check(classes.Contains(widthClass) && classes.Contains("f-page-centered-expanded") == (index == 1),
+                        Check(classes.Contains(widthClass) && classes.Contains("f-page-centered-large") == (index == 1)
+                            && classes.Contains("f-page-centered-small") == (index == 2),
                             context + ": the real PageBody preview width does not match its container label.");
                         Check(Text(bodies[index].Groups[2].Value) == Normalize(language.Parse(labelKey)),
                             context + ": the actual container preview label did not refresh in this culture.");
                     }
-                    Check(entry.ApiParameters.Any(parameter => parameter.Name == nameof(PageBody.CenteredContainer) && parameter.DefaultValue == "CenteredContainer.Standard")
+                    Check(entry.ApiParameters.Any(parameter => parameter.Name == nameof(PageBody.CenteredContainer) && parameter.DefaultValue == "CenteredContainer.Medium")
                         && !entry.ApiParameters.Any(parameter => parameter.Name == "CompactSpacing"),
                         context + ": the PageBody API does not expose the standard centered-container contract or retained compact spacing.");
                     Check(typeof(PageBody).GetProperty("CompactSpacing") is null

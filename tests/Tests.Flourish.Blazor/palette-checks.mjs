@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { access, readdir, readFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import test from "node:test";
@@ -35,7 +36,7 @@ test("presentation layout separates full-width backgrounds from centered content
   const css = withoutComments(await readFile(join(frameworkRoot, "presentation/layout.css"), "utf8"));
   const container = blockFor(css, ".f-content-container");
   assert.equal(property(container, "width"), "100%");
-  assert.equal(property(container, "max-width"), "var(--f-content-width,1180px)");
+  assert.equal(property(container, "max-width"), "var(--f-centered-width)");
   assert.equal(property(container, "margin-inline"), "auto");
   assert.equal(property(blockFor(css, ".f-presentation-band"), "width"), "100%");
   const document = blockFor(css, ".content-surface.f-document-surface");
@@ -74,26 +75,89 @@ test("presentation layout separates full-width backgrounds from centered content
 
 test("presentation and access scenes consume existing theme roles without reskinning buttons or inputs", async () => {
   const foundation = withoutComments(await readFile(foundationPath, "utf8"));
-  const knownTokens = new Set([foundation, ...await Promise.all(["presentation.css", "primitives/AccessBrand.css"].map(name => readFile(join(designCssRoot, name), "utf8")))].flatMap(css => [...css.matchAll(/(--f-[\w-]+)\s*:/g)].map(match => match[1])));
+  const knownTokens = new Set([foundation, ...await Promise.all(["amethyst.css", "presentation.css", "primitives/AccessBrand.css"].map(name => readFile(join(designCssRoot, name), "utf8")))].flatMap(css => [...css.matchAll(/(--f-[\w-]+)\s*:/g)].map(match => match[1])));
+  for (const token of ["--f-presentation-brand-background", "--f-presentation-brand-ink", "--f-shell-header-background", "--f-shell-header-foreground", "--f-shell-header-hover", "--f-shell-header-pressed", "--f-presentation-ambient-light", "--f-brand-wordmark-font", "--f-brand-wordmark-weight", "--f-presentation-hero-wordmark-size", "--f-presentation-footer-wordmark-size", "--f-presentation-footer-watermark-size"]) knownTokens.add(token);
+  for (const token of ["--f-presentation-card-background-image", "--f-presentation-card-border", "--f-presentation-hero-action-gap"]) knownTokens.add(token);
+  for (const token of ["--f-presentation-band-title-size", "--f-presentation-band-title-weight", "--f-presentation-band-heading-spacing"]) knownTokens.add(token);
   for (const path of [join(designCssRoot, "presentation.css"), join(designCssRoot, "primitives/AccessBrand.css")]) {
     const css = withoutComments(await readFile(path, "utf8"));
-    assert.doesNotMatch(withoutPresentationMediaAlpha(css), /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|color-mix)\s*\(|f-theme-|data-theme|font-family\s*:/i,
+    assert.doesNotMatch(withoutPresentationMediaAlpha(css), /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|color-mix)\s*\(|f-theme-|data-theme/i,
       `${relative(repositoryRoot, path)} introduced a local theme, color literal or separate font family.`);
     for (const token of css.matchAll(/var\((--f-[\w-]+)/g))
       assert.ok(knownTokens.has(token[1]), `${relative(repositoryRoot, path)} uses an undefined palette or typography token ${token[1]}.`);
     for (const rule of rules(css)) {
       assert.doesNotMatch(rule.selector, /\.f-button(?:-[\w-]+)?\b|\b(?:input|select|textarea|button)\b/,
         `${relative(repositoryRoot, path)} reskins a standard action or input: ${rule.selector}`);
+      if (rule.declarations.has("font-family")) {
+        assert.deepEqual(selectorArms(rule.selector), [
+          ".f-presentation-hero.f-presentation-wordmark > .f-content-container > .f-presentation-hero-content > h1",
+          ".f-presentation-hero.f-presentation-wordmark > .f-content-container > .f-presentation-hero-layout > .f-presentation-hero-content > h1",
+          ".f-presentation-hero-content > h1 .f-presentation-wordmark-text",
+          ".f-presentation-footer.f-presentation-wordmark > .f-presentation-footer-content > .f-presentation-footer-identity > strong",
+          ".f-presentation-footer.f-presentation-wordmark > .f-presentation-watermark"
+        ]);
+        assert.equal(rule.declarations.get("font-family"), "var(--f-brand-wordmark-font,var(--f-font,sans-serif))");
+        assert.equal(rule.declarations.get("font-weight"), "var(--f-brand-wordmark-weight,780)");
+      }
     }
   }
   const presentation = withoutComments(await readFile(join(designCssRoot, "presentation.css"), "utf8"));
   assert.equal(property(blockFor(presentation, ".f-presentation-primary"), "color"), "var(--f-primary-ink)");
   assert.equal(property(blockFor(presentation, ".f-presentation-primary"), "background-color"), "var(--f-primary)");
-  assert.equal(property(blockFor(presentation, ".f-presentation-band-heading :is(h1,h2,h3,h4,h5,h6)"), "font-size"), "var(--f-type-h2,28px)");
+  assert.equal(property(blockFor(presentation, ".f-presentation-band-heading :is(h1,h2,h3,h4,h5,h6)"), "font-size"), "var(--f-presentation-band-title-size,var(--f-type-h2,28px))");
+  assert.equal(property(blockFor(presentation, ".f-presentation-band-heading"), "margin-bottom"), "var(--f-presentation-band-heading-spacing,32px)");
+  const activeShowcase = blockFor(presentation, ".f-presentation-showcase-item:has(> .f-presentation-showcase-option:checked)");
+  assert.equal(property(activeShowcase, "background"), "var(--f-presentation-showcase-selected-surface,var(--f-surface-light))");
+  assert.doesNotMatch(activeShowcase, /border(?:-inline-start)?\s*:/, "Active showcase paint must not add a stripe.");
+  const showcaseHoverRules = rules(presentation).filter(rule => rule.selector.endsWith(".f-presentation-showcase-trigger:hover"));
+  assert.equal(showcaseHoverRules.length, 3);
+  for (const { body } of showcaseHoverRules) {
+    assert.match(body, /^color:[^;]+;$/, "Showcase hover must change only text color.");
+  }
   assert.equal(property(blockFor(presentation, ".f-presentation-hero-content > h1"), "font-size"), "clamp(72px,11vw,128px)");
   assert.equal(property(blockFor(presentation, ".f-presentation-hero-content > .f-presentation-hero-description"), "font-size"), "var(--f-type-body,14px)");
   assert.equal(property(blockFor(presentation, ".f-presentation-footer"), "color"), "var(--f-primary-ink)");
   assert.equal(property(blockFor(presentation, ".f-presentation-footer"), "background"), "var(--f-primary)");
+});
+
+test("branded ambient hero retains a still image and animates only the optional light", async () => {
+  const design = withoutComments(await readFile(join(designCssRoot, "presentation.css"), "utf8"));
+  const layout = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/presentation/layout.css"), "utf8"));
+  const image = ".f-presentation-hero-ambient-glow > .f-presentation-band-media > img";
+  assert.equal(property(blockFor(layout, image), "object-fit"), "contain");
+  assert.equal(property(blockFor(layout, image), "left"), "50%");
+  assert.equal(property(blockFor(design, image), "animation"), undefined);
+  assert.match(property(blockFor(design, image), "mask-image"), /^radial-gradient\(/);
+  assert.match(design, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.f-presentation-hero-ambient-glow > \.f-presentation-band-media::before\s*\{\s*animation:f-presentation-glow-drift 14s ease-in-out infinite alternate;/);
+  assert.equal((design.match(/animation:f-presentation-glow-drift/g) ?? []).length, 1);
+  const glow = ".f-presentation-hero-ambient-glow > .f-presentation-band-media::before";
+  const glowPaint = blockFor(design, glow);
+  const gradientBounds = [...property(glowPaint, "background").matchAll(/radial-gradient\(ellipse (\d+)% (\d+)% at (\d+)% (\d+)%/g)];
+  assert.equal(gradientBounds.length, 2);
+  for (const [, width, height, left, top] of gradientBounds) {
+    assert.ok(Number(left) - Number(width) > 0 && Number(left) + Number(width) < 100, "Glow reaches the horizontal edge of its moving box.");
+    assert.ok(Number(top) - Number(height) > 0 && Number(top) + Number(height) < 100, "Glow reaches the vertical edge of its moving box.");
+  }
+  assert.match(property(glowPaint, "mask-image"), /^radial-gradient\(ellipse closest-side,.*transparent 100%\)$/);
+});
+
+test("presentation cards wrap at their available width and keep distinct equal-height surfaces", async () => {
+  const layout = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/presentation/layout.css"), "utf8"));
+  const design = withoutComments(await readFile(join(designCssRoot, "presentation.css"), "utf8"));
+  const grid = blockFor(layout, ".f-presentation-cards");
+  assert.equal(property(grid, "grid-template-columns"), "repeat(auto-fit,minmax(min(100%,max(16rem,calc((100% - 2 * var(--f-presentation-cards-gap)) / 3))),1fr))");
+  assert.equal(property(grid, "grid-auto-rows"), "1fr");
+  assert.equal(property(grid, "gap"), "var(--f-presentation-cards-gap)");
+  assert.equal(property(blockFor(layout, ".f-presentation-card"), "flex-direction"), "column");
+  assert.equal(property(blockFor(layout, ".f-presentation-card-footer"), "margin-block-start"), "auto");
+  const card = blockFor(design, ".f-presentation-card");
+  assert.equal(property(card, "border-radius"), "var(--f-radius-emphasis,28px)");
+  assert.equal(property(card, "background"), "var(--f-presentation-brand-fill,var(--f-surface))");
+  assert.equal(property(card, "background-image"), "var(--f-presentation-card-background-image,none)");
+  assert.equal(property(card, "border"), "var(--f-presentation-card-border,1px solid var(--f-border))");
+  assert.equal(property(card, "box-shadow"), "var(--f-shadow-card)");
+  assert.equal(property(card, "overflow-wrap"), "anywhere");
+  assert.equal(property(blockFor(design, ".f-presentation-hero-actions"), "gap"), "var(--f-presentation-hero-action-gap,12px)");
 });
 
 test("shell chrome scopes Quiet and Elevated tokens to triggers and excludes popup descendants", async () => {
@@ -101,13 +165,17 @@ test("shell chrome scopes Quiet and Elevated tokens to triggers and excludes pop
   const quiet = rules(css).filter(rule => rule.selector.includes(".f-button-quiet") && rule.declarations.has("--f-accent-text"));
   assert.equal(quiet.length, 1);
   assert.equal(quiet[0].declarations.get("--f-accent-text"), "var(--f-shell-header-ink)");
-  assert.equal(quiet[0].declarations.get("--f-target-preview"), "var(--f-chrome-preview)");
-  assert.equal(quiet[0].declarations.get("--f-target-click"), "var(--f-chrome-click)");
+  assert.equal(quiet[0].declarations.get("--f-quiet-text"), "var(--f-shell-header-ink)");
+  assert.equal(quiet[0].declarations.get("--f-target-preview"), "var(--f-shell-header-hover, var(--f-chrome-preview))");
+  assert.equal(quiet[0].declarations.get("--f-target-click"), "var(--f-shell-header-pressed, var(--f-chrome-click))");
   const elevated = rules(css).filter(rule => rule.selector.includes(".f-button-elevated"));
   assert.equal(elevated.length, 1);
   assert.equal(elevated[0].declarations.get("--f-surface"), "var(--f-shell-header-button-surface)");
   assert.equal(elevated[0].declarations.get("--f-text"), "var(--f-shell-header-button-ink)");
-  for (const rule of [...quiet, ...elevated]) assert.ok(rule.selector.includes(":not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))"));
+  for (const rule of [...quiet, ...elevated]) {
+    assert.ok(rule.selector.includes(".f-heading-control-anchor[data-f-heading-header-control]"));
+    assert.ok(rule.selector.includes(":not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))"));
+  }
   assert.doesNotMatch(css, /\.shell-header\s+\.f-button\s*[{,]/);
 });
 
@@ -183,28 +251,31 @@ test("read-only ListView reuses the table surface and exposes complete wrapped v
   assert.doesNotMatch(design, /\.f-list-view[^{}]*(?:hover|active)[^{}]*\{/);
 });
 
-test("unavailable Elevated actions retain their surface and elevation without acquiring hover or press paint", async () => {
+test("unavailable buttons keep variant borders and Elevated keeps its surface and shadow", async () => {
   const css = await readFile(join(designCssRoot, "controls.css"), "utf8");
   const styles = rules(css);
-  const element = (variant, nativeDisabled, ariaDisabled, hover = false, active = false) => ({
-    tag: nativeDisabled ? "button" : "a",
+  const element = (variant, nativeDisabled, ariaDisabled, hover = false, active = false, tag = "button") => ({
+    tag,
     classes: new Set(["f-button", `f-button-${variant}`]),
     attributes: new Map(ariaDisabled ? [["aria-disabled", "true"]] : []),
     states: new Set([...(nativeDisabled ? ["disabled"] : []), ...(hover ? ["hover"] : []), ...(active ? ["active"] : [])]),
   });
-  for (const [nativeDisabled, ariaDisabled] of [[true, false], [false, true]]) {
+  assert.equal(property(blockFor(css, ".f-button"), "border"), "1px solid transparent");
+  for (const [nativeDisabled, ariaDisabled, tag] of [[true, false, "button"], [false, true, "button"], [false, true, "a"]]) {
     for (const hover of [false, true]) {
       for (const active of [false, true]) {
-        const unavailable = element("elevated", nativeDisabled, ariaDisabled, hover, active);
+        const unavailable = element("elevated", nativeDisabled, ariaDisabled, hover, active, tag);
         assert.equal(buttonCascade(styles, unavailable, "background"), "var(--f-surface)");
         assert.equal(buttonCascade(styles, unavailable, "box-shadow"), "var(--f-shadow-control)");
         assert.equal(buttonCascade(styles, unavailable, "color"), "var(--f-disabled)");
-        assert.equal(buttonCascade(styles, unavailable, "border-color"), "var(--f-border)");
+        assert.equal(buttonCascade(styles, unavailable, "border-color"), undefined);
         assert.equal(buttonCascade(styles, unavailable, "cursor"), "not-allowed");
         for (const variant of ["primary", "secondary", "quiet", "danger", "underline"]) {
-          const other = element(variant, nativeDisabled, ariaDisabled, hover, active);
+          const other = element(variant, nativeDisabled, ariaDisabled, hover, active, tag);
           assert.equal(buttonCascade(styles, other, "background"), "transparent", `${variant} changed its disabled background.`);
           assert.equal(buttonCascade(styles, other, "box-shadow"), "none", `${variant} gained disabled elevation.`);
+          assert.equal(buttonCascade(styles, other, "border-color"), variant === "secondary" ? "var(--f-border)" : undefined,
+            `${variant} changed its border on becoming unavailable.`);
           assert.equal(buttonCascade(styles, other, "color"), "var(--f-disabled)");
           assert.equal(buttonCascade(styles, other, "cursor"), "not-allowed");
         }
@@ -337,7 +408,7 @@ const dark = {
 };
 
 const approvedLiterals = new Set([
-  "#3C3932", "#705414", "#EBEBE6", "#16745F", "#F5F1EA", "#EAE1D5", "#FFFFFF", "#292721",
+  "#3C3932", "#705414", "#EBEBE6", "#16745F", "#F5F1EA", "#EAE1D5", "#FFFFFF", "#292721", "#000000",
   "#5E5A50", "#ECECE8", "#514C41", "#949082",
   "#BBD7C9", "#75CBB2", "#18231D", "#263A30", "#E7EFEA",
   "#B8C9BF", "#31483B", "#D5E5DE", "#395A48", "#526F60",
@@ -679,8 +750,8 @@ test("palette roles have one source and retired token aliases are absent", async
     assert.match(allDesign, new RegExp(`var\\(\\s*${token.replaceAll("-", "\\-")}\\b`), `${token} has no consumer.`);
     for (const path of cssFiles.filter(path => path !== foundationPath)) {
       const css = withoutComments(await readFile(path, "utf8"));
-      const scopedReset = path === join(designCssRoot, "dropdown.css") || path === join(designCssRoot, "primitives/ShellHeader.css");
-      const checked = scopedReset ? rules(css).filter(rule => !isChromeRoleBoundary(rule)).map(rule => rule.body).join("\n")
+      const scopedReset = ["controls.css", "dropdown.css", "primitives/ShellHeader.css"].some(name => path === join(designCssRoot, name));
+      const checked = scopedReset ? rules(css).filter(rule => !isChromeRoleBoundary(rule) && !isPresentationRoleBoundary(rule)).map(rule => rule.body).join("\n")
         : path === amethystPath ? rules(css).filter(rule =>
           !/^\.f-root\.f-palette-amethyst(?:\.f-theme-(?:dark|system))?$/.test(rule.selector)).map(rule => rule.body).join("\n")
         : css;
@@ -701,7 +772,7 @@ test("current surface dimensions and local popup paint use canonical scoped role
     assert.equal(dimensionRules[0].declarations.get("--f-page-gutter"), "24px");
   }
   const framework = withoutComments(await readFile(join(blazorRoot, "Flourish.Blazor.Framework/wwwroot/layout.css"), "utf8"));
-  assert.equal(declarations(blockFor(framework, ":root")).get("--f-control-height"), "48px");
+  assert.equal(declarations(blockFor(framework, ":root")).get("--f-control-height"), "44px");
   const navigation = await readFile(join(designCssRoot, "patterns/navigation-surface.css"), "utf8");
   assert.equal(property(blockFor(navigation, ".navigation-surface .valid.modified"), "border-color"), "var(--f-accent) !important");
   for (const [file, selector] of [["primitives/SystemNavigationMenu.css", ".system-menu-view"], ["controls.css", ".f-menu-panel"]]) {
@@ -1000,10 +1071,10 @@ test("page titles use 42px expanded and reserve 38px for actual compact headings
   assert.deepEqual([...compactFiles].sort(), ["foundation.css"]);
 });
 
-test("Noto resources and the 14/42/38/36/28/20/12 typography map are source-owned", async () => {
+test("bundled font resources and the 14/42/38/36/28/20/12 typography map are source-owned", async () => {
   const foundation = withoutComments(await readFile(foundationPath, "utf8"));
   const tokens = declarations(blockFor(foundation, ":root, .f-root"));
-  assert.equal(tokens.get("--f-font"), "'Noto Sans','Noto Sans SC',sans-serif");
+  assert.equal(tokens.get("--f-font"), "'Google Sans Flex','Noto Sans','Noto Sans SC',sans-serif");
   assert.equal(tokens.get("--f-body-size"), "var(--f-type-body)");
   for (const [type, size] of Object.entries({body:14, page:42, "page-compact":38, h1:36, h2:28, h3:20, "table-card-label":12})) {
     assert.equal(tokens.get("--f-type-" + type), size + "px");
@@ -1015,22 +1086,36 @@ test("Noto resources and the 14/42/38/36/28/20/12 typography map are source-owne
 
   const fontCss = withoutComments(await readFile(join(designCssRoot, "fonts.css"), "utf8"));
   const faces = [...fontCss.matchAll(/@font-face\s*{([^{}]+)}/g)].map(match => match[1]);
-  const files = new Set();
-  assert.equal(faces.length, 117);
+  const assetsByDirectory = new Map([["google-sans-flex", new Set()], ["noto", new Set()]]);
+  assert.equal(faces.length, 120);
   for (const face of faces) {
-    assert.match(property(face, "font-family"), /^'Noto Sans(?: SC)?'$/);
-    assert.equal(property(face, "font-weight"), "100 900");
+    const isGoogleSansFlex = property(face, "font-family") === "'Google Sans Flex'";
+    if (!isGoogleSansFlex) assert.match(property(face, "font-family"), /^'Noto Sans(?: SC)?'$/);
+    assert.equal(property(face, "font-weight"), isGoogleSansFlex ? "1 1000" : "100 900");
     assert.equal(property(face, "font-display"), "swap");
     assert.match(property(face, "unicode-range"), /^U\+/i);
-    const uri = /^url\(\.\/fonts\/noto\/([\w-]+\.woff2)\) format\('woff2'\)$/.exec(property(face, "src"));
+    const uri = /^url\(\.\/fonts\/(google-sans-flex|noto)\/([\w-]+\.woff2)\) format\('woff2'\)$/.exec(property(face, "src"));
     assert.ok(uri, "Font src must be a same-origin WOFF2 asset");
-    files.add(uri[1]);
+    assert.equal(uri[1], isGoogleSansFlex ? "google-sans-flex" : "noto");
+    assetsByDirectory.get(uri[1]).add(uri[2]);
   }
-  const manifest = JSON.parse(await readFile(join(designCssRoot, "fonts/noto/sources.json"), "utf8"));
-  assert.equal(manifest.license, "OFL-1.1");
-  assert.deepEqual(new Set(manifest.files.filter(file => file.name.endsWith(".woff2")).map(file => file.name)), files);
-  for (const name of ["OFL-NotoSans.txt", "OFL-NotoSansSC.txt"]) {
-    assert.ok(manifest.files.some(file => file.name === name), "Each family has its own notice");
+  for (const [directory, cssFiles] of assetsByDirectory) {
+    const assetRoot = join(designCssRoot, "fonts", directory);
+    const manifest = JSON.parse(await readFile(join(assetRoot, "sources.json"), "utf8"));
+    assert.equal(manifest.license, "OFL-1.1");
+    const woffNames = manifest.files.filter(file => file.name.endsWith(".woff2")).map(file => file.name);
+    assert.deepEqual(new Set(woffNames), cssFiles);
+    const notices = directory === "noto" ? ["OFL-NotoSans.txt", "OFL-NotoSansSC.txt"] : ["OFL.txt"];
+    for (const name of notices) {
+      assert.ok(manifest.files.some(file => file.name === name), "Each family has its own notice");
+    }
+    if (directory !== "google-sans-flex") continue;
+    assert.equal(woffNames.length, 3);
+    for (const file of manifest.files) {
+      const bytes = await readFile(join(assetRoot, file.name));
+      assert.equal(bytes.length, file.bytes, file.name);
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256, file.name);
+    }
   }
 });
 
@@ -1273,15 +1358,33 @@ test("Field hover bridge has continuous derived hit geometry for default and cus
 });
 
 function isChromeRoleBoundary(rule) {
+  const shellControls = ":is(.shell-header,.f-heading-control-anchor[data-f-heading-header-control])";
   const allowed = new Map([
     [":is(.shell-header,.f-titlebar) .f-dropdown-panel", {"--f-text":"var(--f-popup-text)","--f-surface":"var(--f-popup-surface)","--f-accent-text":"var(--f-popup-accent-text)"}],
     [".shell-header .f-select::picker(select),.f-titlebar .f-select::picker(select)", {"--f-text":"var(--f-popup-text)","--f-surface":"var(--f-popup-surface)","--f-accent-text":"var(--f-popup-accent-text)","--f-accent-ink":"var(--f-popup-accent-ink)"}],
     [".shell-header .f-select option,.f-titlebar .f-select option", {"--f-text":"var(--f-popup-text)","--f-surface":"var(--f-popup-surface)","--f-accent-ink":"var(--f-popup-accent-ink)"}],
-    [".shell-header :is(.f-button-quiet, .f-select.f-select-customized:has(> .f-button-quiet)):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))", {"--f-accent-text":"var(--f-shell-header-ink)","--f-text":"var(--f-shell-header-ink)","--f-target-preview":"var(--f-chrome-preview)","--f-target-click":"var(--f-chrome-click)"}],
-    [".shell-header .f-button-elevated:not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))", {"--f-text":"var(--f-shell-header-button-ink)","--f-surface":"var(--f-shell-header-button-surface)","--f-surface-preview":"var(--f-secondary-navigation-surface, var(--f-preview-light))","--f-surface-click":"var(--f-click-light)"}]
+    [`${shellControls} :is(.f-button-quiet, .f-select.f-select-customized:has(> .f-button-quiet)):not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))`, {"--f-accent-text":"var(--f-shell-header-ink)","--f-quiet-text":"var(--f-shell-header-ink)","--f-text":"var(--f-shell-header-ink)","--f-target-preview":"var(--f-shell-header-hover, var(--f-chrome-preview))","--f-target-click":"var(--f-shell-header-pressed, var(--f-chrome-click))"}],
+    [`${shellControls} .f-button-elevated:not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))`, {"--f-text":"var(--f-shell-header-button-ink)","--f-surface":"var(--f-shell-header-button-surface)","--f-surface-preview":"var(--f-secondary-navigation-surface, var(--f-preview-light))","--f-surface-click":"var(--f-click-light)"}]
   ]);
   const expected = allowed.get(rule.selector);
   if (!expected) return false;
   assert.deepEqual(Object.fromEntries(rule.declarations), expected, "Chrome role reset changed outside its reviewed boundary.");
+  return true;
+}
+
+function isPresentationRoleBoundary(rule) {
+  const scope = ":where(.f-presentation-brand,.f-tutorial-brand)";
+  const excludePopups = ":not(:where(.f-menu-panel *, [data-f-popup-panel] *, .f-dialog *))";
+  const ink = "var(--f-presentation-brand-foreground)";
+  const pressed = "var(--f-presentation-brand-pressed)";
+  const reset = new Map([
+    [`${scope} :is(.f-button-quiet,.f-button-underline)${excludePopups}`, {
+      "--f-text":ink, "--f-quiet-text":ink, "--f-accent-text":ink, "--f-primary-ink":ink,
+      "--f-target-preview":"var(--f-presentation-brand-wash)", "--f-target-click":pressed, "--f-primary-click":pressed
+    }],
+    [`${scope} .f-button${excludePopups}`, { "--f-accent":ink }]
+  ]).get(rule.selector);
+  if (!reset) return false;
+  assert.deepEqual(Object.fromEntries(rule.declarations), reset, "Branded action paint escapes its foreground role boundary.");
   return true;
 }

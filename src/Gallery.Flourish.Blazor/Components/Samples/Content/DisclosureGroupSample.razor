@@ -1,0 +1,17 @@
+@inherits LocalizedComponentBase
+@namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Content
+@attribute [SampleFor("DisclosureGroup")]
+
+<DisclosureGroup ExpandAllLabel="@Localization.Parse(TextKey.Sample_DisclosureGroup_ExpandAll)"
+                 CollapseAllLabel="@Localization.Parse(TextKey.Sample_DisclosureGroup_CollapseAll)">
+    <Disclosure Title="@Localization.Parse(TextKey.Sample_DemoOrderShippingDetails)">
+        <p>@Localization.Parse(TextKey.Sample_TheDemoOrderIsScheduledForTheNextBusinessDayNoShipmentIsMade)</p>
+    </Disclosure>
+    <Disclosure Title="@Localization.Parse(TextKey.Sample_DemoOrderReturnConditions)" InitiallyOpen="true">
+        <p>@Localization.Parse(TextKey.Sample_TheDemoAllowsCancellationWhileTheOrderIsADraft)</p>
+    </Disclosure>
+</DisclosureGroup>
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+}

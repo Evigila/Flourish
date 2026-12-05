@@ -21,7 +21,8 @@ function fixture() {
         ResizeObserver:Observer,MutationObserver:Observer,
         requestAnimationFrame(fn){frames.set(++serial,fn);return serial;},
         cancelAnimationFrame(id){frames.delete(id);},
-        getComputedStyle(node){return {overflowX:'visible',overflowY:'visible',visibility:'visible',paddingLeft:'24px',paddingRight:'24px',...node.computed};}};
+        getComputedStyle(node){return {overflowX:'visible',overflowY:'visible',visibility:'visible',paddingLeft:'24px',paddingRight:'24px',
+            getPropertyValue:key=>node.style.getPropertyValue(key),...node.computed};}};
     const doc={...eventTarget(),name:'document',defaultView:win,documentElement:{clientWidth:1200},
         querySelector:()=>headings[0]?.overlay,
         querySelectorAll:()=>headings};
@@ -45,6 +46,35 @@ function fixture() {
                 }return null;
             }};
     }
+    doc.createElement = tag => {
+        const element = Object.assign(node(), { tag, children:[], hidden:false, classList:new Set(), getAnimations:()=>[] });
+        element.append = child => { element.children.push(child); child.parentElement=element; };
+        element.prepend = child => { element.children.unshift(child); child.parentElement=element; };
+        element.querySelectorAll = selector => element.children.flatMap(child=>[...(child.tag===selector?[child]:[]),...child.querySelectorAll(selector)]);
+        element.querySelector = selector => element.querySelectorAll(selector)[0];
+        element.remove = () => { element.parentElement.children = element.parentElement.children.filter(child=>child!==element); };
+        return element;
+    };
+    function breadcrumb(x, items) {
+        const source = doc.createElement('nav');
+        source.innerHTML = JSON.stringify(items);
+        source.cloneNode = () => {
+            const trail = doc.createElement('nav'), list = doc.createElement('ol');
+            for(const [text,href] of items) {
+                const li = doc.createElement('li');
+                if(href) {
+                    const a = doc.createElement('a');
+                    a.href = href;
+                    a.textContent = text;
+                    li.append(a);
+                } else { li.textContent = text; li.setAttribute('aria-current','page'); }
+                list.append(li);
+            }
+            trail.append(list);
+            return trail;
+        };
+        x.heading.breadcrumb = source;
+    }
     function region(left=100,top=100,width=900,height=600,parent=doc.documentElement) {
         const stage=node(parent);Object.assign(stage,{clientLeft:0,clientTop:0,clientWidth:width,clientHeight:height,scrollTop:0,scrollHeight:1900,left,top});
         stage.computed={overflowX:'auto',overflowY:'auto'};
@@ -59,7 +89,8 @@ function fixture() {
         overlay.origin={left:0,top:0};overlay.getBoundingClientRect=()=>overlay.origin;
         heading.querySelectorAll=()=>[];
         overlay.querySelector=()=>null;
-        heading.querySelector=selector=>selector==='[data-f-heading-overlay]'?overlay:selector==='h1'?{textContent:heading.title}:null;
+        heading.querySelector=selector=>selector==='[data-f-heading-overlay]'?overlay:selector==='h1'?{textContent:heading.title}
+            :selector==='[data-f-heading-breadcrumbs]'?heading.breadcrumb:null;
         headings.push(heading);return {stage,page,heading,overlay};
     }
     function controls(x) {
@@ -95,38 +126,42 @@ function fixture() {
         x.overlay.querySelector=selector=>values.find(item=>selector==='[data-f-heading-'+item.kind+'-space]')?.space??null;
         return values;
     }
-    function shell(x,selector='.navigation-surface') {
-        const surface=node(doc.documentElement),header=node(surface),dock=node(header),title=node(dock);
+    function shell(x,selector='.navigation-surface',passiveBrand=false) {
+        const surface=node(doc.documentElement),header=node(surface),dock=node(header),title=doc.createElement('span'),main=doc.createElement('div');
+        main.append(title);
+        title.after = child=>main.append(child);
         x.stage.parentElement=surface;
-        x.stage.selector='.application-stage';
+        x.stage.selector=selector==='.content-surface'?'.content-stage':'.application-stage';
         surface.selector=selector;
         dock.hidden=true;
         dock.computed.columnGap='12px';
-        surface.querySelector=()=>header;
+        surface.querySelector=path=>path === (selector==='.content-surface'
+            ? ':scope > .f-content-surface-header > .shell-header' : ':scope > .shell-header') ? header : null;
         header.getBoundingClientRect=()=>({width:x.stage.clientWidth});
+        header.computed.paddingLeft=header.computed.paddingRight='12px';
+        header.setAttribute('data-shell-header-home-label','Workspace');
+        if(passiveBrand)header.setAttribute('data-shell-header-home-href','https://tests.example/');
         const widths={'.shell-header-start':68,'.shell-header-actions':186};
-        header.querySelector=selector=>selector==='[data-f-shell-heading]'?dock:{
+        header.querySelector=selector=>selector==='[data-f-shell-heading]'?dock:selector==='.shell-header-brand'?(passiveBrand?{}:{href:'https://tests.example/'}):{
             getBoundingClientRect:()=>({width:widths[selector.slice(9)]})};
-        const parent=node(dock),actions=node(dock);
-        parent.hidden=actions.hidden=true;
+        const actions=node(dock);
+        actions.hidden=true;
         title.getAnimations=()=>[];
-        parent.getBoundingClientRect=()=>({left:x.stage.left+68,top:10});
-        title.getBoundingClientRect=()=>({left:parent.getBoundingClientRect().left+(parent.hidden?0:60),top:10});
+        title.getBoundingClientRect=()=>({left:x.stage.left+68,top:10});
         actions.getBoundingClientRect=()=>{
             const stacked=header.hasAttribute('data-f-shell-heading-stacked');
             const width=Number.parseFloat(actions.style.getPropertyValue('width'));
             return {left:x.stage.left+x.stage.clientWidth-(stacked?10:widths['.shell-header-actions'])-width,top:stacked?70:10};
         };
-        dock.querySelector=selector=>selector==='.shell-header-heading-title'?title:
-            selector==='[data-f-heading-parent-space]'?parent:actions;
-        return {header,dock,title,parent,actions};
+        dock.querySelector=selector=>selector==='.shell-header-heading-title'?title:actions;
+        return {header,dock,title,main,actions};
     }
     function flush(){
         let count=0;
         while(frames.size){const tasks=[...frames.values()];frames.clear();tasks.forEach(fn=>fn());assert.ok(++count<5,'observer did not settle');}
     }
     const changed=()=>{observers.filter(x=>!x.closed).forEach(x=>x.callback());flush();};
-    return {doc,win,headings,observers,events,frames,add,region,controls,shell,flush,changed,writes:()=>writes,
+    return {doc,win,headings,observers,events,frames,add,region,controls,shell,breadcrumb,flush,changed,writes:()=>writes,
         scroll(){events.get('documentscroll')?.();flush();}};
 }
 const visible=overlay=>overlay.hasAttribute('data-f-heading-visible');
@@ -242,7 +277,7 @@ test('asynchronous action changes remeasure reserved slots, hidden controls rele
     assert.equal(parent.anchor.hasAttribute('data-f-heading-fixed'),false);
     assert.equal(actions.slot.hasAttribute('data-f-heading-reserved'),false);
 });
-test('workspace title and original controls dock only after scrolling past the full heading',()=>{
+test('workspace title and original actions dock only after scrolling past the full heading',()=>{
     const f=fixture(),x=f.add(),[parent,actions]=f.controls(x),shell=f.shell(x);
     initializePageHeadings(f.doc);
     x.stage.scrollTop=173;f.scroll();
@@ -255,11 +290,10 @@ test('workspace title and original controls dock only after scrolling past the f
     assert.equal(actions.anchor.open,true);
     assert.equal(actions.anchor.parentElement,actions.slot);
     assert.equal(actions.content.parentElement,actions.anchor);
-    assert.equal(parent.anchor.style.getPropertyValue('--f-heading-control-left'),'168px');
-    assert.equal(shell.title.getBoundingClientRect().left,228);
+    assert.equal(parent.anchor.hasAttribute('data-f-heading-header-control'),false);
+    assert.equal(shell.title.getBoundingClientRect().left,168);
     assert.equal(actions.anchor.style.getPropertyValue('--f-heading-control-left'),'574px');
-    assert.equal(parent.anchor.style.getPropertyValue('--f-heading-control-width'),'48px');
-    assert.equal(parent.slot.style.getPropertyValue('--f-heading-slot-height'),'56px');
+    assert.equal(parent.slot.hasAttribute('data-f-heading-reserved'),false);
     const writes=f.writes(),refresh=x.heading.popupRefreshes;
     f.changed();assert.equal(f.writes(),writes);assert.equal(x.heading.popupRefreshes,refresh);
     f.doc.activeElement=actions.content;
@@ -273,7 +307,7 @@ test('workspace title and original controls dock only after scrolling past the f
     assert.equal(actions.slot.hasAttribute('data-f-heading-reserved'),false);
 });
 test('the action row fits only when it can keep the shared header gaps',()=>{
-    const f=fixture(),x=f.add(f.region(10,100,698,600));
+    const f=fixture(),x=f.add(f.region(10,100,662,600));
     f.controls(x);
     const shell=f.shell(x);
     x.stage.scrollTop=300;initializePageHeadings(f.doc);
@@ -282,24 +316,41 @@ test('the action row fits only when it can keep the shared header gaps',()=>{
     f.changed();
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-stacked'),true);
 });
-test('a narrow workspace keeps Back by the title and moves only actions to the end of the second row',()=>{
+test('a narrow workspace keeps interactive ancestor links above the action row',()=>{
     const f=fixture(),x=f.add(f.region(10,100,360,600)),[parent,actions]=f.controls(x),shell=f.shell(x);
+    f.breadcrumb(x,[['Parent','https://tests.example/parent/'],['Child','']]);
+    shell.header.style.setProperty('--f-shell-header-foreground','#fff');
     x.stage.scrollTop=300;initializePageHeadings(f.doc);
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-stacked'),true);
-    assert.equal(parent.anchor.style.getPropertyValue('--f-heading-control-top'),'10px');
+    const trail = shell.main.children[1];
+    assert.deepEqual(trail.querySelectorAll('a').map(link=>link.href),['https://tests.example/','https://tests.example/parent/']);
+    assert.equal(trail.querySelector('ol').children[2].getAttribute('aria-current'),'page');
+    assert.equal(shell.title.hidden,true);
+    assert.equal(parent.anchor.hasAttribute('data-f-heading-fixed'),false);
     assert.equal(actions.anchor.style.getPropertyValue('--f-heading-control-top'),'70px');
     assert.equal(actions.anchor.style.getPropertyValue('--f-heading-control-left'),'120px');
+    assert.equal(actions.anchor.style.getPropertyValue('--f-shell-header-foreground'),'#fff');
     actions.content.hidden=true;f.changed();
     assert.equal(actions.anchor.open,false);
     assert.equal(shell.actions.hidden,true);
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-stacked'),false);
-    assert.equal(parent.anchor.open,true);
+    assert.equal(shell.main.children[1],trail);
     actions.content.hidden=false;f.changed();
     assert.equal(actions.anchor.open,true);
     f.headings.length=0;f.changed();
     assert.equal(shell.dock.hidden,true);
     assert.equal(actions.anchor.open,false);
+    assert.equal(actions.anchor.style.getPropertyValue('--f-shell-header-foreground'),'');
+    assert.equal(shell.main.children.length,1);
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-stacked'),false);
+});
+test('a passive brand preserves the home ancestor in the dock',()=>{
+    const f=fixture(),x=f.add(),shell=f.shell(x,'.navigation-surface',true);
+    f.breadcrumb(x,[['Parent','https://tests.example/parent/'],['Child','']]);
+    x.stage.scrollTop=300;initializePageHeadings(f.doc);
+    const trail=shell.main.children[1];
+    assert.deepEqual(trail.querySelectorAll('a').map(link=>link.href),['https://tests.example/','https://tests.example/parent/']);
+    assert.equal(trail.querySelector('ol').children[2].getAttribute('aria-current'),'page');
 });
 test('returning to the page starts a reversible exit and restores the original controls immediately',async()=>{
     const f=fixture(),x=f.add(),[parent,actions]=f.controls(x),shell=f.shell(x);
@@ -313,12 +364,12 @@ test('returning to the page starts a reversible exit and restores the original c
     const interrupted=exit();
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-exiting'),true);
     assert.equal(shell.dock.hidden,false);
-    assert.equal(parent.anchor.open,false);
+    assert.equal(parent.anchor.hasAttribute('data-f-heading-fixed'),false);
     assert.equal(actions.anchor.open,false);
-    assert.equal(shell.parent.hidden,false,'the Back slot keeps the title in place during exit');
+    assert.equal(shell.title.textContent,'Page title');
     x.stage.scrollTop=300;f.scroll();
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-exiting'),false);
-    assert.equal(parent.anchor.open,true);
+    assert.equal(actions.anchor.open,true);
     interrupted.reject(new Error('The CSS transition reversed'));
     await Promise.resolve();
     assert.equal(shell.dock.hidden,false);
@@ -329,20 +380,35 @@ test('returning to the page starts a reversible exit and restores the original c
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-active'),false);
     assert.equal(shell.header.hasAttribute('data-f-shell-heading-exiting'),false);
 });
-test('the dock places Back before the title, reserves the right edge for actions and gates both motion directions',async()=>{
+test('the dock deduplicates its home link and keeps a focused breadcrumb during scroll',()=>{
+    const f=fixture(),x=f.add(),shell=f.shell(x);
+    f.breadcrumb(x,[['Workspace','https://tests.example/'],['Records','https://tests.example/records/'],['Current record','']]);
+    x.stage.scrollTop=300;initializePageHeadings(f.doc);
+    const links=shell.main.children[1].querySelectorAll('a');
+    assert.deepEqual(links.map(link=>link.href),['https://tests.example/','https://tests.example/records/']);
+    f.doc.activeElement=links[1];
+    x.stage.scrollTop=100;f.scroll();
+    assert.equal(shell.dock.hidden,false);
+    assert.equal(shell.main.children[1].querySelectorAll('a')[1],links[1]);
+    f.doc.activeElement=null;f.scroll();
+    assert.equal(shell.dock.hidden,true);
+});
+test('the dock groups interactive ancestor links with the title and gates both motion directions',async()=>{
     const markup=await readFile(new URL('../Components/Primitives/ShellHeader.razor',assets),'utf8');
-    assert.match(markup,/shell-header-heading-main">\s*<span data-f-heading-parent-space hidden><\/span>\s*<span class="shell-header-heading-title"><\/span>\s*<\/div>\s*<span class="shell-header-heading-actions"/);
+    assert.match(markup,/shell-header-heading-main">\s*<span class="shell-header-heading-title"><\/span>\s*<\/div>\s*<span class="shell-header-heading-actions"/);
+    const heading=await readFile(new URL('../Components/PageHeading.razor',assets),'utf8');
+    assert.match(heading,/<nav data-f-heading-breadcrumbs hidden aria-label=[^>]*>[\s\S]*?<a href="@item.Href">@item.Label<\/a>[\s\S]*?aria-current="page">@Title/);
     const layout=await readFile(new URL('primitives/behavior.css',assets),'utf8');
     assert.match(layout,/\.shell-header-heading-main \{[^}]*flex: 1 1 0/);
     assert.match(layout,/data-f-shell-heading-stacked\] \.shell-header-heading-actions \{[^}]*grid-row: 2;[^}]*justify-self: end/);
     const paint=await readFile(new URL('../../Flourish.Blazor.Design/wwwroot/primitives/ShellHeader.css',assets),'utf8');
     assert.match(paint,/@media \(prefers-reduced-motion: no-preference\)[\s\S]*transition: transform \.18s[^}]*\}[\s\S]*data-f-shell-heading-exiting[^}]*translateY\(-150%\)[\s\S]*@starting-style[\s\S]*translateY\(-150%\)/);
 });
-test('a content surface keeps the established standalone collapse',()=>{
+test('a fixed content surface docks into its own top bar',()=>{
     const f=fixture(),x=f.add(),shell=f.shell(x,'.content-surface');
     x.stage.scrollTop=300;initializePageHeadings(f.doc);
-    assert.equal(shell.dock.hidden,true);
-    assert.equal(visible(x.overlay),true);
+    assert.equal(shell.dock.hidden,false);
+    assert.equal(visible(x.overlay),false);
 });
 test('SSR owns one inert text-only overlay; enhanced motion never changes original heading dimensions',async()=>{
     const razor=await readFile(new URL('../Components/PageHeading.razor',assets),'utf8');

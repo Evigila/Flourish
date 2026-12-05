@@ -17,7 +17,7 @@
             <AppUniformGrid Columns="3" RowGap="12" LabelForeground="var(--f-text)" LabelShadow="false" role="presentation">
                 @foreach (var item in Items)
                 {
-                    <AppUniformGridButton Href="@item.Href" Text="@item.Label" Icon="@item.Icon"
+                    <AppUniformGridButton Href="@item.Href" Text="@item.Label" Icon="@item.Icon" Disabled="@item.Disabled"
                                           role="menuitem" tabindex="-1" data-enhance-nav="false" />
                 }
             </AppUniformGrid>

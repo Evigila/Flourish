@@ -1,27 +1,25 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components.Primitives
-<header class="shell-header @Class" data-shell-header-follow-content="@(FollowContentWidth ? "true" : null)"
+<header class="shell-header @Class" data-shell-header-home-label="@HomeAriaLabel"
+        data-shell-header-home-href="@(DisableBrandLink ? HomeHref : null)"
         data-shell-header-accent-brand="@(AccentBrand ? "true" : null)" data-shell-header-accent-context="@(AccentContext ? "true" : null)">
     <div class="shell-header-start">
         @if (ServiceLauncher is not null)
         {
             <div class="shell-header-launcher">@ServiceLauncher</div>
         }
-        <ArkheideSystem.Flourish.Blazor.Components.Button Class="shell-header-brand" Href="@HomeHref" Variant="ButtonVariant.Quiet" aria-label="@HomeAriaLabel">
-            <span class="shell-header-logo" aria-hidden="true">
-                <img src="@LogoPath" alt="" width="24" height="24" />
-            </span>
-            <span class="shell-header-title">
-                <strong>@BrandName</strong>
-                @if (!string.IsNullOrWhiteSpace(ContextName))
-                {
-                    <span class="shell-header-context">@ContextName</span>
-                }
-            </span>
-        </ArkheideSystem.Flourish.Blazor.Components.Button>
+        @if (DisableBrandLink)
+        {
+            <span class="shell-header-brand shell-header-brand-static">@BrandContents</span>
+        }
+        else
+        {
+            <ArkheideSystem.Flourish.Blazor.Components.Button Class="shell-header-brand" Href="@HomeHref" Variant="ButtonVariant.Quiet" aria-label="@HomeAriaLabel">
+                @BrandContents
+            </ArkheideSystem.Flourish.Blazor.Components.Button>
+        }
     </div>
-    <div class="shell-header-heading" data-f-shell-heading hidden aria-hidden="true">
+    <div class="shell-header-heading" data-f-shell-heading hidden>
         <div class="shell-header-heading-main">
-            <span data-f-heading-parent-space hidden></span>
             <span class="shell-header-heading-title"></span>
         </div>
         <span class="shell-header-heading-actions" data-f-heading-actions-space hidden></span>
@@ -67,6 +65,10 @@
     [Parameter, EditorRequired] public string HomeAriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string LogoPath { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string BrandName { get; set; } = string.Empty;
+    /// <summary>Displays the brand without a link while retaining the home destination for docked breadcrumbs.</summary>
+    [Parameter] public bool DisableBrandLink { get; set; }
+    /// <summary>Uses host-supplied wordmark typography for the main brand name.</summary>
+    [Parameter] public bool UseBrandWordmark { get; set; }
     /// <summary>Uses the theme accent for the brand name.</summary>
     [Parameter] public bool AccentBrand { get; set; }
     [Parameter] public string? ContextName { get; set; }
@@ -78,8 +80,6 @@
     /// <summary>Shows the user glyph without visible text, retaining the accessible label and identity tooltip.</summary>
     [Parameter] public bool IdentityIconOnly { get; set; }
     [Parameter] public string? Class { get; set; }
-    /// <summary>Aligns the menu to the page content when the header controls have room.</summary>
-    [Parameter] public bool FollowContentWidth { get; set; }
     /// <summary>Independent launcher placed before the brand, typically an AppLauncher.</summary>
     [Parameter] public RenderFragment? ServiceLauncher { get; set; }
     /// <summary>Navigation beside the brand. Wraps below the first row when the controls cannot fit.</summary>
@@ -87,6 +87,18 @@
     [Parameter] public RenderFragment? LeadingActions { get; set; }
     /// <summary>Right-side controls. Direct children receive standard header spacing.</summary>
     [Parameter] public RenderFragment? EndActions { get; set; }
+    private RenderFragment BrandContents => @<text>
+        <span class="shell-header-logo" aria-hidden="true">
+            <img src="@LogoPath" alt="" width="24" height="24" />
+        </span>
+        <span class="shell-header-title">
+            <strong class="@(UseBrandWordmark ? "f-brand-wordmark" : null)">@BrandName</strong>
+            @if (!string.IsNullOrWhiteSpace(ContextName))
+            {
+                <span class="shell-header-context">@ContextName</span>
+            }
+        </span>
+    </text>;
     private string IdentityClass => IdentityIconOnly ? "shell-header-identity shell-header-identity-icon" : "shell-header-identity";
     private string? EffectiveIdentityLabel => string.IsNullOrWhiteSpace(IdentityAriaLabel) ? IdentityName : IdentityAriaLabel;
     private string? IdentityTooltip => IdentityIconOnly ? IdentityName : null;

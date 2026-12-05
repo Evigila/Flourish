@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="contour-opacity" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".22" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="contour-fade" mask-type="alpha">
+      <rect width="640" height="480" fill="url(#contour-opacity)"/>
+    </mask>
+    <path id="ridge" d="M-48 368 Q18 292 123 313 C204 326 224 291 259 232 C294 173 379 171 437 211 C509 260 481 313 547 343 Q606 371 690 318"/>
+    <path id="island" d="M463 446 C474 401 532 396 576 414 C629 436 635 475 607 503 C584 529 518 524 485 490 C470 475 459 465 463 446Z"/>
+  </defs>
+  <g mask="url(#contour-fade)" fill="none" stroke="white" stroke-width="1.25" vector-effect="non-scaling-stroke">
+    <use href="#ridge" transform="translate(0 -80)"/>
+    <use href="#ridge" transform="translate(0 -65)"/>
+    <use href="#ridge" transform="translate(0 -50)"/>
+    <use href="#ridge" transform="translate(0 -35)"/>
+    <use href="#ridge" transform="translate(0 -20)"/>
+    <use href="#ridge" transform="translate(0 -5)"/>
+    <use href="#ridge" transform="translate(0 10)"/>
+    <use href="#ridge" transform="translate(0 25)"/>
+    <use href="#ridge" transform="translate(0 40)"/>
+    <use href="#ridge" transform="translate(0 55)"/>
+    <use href="#ridge" transform="translate(0 70)"/>
+    <use href="#island" transform="translate(117 91) scale(.8)"/>
+    <use href="#island" transform="translate(199 156) scale(.66)"/>
+    <use href="#island" transform="translate(276 219) scale(.53)"/>
+    <use href="#island" transform="translate(351 281) scale(.4)"/>
+  </g>
+</svg>
