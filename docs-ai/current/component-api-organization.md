@@ -28,7 +28,7 @@ General and Scenario are complete production entries; Scenario is purpose-specif
 
 Do not merge similar names or children before the replacement preserves complete behavior, semantics, accessibility and lifecycle. Bound inputs require the EditContext/parsing/validation protocol; Standalone inputs preserve native unbound GET/POST values. Disclosure and controlled ToggleSection, Card and staged OfferCard, or ProgressBar and ProgressRing are not interchangeable simply because their paint resembles another control.
 
-Use `Disclosure` for independent expandable content. Its native summary is a full-width row with an accessible title and a decorative plus/minus indicator. Use `DisclosureGroup` for adjacent rows with optional bulk actions. Supply `ExpandAllLabel`, `CollapseAllLabel` or both in the host language. Browser enhancement enables the action row and changes the open state only of direct Disclosure children in the group. The individual native disclosures work before enhancement, including static server-rendered pages.
+Use `Disclosure` for independent expandable content. Its native summary is a full-width row with an accessible title and a decorative plus/minus indicator. Set `--f-disclosure-content-inset-end:0` on a disclosure whose contents need the full row width. Use `DisclosureGroup` for adjacent rows with optional bulk actions. Supply `ExpandAllLabel`, `CollapseAllLabel` or both in the host language. Browser enhancement enables the action row and changes the open state only of direct Disclosure children in the group. The individual native disclosures work before enhancement, including static server-rendered pages.
 
 ## Data and action ownership
 

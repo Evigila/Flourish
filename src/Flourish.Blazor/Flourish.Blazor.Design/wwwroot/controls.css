@@ -88,7 +88,7 @@
 .f-checkbox-label{display:inline-flex;min-height:var(--f-control-height,44px);align-items:center;gap:12px;font:400 var(--f-type-body,14px)/1.55 var(--f-font,sans-serif);color:var(--f-text);cursor:pointer}
 .f-checkbox{box-sizing:border-box;display:grid;width:var(--f-control-height,44px);height:var(--f-control-height,44px);flex:0 0 var(--f-control-height,44px);padding:0;margin:0;place-content:center;appearance:none;background:var(--f-surface);border:1px solid var(--f-border);border-radius:var(--f-choice-radius,9px);color:var(--f-accent-ink);cursor:pointer}
 .f-checkbox:checked{background:var(--f-primary);border-color:var(--f-border)}
-.f-checkbox:checked::before{content:"✓";font:800 17px/1 var(--f-font,sans-serif)}
+.f-checkbox:checked::before{content:"✓";color:var(--f-checkbox-checked-ink,currentColor);font:800 17px/1 var(--f-font,sans-serif)}
 .f-disabled{color:var(--f-muted);cursor:not-allowed}
 .f-checkbox:disabled{opacity:.55;cursor:not-allowed}
 .f-toggle{display:inline-flex;align-items:center;gap:12px;min-height:var(--f-control-height,44px);padding:8px 0;border:0;border-radius:12px;color:var(--f-text);background:transparent;font-weight:400;cursor:pointer;text-align:start}
@@ -178,7 +178,7 @@
     gap:var(--f-space-4,16px);
     min-inline-size:0;
     padding-block:0 clamp(14px,2vw,24px);
-    padding-inline-end:min(12vw,calc(var(--f-control-height,44px) + var(--f-space-4,16px)));
+    padding-inline-end:var(--f-disclosure-content-inset-end,min(12vw,calc(var(--f-control-height,44px) + var(--f-space-4,16px))));
     line-height:1.6;
     overflow-wrap:anywhere;
 }

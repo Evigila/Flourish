@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { initializeDisclosureGroups } from '../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/disclosure-group.js';
 
@@ -67,4 +68,9 @@ test('bulk disclosure actions preserve initial state, scope changes, and initial
     assert.deepEqual(faq.states(), [true, true, true]);
     faq.dispatch(faq.action('collapse'));
     assert.deepEqual(faq.states(), [false, false, false]);
+});
+
+test('disclosure content exposes an inline-end inset override and retains the default indent', async () => {
+    const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/controls.css', import.meta.url), 'utf8');
+    assert.match(css, /\.f-disclosure-content\s*\{[^}]*padding-inline-end:\s*var\(--f-disclosure-content-inset-end,\s*min\(12vw,\s*calc\(var\(--f-control-height,\s*44px\)\s*\+\s*var\(--f-space-4,\s*16px\)\)\)\);/);
 });
