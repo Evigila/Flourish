@@ -7,7 +7,8 @@
 
     --f-primary-light: var(--f-text-light);
     --f-accent-light: var(--f-amethyst-75);
-    --f-checkbox-checked-ink: var(--f-amethyst-25);
+    --f-checkbox-checked-surface: var(--f-accent);
+    --f-checkbox-checked-pressed-surface: var(--f-primary-button-click);
     --f-primary-dark: #E0E0E0;
     --f-accent-dark: var(--f-amethyst-25);
     --f-presentation-showcase-selected-surface: var(--f-amethyst-0);
@@ -48,7 +49,6 @@
     --f-text: var(--f-surface-light);
     --f-muted: #BDBDBD;
     --f-border: #858585;
-    --f-checkbox-checked-ink: var(--f-amethyst-75);
     --f-display-board: #303030;
     --f-secondary-navigation-surface: initial;
     --f-secondary-navigation-preview: initial;
@@ -70,7 +70,6 @@
         --f-text: var(--f-surface-light);
         --f-muted: #BDBDBD;
         --f-border: #858585;
-        --f-checkbox-checked-ink: var(--f-amethyst-75);
         --f-display-board: #303030;
         --f-secondary-navigation-surface: initial;
         --f-secondary-navigation-preview: initial;

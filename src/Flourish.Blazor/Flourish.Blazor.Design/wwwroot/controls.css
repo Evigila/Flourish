@@ -87,8 +87,8 @@
 .f-form-actions{display:grid;grid-template-columns:repeat(var(--f-action-columns,2),minmax(0,1fr));gap:0;margin-top:44px;width:100%;min-width:0;border-radius:16px;overflow:hidden;background:transparent;color:var(--f-text);grid-column:1/-1}
 .f-checkbox-label{display:inline-flex;min-height:var(--f-control-height,44px);align-items:center;gap:12px;font:400 var(--f-type-body,14px)/1.55 var(--f-font,sans-serif);color:var(--f-text);cursor:pointer}
 .f-checkbox{box-sizing:border-box;display:grid;width:var(--f-control-height,44px);height:var(--f-control-height,44px);flex:0 0 var(--f-control-height,44px);padding:0;margin:0;place-content:center;appearance:none;background:var(--f-surface);border:1px solid var(--f-border);border-radius:var(--f-choice-radius,9px);color:var(--f-accent-ink);cursor:pointer}
-.f-checkbox:checked{background:var(--f-primary);border-color:var(--f-border)}
-.f-checkbox:checked::before{content:"✓";color:var(--f-checkbox-checked-ink,currentColor);font:800 17px/1 var(--f-font,sans-serif)}
+.f-checkbox:checked{background:var(--f-checkbox-checked-surface,var(--f-primary));border-color:var(--f-checkbox-checked-surface,var(--f-border))}
+.f-checkbox:checked::before{content:"✓";font:800 17px/1 var(--f-font,sans-serif)}
 .f-disabled{color:var(--f-muted);cursor:not-allowed}
 .f-checkbox:disabled{opacity:.55;cursor:not-allowed}
 .f-toggle{display:inline-flex;align-items:center;gap:12px;min-height:var(--f-control-height,44px);padding:8px 0;border:0;border-radius:12px;color:var(--f-text);background:transparent;font-weight:400;cursor:pointer;text-align:start}
@@ -222,6 +222,7 @@
 .f-bottom-sheet .f-dialog-header{width:100%;max-width:none;margin-inline:0;padding-inline:max(var(--f-page-gutter,24px),calc((100% - 960px)/2 + var(--f-page-gutter,24px)))}
 
 /* Pressed feedback is distinct from hover and persistent selection. */
-.f-checkbox:active:not(:disabled){background:var(--f-target-click)}.f-checkbox:checked:active:not(:disabled){background:var(--f-primary-click)}
+.f-checkbox:active:not(:disabled){background:var(--f-target-click)}
+.f-checkbox:checked:active:not(:disabled){background:var(--f-checkbox-checked-pressed-surface,var(--f-primary-click))}
 .f-menu-trigger:active:not(:disabled):not([aria-disabled="true"]){background:var(--f-target-click);border-color:var(--f-border)}
 .f-menu-item:active:not(:disabled):not([aria-disabled="true"]){background:var(--f-target-click)}

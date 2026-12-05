@@ -1182,8 +1182,13 @@ test("Amethyst keeps common surfaces and text neutral and reserves purple for in
     readFile(join(designCssRoot, "controls.css"), "utf8")
   ]);
   assert.match(entry, /@import url\('\.\/amethyst\.css'\)/);
-  assert.equal(property(blockFor(controls, ".f-checkbox:checked::before"), "color"),
-    "var(--f-checkbox-checked-ink,currentColor)");
+  const checked = blockFor(controls, ".f-checkbox:checked");
+  assert.equal(property(checked, "background"), "var(--f-checkbox-checked-surface,var(--f-primary))");
+  assert.equal(property(checked, "border-color"), "var(--f-checkbox-checked-surface,var(--f-border))");
+  assert.equal(property(blockFor(controls, ".f-checkbox:checked:active:not(:disabled)"), "background"),
+    "var(--f-checkbox-checked-pressed-surface,var(--f-primary-click))");
+  assert.equal(property(blockFor(controls, ".f-checkbox"), "color"), "var(--f-accent-ink)");
+  assert.equal(property(blockFor(controls, ".f-checkbox:checked::before"), "color"), undefined);
   const palette = declarations(blockFor(amethyst, ".f-root.f-palette-amethyst"));
   for (const [stop, hex] of Object.entries({ 0: "#F1E9FB", 25: "#CDB3EF", 50: "#9A6FD6", 75: "#6A3FAE", 100: "#2E1856" }))
     assert.equal(palette.get(`--f-amethyst-${stop}`), hex);
@@ -1223,14 +1228,15 @@ test("Amethyst keeps common surfaces and text neutral and reserves purple for in
     const accent = color(mode === "light" ? "#6A3FAE" : "#CDB3EF");
     for (const role of ["accent", "accent-text", "selection-surface", "primary-button-surface"])
       assert.deepEqual(color(roles.get(`--f-${role}`)), accent);
-    assert.deepEqual(color(roles.get("--f-checkbox-checked-ink")), color(mode === "light" ? "#CDB3EF" : "#6A3FAE"));
+    assert.deepEqual(color(roles.get("--f-checkbox-checked-surface")), accent);
+    assert.deepEqual(color(roles.get("--f-checkbox-checked-pressed-surface")), color(roles.get("--f-primary-button-click")));
     for (const [foreground, background, minimum = 4.5] of [
       ["text", "canvas"], ["text", "surface-preview"], ["text", "surface-click"], ["muted", "display-board"],
       ["surface", "primary"], ["surface", "accent"], ["surface", "primary-preview"], ["surface", "primary-click"],
       ["surface", "primary-button-surface"], ["surface", "primary-button-preview"], ["surface", "primary-button-click"],
       ["quiet-text", "surface"], ["field-focus-label", "surface"], ["accent-text", "surface"],
       ["selection-ink", "selection-surface"], ["table-header-ink", "table-header-surface"],
-      ["checkbox-checked-ink", "primary", 3], ["checkbox-checked-ink", "primary-click", 3],
+      ["accent-ink", "checkbox-checked-surface", 3], ["accent-ink", "checkbox-checked-pressed-surface", 3],
       ["surface-light", "warning-strong"], ["info-text", "surface"], ["accent", "canvas", 3], ["border", "surface", 3]
     ]) {
       const values = [luminance(foreground), luminance(background)];
