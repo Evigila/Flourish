@@ -726,8 +726,8 @@ test("hover, press and persistent selections keep distinct cascade outcomes", as
 
   const primaryHover = one("controls", "Primary button hover", rule => hasSelector(rule, ".f-button-primary:hover"));
   const primaryPress = one("controls", "Primary button press", rule => hasSelector(rule, ".f-button-primary:active"));
-  assert.equal(property(primaryHover.body, "background"), "var(--f-primary-preview)");
-  assert.equal(property(primaryPress.body, "background"), "var(--f-primary-click)");
+  assert.equal(property(primaryHover.body, "background"), "var(--f-primary-button-preview,var(--f-primary-preview))");
+  assert.equal(property(primaryPress.body, "background"), "var(--f-primary-button-click,var(--f-primary-click))");
   const controlRules = rules(source.controls);
   assert.ok(controlRules.findIndex(rule => rule.selector === primaryPress.selector) > controlRules.findIndex(rule => rule.selector === primaryHover.selector),
     "Primary press does not win the equal-specificity cascade.");
@@ -1089,7 +1089,7 @@ test("default reading, selected and preview foregrounds stay readable in both mo
 });
 
 
-test("Amethyst uses the supplied swatches and preserves readable shared roles in light and dark mode", async () => {
+test("Amethyst keeps common surfaces and text neutral and reserves purple for interactive emphasis", async () => {
   const [foundation, amethyst, entry] = await Promise.all([
     readFile(foundationPath, "utf8"),
     readFile(amethystPath, "utf8"),
@@ -1125,11 +1125,21 @@ test("Amethyst uses the supplied swatches and preserves readable shared roles in
     }
     if (mode === "light") {
       for (const role of ["canvas", "surface", "chrome", "secondary-navigation-surface"])
-        assert.deepEqual(color(roles.get(`--f-${role}`)), color("#F1E9FB"));
+        assert.deepEqual(color(roles.get(`--f-${role}`)), color("#FFFFFF"));
     }
+    for (const role of ["canvas", "surface", "chrome", "text", "muted", "border", "display-board",
+      "surface-preview", "surface-click", "primary", "quiet-text", "field-focus-label", "table-header-surface"]) {
+      const channels = color(roles.get(`--f-${role}`));
+      assert.ok(channels.every(channel => channel === channels[0]), `${mode} --f-${role} must be neutral.`);
+    }
+    const accent = color(mode === "light" ? "#6A3FAE" : "#CDB3EF");
+    for (const role of ["accent", "accent-text", "selection-surface", "primary-button-surface"])
+      assert.deepEqual(color(roles.get(`--f-${role}`)), accent);
     for (const [foreground, background, minimum = 4.5] of [
       ["text", "canvas"], ["text", "surface-preview"], ["text", "surface-click"], ["muted", "display-board"],
       ["surface", "primary"], ["surface", "accent"], ["surface", "primary-preview"], ["surface", "primary-click"],
+      ["surface", "primary-button-surface"], ["surface", "primary-button-preview"], ["surface", "primary-button-click"],
+      ["quiet-text", "surface"], ["field-focus-label", "surface"], ["accent-text", "surface"],
       ["selection-ink", "selection-surface"], ["table-header-ink", "table-header-surface"],
       ["surface-light", "warning-strong"], ["info-text", "surface"], ["accent", "canvas", 3], ["border", "surface", 3]
     ]) {
@@ -1165,10 +1175,12 @@ test("Sidebar preserves every standard Button variant and Primary labels stay re
     const resolveColor = input => {
       const visited = new Set();
       while (input?.startsWith("var(")) {
-        const key = input.slice(4, -1);
+        const args = input.slice(4, -1);
+        const comma = args.indexOf(",");
+        const key = (comma < 0 ? args : args.slice(0, comma)).trim();
         assert.ok(!visited.has(key), `Circular Button role ${key}.`);
         visited.add(key);
-        input = roles.get(key);
+        input = roles.get(key) ?? (comma < 0 ? undefined : args.slice(comma + 1).trim());
       }
       assert.match(input, /^#[0-9A-F]{6}$/i, "Button paint must resolve through public roles.");
       return input;

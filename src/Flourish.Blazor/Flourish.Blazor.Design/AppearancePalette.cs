@@ -11,8 +11,8 @@ public sealed record AppearancePalette(string Primary, string Accent, string Dar
     public const string DefaultDarkAccent = "#75CBB2";
 
     internal static AppearancePalette Default { get; } = new(DefaultPrimary, DefaultAccent, DefaultDarkPrimary, DefaultDarkAccent);
-    public const string AmethystLightSurface = "#F1E9FB";
-    public static AppearancePalette Amethyst { get; } = new("#2E1856", "#6A3FAE", AmethystLightSurface, "#CDB3EF");
+    public const string AmethystLightSurface = "#FFFFFF";
+    public static AppearancePalette Amethyst { get; } = new("#202020", "#6A3FAE", "#E0E0E0", "#CDB3EF");
 
     public static AppearancePalette Create(string primary, string accent) => Create(primary, accent, Default);
 

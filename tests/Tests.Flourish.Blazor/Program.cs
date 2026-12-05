@@ -135,7 +135,8 @@ Test("Amethyst registration is scoped and retains the palette when the mode chan
     Equal(AppearancePalette.Amethyst.Accent, appearance.Current.Accent);
     appearance.SetTheme(ApplicationTheme.Dark);
     Equal("f-theme-dark f-palette-amethyst", theme.CssClass);
-    Check(theme.CssVariables.Contains("--f-primary-dark:#F1E9FB;--f-accent-dark:#CDB3EF", StringComparison.Ordinal)
+    Equal("#FFFFFF", AppearancePalette.AmethystLightSurface);
+    Check(theme.CssVariables.Contains("--f-primary-dark:#E0E0E0;--f-accent-dark:#CDB3EF", StringComparison.Ordinal)
         && !theme.CssVariables.Contains("--f-chrome-light:", StringComparison.Ordinal),
         "Amethyst must keep its light chrome and dark seeds.");
 });

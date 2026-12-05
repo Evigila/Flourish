@@ -86,7 +86,7 @@
     [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
     .f-multi-select-box[open] > [data-f-field-input]
 )), .f-search:has(> [data-f-field-input]:focus)) {
-    --f-floating-label-ink: var(--f-accent-text,var(--f-accent));
+    --f-floating-label-ink: var(--f-field-focus-label,var(--f-accent-text,var(--f-accent)));
 }
 
 .f-field:has(> .f-field-control [data-f-field-input]:is([aria-invalid="true"],.invalid)) {

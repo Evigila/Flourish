@@ -5,63 +5,76 @@
     --f-amethyst-75: #6A3FAE;
     --f-amethyst-100: #2E1856;
 
-    --f-primary-light: var(--f-amethyst-100);
+    --f-primary-light: var(--f-text-light);
     --f-accent-light: var(--f-amethyst-75);
-    --f-primary-dark: var(--f-amethyst-0);
+    --f-primary-dark: #E0E0E0;
     --f-accent-dark: var(--f-amethyst-25);
-    --f-surface-light: var(--f-amethyst-0);
-    --f-text-light: var(--f-amethyst-100);
+    --f-surface-light: #FFFFFF;
+    --f-text-light: #202020;
     --f-canvas: var(--f-surface-light);
-    --f-muted: color-mix(in srgb, var(--f-amethyst-100) 55%, var(--f-amethyst-75));
-    --f-border: var(--f-amethyst-50);
-    --f-warning-strong: #A64B08;
-    --f-display-board: color-mix(in srgb, var(--f-surface-light) 80%, var(--f-amethyst-25));
+    --f-muted: #595959;
+    --f-border: #858585;
+    --f-display-board: #F4F4F4;
     --f-chrome-light: var(--f-surface-light);
     --f-chrome-preview-light: var(--f-preview-light);
     --f-chrome-click-light: var(--f-click-light);
     --f-secondary-navigation-surface: var(--f-surface-light);
     --f-secondary-navigation-preview: var(--f-preview-light);
     --f-table-header-surface: var(--f-display-board);
-    --f-selection-surface: var(--f-accent-light);
+    --f-selection-surface: var(--f-accent);
     --f-selection-hover: var(--f-preview-light);
-    --f-preview-light: color-mix(in srgb, var(--f-surface-light) 55%, var(--f-amethyst-25));
-    --f-preview-dark: var(--f-amethyst-75);
-    --f-click-light: var(--f-amethyst-25);
-    --f-click-dark: var(--f-amethyst-100);
+    --f-preview-light: #F0F0F0;
+    --f-preview-dark: #383838;
+    --f-click-light: #E4E4E4;
+    --f-click-dark: #161616;
+    --f-quiet-text: var(--f-text);
+    --f-field-focus-label: var(--f-muted);
 
-    --f-amethyst-dark-canvas: color-mix(in srgb, var(--f-amethyst-100) 65%, black);
-    --f-amethyst-dark-preview: color-mix(in srgb, var(--f-amethyst-100) 84%, var(--f-amethyst-25));
-    --f-amethyst-dark-click: color-mix(in srgb, var(--f-amethyst-100) 70%, var(--f-amethyst-50));
+    --f-primary-button-surface: var(--f-accent);
+    --f-primary-button-preview: color-mix(in srgb, var(--f-amethyst-75) 70%, var(--f-amethyst-100));
+    --f-primary-button-click: var(--f-amethyst-100);
+    --f-accent-click: var(--f-primary-button-click);
+    --f-amethyst-dark-button-click: color-mix(in srgb, var(--f-amethyst-25) 70%, var(--f-amethyst-50));
 }
 
 .f-root.f-palette-amethyst.f-theme-dark {
-    --f-canvas: var(--f-amethyst-dark-canvas);
-    --f-surface: var(--f-amethyst-100);
+    --f-canvas: #181818;
+    --f-surface: #262626;
     --f-text: var(--f-surface-light);
-    --f-muted: var(--f-amethyst-25);
-    --f-display-board: var(--f-amethyst-dark-preview);
+    --f-muted: #BDBDBD;
+    --f-border: #858585;
+    --f-display-board: #303030;
     --f-secondary-navigation-surface: initial;
     --f-secondary-navigation-preview: initial;
     --f-table-header-ink: var(--f-text);
+    --f-selection-ink: var(--f-surface);
     --f-selection-hover: var(--f-preview-dark);
-    --f-preview-light: var(--f-surface-light);
-    --f-preview-dark: var(--f-amethyst-dark-preview);
-    --f-click-dark: var(--f-amethyst-dark-click);
+    --f-preview-light: #EDEDED;
+    --f-preview-dark: #363636;
+    --f-click-light: #C9C9C9;
+    --f-click-dark: #444444;
+    --f-primary-button-preview: var(--f-amethyst-0);
+    --f-primary-button-click: var(--f-amethyst-dark-button-click);
 }
 
 @media (prefers-color-scheme: dark) {
     .f-root.f-palette-amethyst.f-theme-system {
-        --f-canvas: var(--f-amethyst-dark-canvas);
-        --f-surface: var(--f-amethyst-100);
+        --f-canvas: #181818;
+        --f-surface: #262626;
         --f-text: var(--f-surface-light);
-        --f-muted: var(--f-amethyst-25);
-        --f-display-board: var(--f-amethyst-dark-preview);
+        --f-muted: #BDBDBD;
+        --f-border: #858585;
+        --f-display-board: #303030;
         --f-secondary-navigation-surface: initial;
         --f-secondary-navigation-preview: initial;
         --f-table-header-ink: var(--f-text);
+        --f-selection-ink: var(--f-surface);
         --f-selection-hover: var(--f-preview-dark);
-        --f-preview-light: var(--f-surface-light);
-        --f-preview-dark: var(--f-amethyst-dark-preview);
-        --f-click-dark: var(--f-amethyst-dark-click);
+        --f-preview-light: #EDEDED;
+        --f-preview-dark: #363636;
+        --f-click-light: #C9C9C9;
+        --f-click-dark: #444444;
+        --f-primary-button-preview: var(--f-amethyst-0);
+        --f-primary-button-click: var(--f-amethyst-dark-button-click);
     }
 }
