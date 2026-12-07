@@ -483,6 +483,7 @@ for (const candidate of browserPaths) {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 if (browserPath) {
+    const standardControlSize = 44;
     async function expandCss(url) {
         const css = await fs.readFile(url, 'utf8');
         const imports = [...css.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*;/g)];
@@ -958,7 +959,7 @@ if (browserPath) {
         fixedViewport(measurements);
         assert.equal(measurements.headerHeight, 0);
         assert.equal(measurements.stageTop, 0);
-        assert.equal(measurements.floatingHeight, 48);
+        assert.equal(measurements.floatingHeight, standardControlSize);
         assert.equal(measurements.floatingPosition, 'absolute');
         assert.equal(measurements.floatingTop, 16);
         assert.equal(measurements.floatingRight, 16);
@@ -1023,6 +1024,7 @@ if (browserPath) {
             assert.notEqual(result.initial.display,'none');
             assert.equal(result.initial.label,'Language');
             assert.equal(result.initial.icon,'language');
+            assert.equal(result.initial.height, standardControlSize);
             assert.deepEqual(result.initial.options.map(option=>option.value),['pt-BR','en-US','zh-CN']);
             assert.equal(result.initial.options.filter(option=>option.selected).length,1);
             assert.equal(result.initial.value,'pt-BR');
@@ -1030,8 +1032,7 @@ if (browserPath) {
             assert.deepEqual(result.selected.changes,['en-US']);
             if (mode !== 'Classic fallback') {
                 assert.equal(result.initial.appearance,'base-select');
-                assert.equal(result.initial.width,48);
-                assert.equal(result.initial.height,48);
+                assert.equal(result.initial.width, standardControlSize);
                 assert.equal(result.opened.open,true);
                 assert.ok(Number.parseFloat(result.opened.width)<result.opened.viewport/2,'The native icon picker stretched to the viewport.');
                 assert.ok(result.opened.options.every(option=>option.width>0&&option.height>0),'Native options did not enter the browser picker.');
@@ -1148,10 +1149,10 @@ if (browserPath) {
         const measurements = await browserFixture(fixedSurface(preferences, 2, '<p>Short content</p><form method="post"><button id="final-submit" type="submit" class="f-button">Continue</button></form>'), surfaceMeasurement + 'return measure();', { height:viewport768WindowHeight });
         fixedViewport(measurements);
         assert.equal(measurements.viewport, 768);
-        assert.equal(measurements.headerHeight, 48);
+        assert.equal(measurements.headerHeight, standardControlSize);
         assert.equal(measurements.floatingHeight, 0);
-        assert.equal(measurements.bandHeight, 720);
-        assert.equal(measurements.stageScrollHeight, 720);
+        assert.equal(measurements.bandHeight, measurements.viewport - standardControlSize);
+        assert.equal(measurements.stageScrollHeight, measurements.viewport - standardControlSize);
         assert.equal(measurements.bandPadding, '48px');
     });
     for (const [name, header] of [['omitted fragment', null], ['empty fragment', '']]) {
