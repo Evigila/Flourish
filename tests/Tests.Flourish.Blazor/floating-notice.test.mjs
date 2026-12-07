@@ -3,8 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
 const location = new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/', import.meta.url);
-const code = await readFile(new URL('patterns/floating-notice.js',location),'utf8');
-const { initializeFloatingNotices } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { initializeFloatingNotices } = await import(new URL('patterns/floating-notice.js', location));
 
 function fixture() {
     const frames = [], bars = [], observers = [], raf = new Map(), listeners = new Map();
@@ -393,24 +392,18 @@ test('a cancelled exit callback cannot finish a later exit of the same message',
 });
 
 test('static hidden feedback participates on reveal and releases the original bar on hide and removal', async () => {
-    const entry = await readFile(new URL('primitives/input-behaviors.js',location),'utf8');
     const f = fixture(), bar = f.bar(), root = f.notice();
     root.firstElementChild.hidden = true;
-    const url = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
-    const stubs = url('export const attachAccessFormSpacing=()=>{},detachAccessFormSpacing=()=>{},initializePopups=()=>{},initializePresentationProgress=()=>{},initializeShellHeaders=()=>{},initializePrimaryNavigationPreviews=()=>{}');
-    const bootstrap = entry.replace(/from '[^']+';/g,'from "' + stubs + '";')
-        .replace(/import\('\.\.\/patterns\/floating-notice\.js'\)/,'import("' + url(code) + '")');
     const savedDoc = globalThis.document, savedObserver = globalThis.MutationObserver;
     globalThis.document = f.doc;
     globalThis.MutationObserver = class { observe() {} };
     try {
-        await import(url(bootstrap));
+        await import(new URL('primitives/input-behaviors.js', location));
         await new Promise(resolve => setImmediate(resolve));
     } finally {
         globalThis.document = savedDoc;
         globalThis.MutationObserver = savedObserver;
     }
-    initializeFloatingNotices(root);
     assert.equal(f.observers.length,2);
     assert.equal(bar.hasAttribute('data-f-notice-docked'),false);
     root.firstElementChild.hidden = false; f.flush();
@@ -423,7 +416,8 @@ test('static hidden feedback participates on reveal and releases the original ba
     assert.equal(bar.hasAttribute('data-f-notice-docked'),false);
     assert.equal(bar.style.getPropertyValue('--f-notice-width'),'');
     f.frames.length = 0; f.flush();
-    assert.deepEqual([...f.listeners.keys()].sort(),['enhancedload','focusin','input'],'only the permanent input initializer remains');
+    assert.deepEqual([...f.listeners.keys()].sort(), ['enhancedload', 'focusin', 'input', 'keydown', 'pointerdown'],
+        'Only the input bootstrap and its delegated popup listeners remain');
     assert.ok(f.observers.every(item => item.closed));
 });
 

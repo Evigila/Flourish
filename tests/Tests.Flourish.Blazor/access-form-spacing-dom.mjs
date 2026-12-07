@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 
 let checks = 0;
 const check = (name, run) => { run(); checks++; process.stdout.write(`PASS ${name}\n`); };
@@ -47,12 +46,8 @@ globalThis.MutationObserver = class {
     disconnect() { this.disconnected = true; }
 };
 globalThis.getComputedStyle = node => ({ rowGap: node.rowGap, position: node.position });
-const moduleRoot = '../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/';
-const controlsCode = await readFile(new URL(moduleRoot + 'controls.js', import.meta.url), 'utf8');
-const originCode = await readFile(new URL(moduleRoot + 'primitives/interaction-origin.js', import.meta.url), 'utf8');
-const url = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
-const controlsUrl = url(controlsCode.replace(/(["'])\.\/primitives\/interaction-origin\.js\1/, JSON.stringify(url(originCode))));
-const { attachAccessFormSpacing, detachAccessFormSpacing } = await import(controlsUrl);
+const frameworkAssets = new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/', import.meta.url);
+const { attachAccessFormSpacing, detachAccessFormSpacing } = await import(new URL('controls.js', frameworkAssets));
 const space = node => Number.parseFloat(node.style.getPropertyValue('--f-access-action-label-gap'));
 function field(height = 26.35) {
     const label = new Element(['f-field-label']); label.height = height;
@@ -127,13 +122,7 @@ await checkAsync('The native input entry discovers SSR forms, survives document 
     const f = nativeFixture();
     globalThis.document = { defaultView: { addEventListener() {} }, readyState: 'complete', roots: [f.root], documentElement: {}, addEventListener() {}, querySelectorAll(selector) { return selector.includes(".f-access-form-surface") ? this.roots.filter(root => root.matches(selector)) : []; } };
     const previousCount = resized.length;
-    const nativeCode = await readFile(new URL(moduleRoot + 'primitives/input-behaviors.js', import.meta.url), 'utf8');
-    const progressCode = await readFile(new URL(moduleRoot + 'presentation/progress.js', import.meta.url), 'utf8');
-    await import(url(nativeCode
-        .replace(/(["'])\.\.\/controls\.js\1/, JSON.stringify(controlsUrl))
-        .replace(/(["'])\.\.\/presentation\/progress\.js\1/, JSON.stringify(url(progressCode)))
-        .replace(/(["'])\.\.\/patterns\/header-layout\.js\1/, JSON.stringify(url("export function initializeShellHeaders() {}")))
-        .replace(/(["'])\.\.\/patterns\/primary-navigation-preview\.js\1/, JSON.stringify(url("export function initializePrimaryNavigationPreviews() {}")))));
+    await import(new URL('primitives/input-behaviors.js', frameworkAssets));
     assert.equal(resized.slice(previousCount).filter(observer => observer.observed.includes(f.password.label)).length, 1, "The access form must install exactly one label observer independently of popup observers.");
     assert.equal(space(f.submit), 33.35);
     const scan = mutated.find(observer => observer.target === document.documentElement);

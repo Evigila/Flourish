@@ -1,5 +1,6 @@
-import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+
+const frameworkAssets = new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/', import.meta.url);
 
 let count=0;
 const check=(name,action)=>{ action();count++;process.stdout.write(`PASS ${name}\n`); };
@@ -58,11 +59,7 @@ globalThis.getComputedStyle=node=>{
 globalThis.CSS={escape:value=>value};
 globalThis.HTMLInputElement=Node;
 globalThis.requestAnimationFrame=fn=>{fn();return 1;};globalThis.cancelAnimationFrame=()=>{};
-const code=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/controls.js',import.meta.url),'utf8');
-const originCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/interaction-origin.js',import.meta.url),'utf8');
-const originUrl='data:text/javascript;base64,'+Buffer.from(originCode).toString('base64');
-const controlsUrl='data:text/javascript;base64,'+Buffer.from(code.replace(/(["'])\.\/primitives\/interaction-origin\.js\1/,JSON.stringify(originUrl))).toString('base64');
-const api=await import(controlsUrl);
+const api = await import(new URL('controls.js', frameworkAssets));
 const event=key=>({key,defaultPrevented:false,propagationStopped:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.propagationStopped=true;}});
 const trigger=new Node();const panel=new Node();const first=new Node(),second=new Node();panel.children=[first,second];
 panel.rect={width:200,height:120};trigger.style.setProperty('--f-danger','#ffb4ab');trigger.style.setProperty('--f-body-size','17px');
@@ -167,11 +164,8 @@ check('Display outside interaction closes without taking focus and disposal remo
   api.detachMenu(summary,displayPanel);assert.equal(disclosure.events.get('toggle').length,0);assert.equal(summary.events.get('keydown').length,0);
 });
 
-const dataCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/data.js',import.meta.url),'utf8');
-const selectionCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/multi-select-box.js',import.meta.url),'utf8');
-const selectionUrl='data:text/javascript;base64,'+Buffer.from(selectionCode.replace("'./controls.js'",JSON.stringify(controlsUrl))).toString('base64');
-const selectionApi=await import(selectionUrl);
-const dataApi=await import('data:text/javascript;base64,'+Buffer.from(dataCode.replace("'./multi-select-box.js'",JSON.stringify(selectionUrl))).toString('base64'));
+const selectionApi = await import(new URL('multi-select-box.js', frameworkAssets));
+const dataApi = await import(new URL('data.js', frameworkAssets));
 check('Progressive directory searches declared visible text with culture-aware accents and column boundaries',()=>{
   const rows=[{index:0,cells:{name:'João',country:'Brasil'}},{index:1,cells:{name:'Ana',country:'Portugal'}}];
   assert.deepEqual(dataApi.processDirectory(rows,'JOAO','name',null,false,'pt-BR'),[rows[0]]);
@@ -453,20 +447,7 @@ check('Text selection keeps ordinary replacement but preserves masked carets',()
   delete input.dataset.inputMask;input.dataset.preserveSelection='true';input.emit('focus',{});assert.equal(selections,1);
   api.detachTextSelection(input);assert.equal(input.events.get('focus').length,0);
 });
-const inputBehaviorCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/input-behaviors.js',import.meta.url),'utf8');
-const progressCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/presentation/progress.js',import.meta.url),'utf8');
-const progressUrl='data:text/javascript;base64,'+Buffer.from(progressCode).toString('base64');
-const headerCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/patterns/header-layout.js',import.meta.url),'utf8');
-const headerUrl='data:text/javascript;base64,'+Buffer.from(headerCode).toString('base64');
-const tooltipCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/primary-navigation-item.js',import.meta.url),'utf8');
-const tooltipUrl='data:text/javascript;base64,'+Buffer.from(tooltipCode).toString('base64');
-const previewCode=await fs.readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/patterns/primary-navigation-preview.js',import.meta.url),'utf8');
-const previewUrl='data:text/javascript;base64,'+Buffer.from(previewCode.replace(/(["'])\.\.\/primitives\/primary-navigation-item\.js\1/,JSON.stringify(tooltipUrl))).toString('base64');
-await import('data:text/javascript;base64,'+Buffer.from(inputBehaviorCode
-  .replace(/(["'])\.\.\/controls\.js\1/,JSON.stringify(controlsUrl))
-  .replace(/(["'])\.\.\/presentation\/progress\.js\1/,JSON.stringify(progressUrl))
-  .replace(/(["'])\.\.\/patterns\/header-layout\.js\1/,JSON.stringify(headerUrl))
-  .replace(/(["'])\.\.\/patterns\/primary-navigation-preview\.js\1/,JSON.stringify(previewUrl))).toString('base64'));
+await import(new URL('primitives/input-behaviors.js', frameworkAssets));
 check('Primitive focus selection cannot reselect a masked input through its document listener',()=>{
   const input=new Node();input.type='text';input.value='AB-1234';input.dataset={inputMask:'AA-0000'};let selections=0;input.select=()=>selections++;
   document.activeElement=input;document.emit('focusin',{target:input});assert.equal(selections,0);

@@ -129,11 +129,7 @@ globalThis.MutationObserver = class { constructor(callback) { this.callback = ca
 globalThis.getComputedStyle = node => ({ length: 0, minWidth: node.style.getPropertyValue('min-width') || '0px', maxHeight: node.style.getPropertyValue('max-height') || 'none', getPropertyValue: name => node.style.getPropertyValue(name) });
 globalThis.CSS = { escape: value => value };
 const sourcePath = new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/', import.meta.url);
-const dependency = await fs.readFile(new URL('primitives/interaction-origin.js', sourcePath), 'utf8');
-const dependencyUrl = 'data:text/javascript;base64,' + Buffer.from(dependency).toString('base64');
-const source = await fs.readFile(new URL('controls.js', sourcePath), 'utf8');
-const controlsUrl = 'data:text/javascript;base64,' + Buffer.from(source.replace(/(["'])\.\/primitives\/interaction-origin\.js\1/, JSON.stringify(dependencyUrl))).toString('base64');
-const api = await import(controlsUrl);
+const api = await import(new URL('controls.js', sourcePath));
 const event = (target, key) => ({ target, key, defaultPrevented: false, propagationStopped: false, immediateStopped: false,
     preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.propagationStopped = true; },
     stopImmediatePropagation() { this.immediateStopped = true; this.propagationStopped = true; } });
@@ -399,20 +395,7 @@ await check('The automatic SSR asset enhances a native menu below its real trigg
     owner.setAttribute('data-f-popup','menu'); owner.setAttribute('data-f-popup-dismiss-action','true');
     popup.setAttribute('data-f-popup-panel',''); choice.setAttribute('role','menuitem'); popup.append(choice); owner.append(control,popup);
     document.append(document.body); document.body.append(owner); document.readyState = 'complete';
-    const entry = await fs.readFile(new URL('primitives/input-behaviors.js',sourcePath),'utf8');
-    const progress = await fs.readFile(new URL('presentation/progress.js',sourcePath),'utf8');
-    const progressUrl = 'data:text/javascript;base64,' + Buffer.from(progress).toString('base64');
-    const header = await fs.readFile(new URL('patterns/header-layout.js',sourcePath),'utf8');
-    const headerUrl = 'data:text/javascript;base64,' + Buffer.from(header).toString('base64');
-    const tooltip = await fs.readFile(new URL('primitives/primary-navigation-item.js',sourcePath),'utf8');
-    const tooltipUrl = 'data:text/javascript;base64,' + Buffer.from(tooltip).toString('base64');
-    const preview = await fs.readFile(new URL('patterns/primary-navigation-preview.js',sourcePath),'utf8');
-    const previewUrl = 'data:text/javascript;base64,' + Buffer.from(preview.replace("'../primitives/primary-navigation-item.js'",JSON.stringify(tooltipUrl))).toString('base64');
-    await import('data:text/javascript;base64,' + Buffer.from(entry
-        .replace("'../controls.js'",JSON.stringify(controlsUrl))
-        .replace("'../presentation/progress.js'",JSON.stringify(progressUrl))
-        .replace("'../patterns/header-layout.js'",JSON.stringify(headerUrl))
-        .replace("'../patterns/primary-navigation-preview.js'",JSON.stringify(previewUrl))).toString('base64'));
+    await import(new URL('primitives/input-behaviors.js', sourcePath));
     assert.equal(owner.getAttribute('data-f-enhanced'),'true'); assert.equal(popup.getAttribute('popover'),'manual');
     owner.open = true; owner.emit('toggle',{});
     assert.equal(popup.popoverOpen,true); assert.equal(popup.style.getPropertyValue('position'),'fixed');
@@ -422,8 +405,7 @@ await check('The automatic SSR asset enhances a native menu below its real trigg
     api.detachMenu(control,popup); owner.isConnected = false;
 });
 await check('Circuit selection pointer dismissal honors strength and removes its actual subscription', async () => {
-    const code = await fs.readFile(new URL('primitives/reference-dropdown.js',sourcePath),'utf8');
-    const selection = await import('data:text/javascript;base64,' + Buffer.from(code.replace("'../controls.js'",JSON.stringify(controlsUrl))).toString('base64'));
+    const selection = await import(new URL('primitives/reference-dropdown.js', sourcePath));
     const root = new Node('div'), outside = new Node(); let calls = 0;
     const reference = {invokeMethodAsync:async name => { assert.equal(name,'RequestDismissAsync'); calls++; }};
     selection.attachPopupDismissal(root,reference); selection.attachPopupDismissal(root,reference);
