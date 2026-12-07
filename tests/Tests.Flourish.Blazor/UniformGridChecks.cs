@@ -71,6 +71,7 @@ internal static class UniformGridChecks
             };
             var fixedGrid = Tag(await Render<AppUniformGrid>(parameters), "div", "f-app-uniform-grid");
             Require(Attribute(fixedGrid, "data-f-app-grid-columns") == "5"
+                && Attribute(fixedGrid, "data-f-app-grid-labels") == string.Empty
                 && Attribute(fixedGrid, "style") == "max-width:320px;--f-app-grid-columns:5", "The explicit columns replaced host styles or lost their per-grid value.");
 
             parameters[nameof(AppUniformGrid.Columns)] = null;
@@ -81,9 +82,11 @@ internal static class UniformGridChecks
             parameters[nameof(AppUniformGrid.RowGap)] = 26;
             parameters[nameof(AppUniformGrid.LabelForeground)] = "black";
             parameters[nameof(AppUniformGrid.LabelShadow)] = false;
+            parameters[nameof(AppUniformGrid.ShowLabels)] = false;
             parameters[nameof(AppUniformGrid.OrderStorageKey)] = "test-launcher";
             var customized = Tag(await Render<AppUniformGrid>(parameters), "div", "f-app-uniform-grid");
             Require(Attribute(customized, "data-f-app-grid-label-shadow") == "none"
+                && Attribute(customized, "data-f-app-grid-labels") == "hidden"
                 && Attribute(customized, "data-f-app-grid-order-key") == "test-launcher"
                 && Attribute(customized, "style") == "max-width:320px;--f-app-grid-row-gap:26px;--f-app-grid-label-color:black",
                 "The grid did not keep the requested appearance or reorder scope.");

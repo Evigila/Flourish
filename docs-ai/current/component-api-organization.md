@@ -102,4 +102,4 @@ No Computer Use, real authentication, new dependency, publication or fresh visua
 
 ### AppUniformGrid
 
-Use RowGap for vertical spacing in pixels. LabelForeground takes a CSS color, and LabelShadow controls the title shadow. For static markup, a nonempty OrderStorageKey enables browser-local ordering of direct AppUniformGridButton children with unique ItemKey values. Keep interactive rendering in control of its own child ordering by omitting OrderStorageKey.
+Use RowGap for vertical spacing in pixels. LabelForeground takes a CSS color, and LabelShadow controls the title shadow. Set ShowLabels to false to hide the visual names while retaining button accessibility labels. For static markup, a nonempty OrderStorageKey enables browser-local ordering of direct AppUniformGridButton children with unique ItemKey values. Pointer dragging previews the order immediately and saves it on a valid release. Escape, pointer cancellation and release outside a tile restore the previous order. Drop targets use a solid 4 px outline in the theme accent with a system high-contrast fallback. Keep interactive rendering in control of its own child ordering by omitting OrderStorageKey.

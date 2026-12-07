@@ -2,6 +2,7 @@
 
 <div @attributes="AdditionalAttributes" class="f-app-uniform-grid"
      data-f-app-grid-columns="@Columns" data-f-app-grid-label-shadow="@(!LabelShadow ? "none" : null)"
+     data-f-app-grid-labels="@(!ShowLabels ? "hidden" : null)"
      data-f-app-grid-order-key="@OrderStorageKey" style="@GridStyle">@ChildContent</div>
 
 @code {
@@ -16,6 +17,9 @@
 
     /// <summary>Show an outline shadow behind each app title.</summary>
     [Parameter] public bool LabelShadow { get; set; } = true;
+
+    /// <summary>Show the visual app titles. Each button retains its accessible name when titles are hidden.</summary>
+    [Parameter] public bool ShowLabels { get; set; } = true;
 
     /// <summary>Enables browser-managed sorting for static markup and saves order under this browser-local key.</summary>
     [Parameter] public string? OrderStorageKey { get; set; }

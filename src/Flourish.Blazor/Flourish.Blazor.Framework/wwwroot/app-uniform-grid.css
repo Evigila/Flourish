@@ -1,15 +1,43 @@
+.f-app-uniform-grid[data-f-app-grid-order-key] {
+    position: relative;
+}
+
 .f-app-uniform-grid[data-f-app-grid-order-key] > [data-f-app-grid-item-key] > .f-app-uniform-grid-button:not(:disabled):not([aria-disabled=true]) {
     touch-action: none;
 }
 
 .f-app-uniform-grid-item[data-f-app-grid-dragging] {
-    opacity: .6;
+    position: relative;
+    z-index: 1;
 }
 
-.f-app-uniform-grid > .f-app-uniform-grid-item[data-f-app-grid-drop-target] > .f-app-uniform-grid-button.f-button {
-    outline: 2px dashed Highlight;
+.f-app-uniform-grid-item[data-f-app-grid-dragging] > :is(.f-app-uniform-grid-button, .f-app-uniform-grid-label) {
+    translate: var(--f-app-grid-drag-x, 0px) var(--f-app-grid-drag-y, 0px);
+    opacity: .65;
+    pointer-events: none;
+}
+
+.f-app-uniform-grid-item[data-f-app-grid-dragging] > .f-app-uniform-grid-button,
+.f-app-uniform-grid-item[data-f-app-grid-drop-target]::before {
+    grid-area: 1 / 1;
+}
+
+.f-app-uniform-grid-item[data-f-app-grid-drop-target]::before {
+    content: "";
+    place-self: start center;
+    inline-size: min(100%, 64px);
+    aspect-ratio: 1;
+    border-radius: 18px;
+    outline: 4px solid var(--f-accent, Highlight);
     outline-offset: 2px;
 }
+
+@media (forced-colors: active) {
+    .f-app-uniform-grid-item[data-f-app-grid-drop-target]::before {
+        outline-color: Highlight;
+    }
+}
+
 .f-app-uniform-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
@@ -81,6 +109,10 @@
     max-inline-size: 100%;
     line-height: 1.25;
     overflow-wrap: anywhere;
+}
+
+.f-app-uniform-grid[data-f-app-grid-labels=hidden] > .f-app-uniform-grid-item > .f-app-uniform-grid-label {
+    display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

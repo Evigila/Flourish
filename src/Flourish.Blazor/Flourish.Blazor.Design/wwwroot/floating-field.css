@@ -64,11 +64,11 @@
 
 :is(.f-field:has(> .f-field-control :is(
     :is(input,textarea)[data-f-field-input]:not(:placeholder-shown),
-    select[data-f-field-input]:has(option:checked:not([value=""])),
     [data-f-field-input][data-f-field-filled="true"]:not(input,textarea,select),
     [data-f-field-input]:is(:focus,:open,[aria-expanded="true"]),
     .f-multi-select-box[open] > [data-f-field-input]
-)), .f-search:has(> [data-f-field-input]:is(:focus,:not(:placeholder-shown)))) {
+)), .f-field:has(> .f-field-control select[data-f-field-input] option:checked:not([value=""])),
+    .f-search:has(> [data-f-field-input]:is(:focus,:not(:placeholder-shown)))) {
     --f-floating-label-block: 1px;
     --f-floating-label-size: 12px;
     --f-floating-label-line: var(--f-surface);

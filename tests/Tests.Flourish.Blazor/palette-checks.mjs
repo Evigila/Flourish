@@ -21,9 +21,11 @@ test("outlined fields track live values and open pickers with an inset focus str
     rule.selector.endsWith("> .f-field-label") && property(rule.body, "position") === "absolute");
   assert.equal(property(label.body, "inset-block-start"), "var(--f-floating-label-block)");
   assert.equal(property(label.body, "pointer-events"), "none");
-  assert.match(css, /:not\(:placeholder-shown\)/);
-  assert.match(css, /option:checked:not\(\[value=""\]\)/);
-  assert.match(css, /\[aria-expanded="true"\]/);
+  const raised = matchingRule(css, "raised floating label", rule =>
+    property(rule.body, "--f-floating-label-block") === "1px");
+  assert.match(raised.selector, /:not\(:placeholder-shown\)/);
+  assert.match(raised.selector, /\.f-field:has\(> \.f-field-control select\[data-f-field-input\] option:checked:not\(\[value=""\]\)\)/);
+  assert.match(raised.selector, /\[aria-expanded="true"\]/);
   const focus = matchingRule(css, "control border focus", rule =>
     property(rule.body, "box-shadow") === "inset 0 0 0 1px var(--f-accent)");
   assert.equal(property(focus.body, "border-color"), "var(--f-accent)");
