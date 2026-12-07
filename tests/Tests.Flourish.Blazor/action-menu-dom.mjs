@@ -427,6 +427,20 @@ await check('Native focus-open notices and service menus preserve keyboard entry
     assert.equal(popup.popoverOpen,true);dispatchClick(close);await Promise.resolve();assert.equal(popup.popoverOpen,false);
     api.detachMenu(control,popup);assert.equal(control.events.get('focus').length,0);
 });
+const [interactionOriginSource, controlsSource, progressSource] = await Promise.all([
+    fs.readFile(new URL('primitives/interaction-origin.js', sourcePath), 'utf8'),
+    fs.readFile(new URL('controls.js', sourcePath), 'utf8'),
+    fs.readFile(new URL('presentation/progress.js', sourcePath), 'utf8')
+]);
+const controller = interactionOriginSource.replace(/^export /gm, '')
+    + controlsSource.replace(/^import[^\r\n]+[\r\n]+/gm, '').replace(/^export /gm, '');
+const progressController = `const progressApi=(()=>{${progressSource.replace(/^export /gm, '')};return {initializePresentationProgress};})();`;
+await check('The browser fixture controller binds its DOM-independent exports', () => {
+    const exports = new Function(`${controller}${progressController}
+        return [rememberInvoker, resolveInvoker, initializePopups, progressApi.initializePresentationProgress];`)();
+    assert.ok(exports.every(entry => typeof entry === 'function'));
+});
+
 let browserChecksSkipped = 0;
 const browserPaths = process.argv.includes('--dom-only') ? [] : [process.env.FLOURISH_HEADLESS_BROWSER,
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -453,10 +467,6 @@ if (browserPath) {
     const frameworkCss = await expandCss(new URL('framework.css', sourcePath));
     const designCss = await expandCss(new URL('../../Flourish.Blazor.Design/wwwroot/design.css', sourcePath));
     const css = frameworkCss + designCss;
-    const controller = dependency.replace(/^export /gm, '')
-        + source.replace(/^import[^\r\n]+[\r\n]+/gm, '').replace(/^export /gm, '');
-    const progressSource = await fs.readFile(new URL('presentation/progress.js', sourcePath), 'utf8');
-    const progressController = `const progressApi=(()=>{${progressSource.replace(/^export /gm, '')};return {initializePresentationProgress};})();`;
     async function browserFixture(markup, measure, { width=1280, height=900, style='' } = {}) {
         // Windows Edge can hand off to another process and close its launcher before
         // --dump-dom writes stdout. Use the same isolated DevTools session as native
