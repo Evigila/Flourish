@@ -1,11 +1,22 @@
 [
   {
-    "version": "1.4.16-preview",
+    "version": "1.4.17-preview",
     "changeKeys": []
+  },
+  {
+    "version": "1.4.16-release",
+    "changeKeys": [
+      "Key.ChangeLog_AmethystAndTypography1415",
+      "Key.ChangeLog_FloatingFieldsAndControls1415",
+      "Key.ChangeLog_HeaderAndContainers1415",
+      "Key.ChangeLog_PresentationComponents1415",
+      "Key.ChangeLog_AppGridSorting1415"
+    ]
   },
   {
     "version": "1.4.15-release",
     "changeKeys": [
+      "Key.ChangeLog_Unpublished1415",
       "Key.ChangeLog_AmethystAndTypography1415",
       "Key.ChangeLog_FloatingFieldsAndControls1415",
       "Key.ChangeLog_HeaderAndContainers1415",

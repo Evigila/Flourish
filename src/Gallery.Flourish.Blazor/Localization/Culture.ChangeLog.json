@@ -1,4 +1,9 @@
 {
+  "ChangeLog_Unpublished1415": {
+    "en-US": "The v1.4.15-release tag exists. A browser test harness failure in CI prevented publication to NuGet.",
+    "zh-CN": "已创建 v1.4.15-release 标签。由于 CI 中的浏览器测试工具失败，该版本未发布到 NuGet。",
+    "pt-BR": "A tag v1.4.15-release existe. Uma falha na infraestrutura de testes de navegador da integração contínua impediu a publicação no NuGet."
+  },
   "ChangeLog_AmethystAndTypography1415": {
     "en-US": "Use the optional Amethyst palette for purple interactive accents and checked checkbox backgrounds. Blazor Design defaults to Google Sans Flex with Noto Sans fallbacks.",
     "zh-CN": "可选的 Amethyst 配色为交互元素和选中的复选框背景提供紫色强调。Blazor Design 默认使用 Google Sans Flex，并以 Noto Sans 字体作为后备。",
