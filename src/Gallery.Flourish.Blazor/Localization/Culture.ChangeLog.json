@@ -1,4 +1,29 @@
 {
+  "ChangeLog_AmethystAndTypography1415": {
+    "en-US": "Use the optional Amethyst palette for purple interactive accents and checked checkbox backgrounds. Blazor Design defaults to Google Sans Flex with Noto Sans fallbacks.",
+    "zh-CN": "可选的 Amethyst 配色为交互元素和选中的复选框背景提供紫色强调。Blazor Design 默认使用 Google Sans Flex，并以 Noto Sans 字体作为后备。",
+    "pt-BR": "Use a paleta opcional Amethyst para detalhes roxos em elementos interativos e no fundo de caixas marcadas. O Blazor Design usa Google Sans Flex por padrão e Noto Sans como fonte alternativa."
+  },
+  "ChangeLog_FloatingFieldsAndControls1415": {
+    "en-US": "Use floating labels on outlined fields, including native selects with a selected value. Buttons and inputs share a 44px default height. Buttons can reveal a trailing arrow on hover or keyboard focus.",
+    "zh-CN": "描边输入框使用浮动标签，已选值的原生下拉框同样适用。按钮和输入框默认高度均为 44px，按钮可在悬停或键盘聚焦时显示尾部箭头。",
+    "pt-BR": "Campos contornados usam rótulos flutuantes, inclusive seletores nativos com valor selecionado. Botões e campos têm altura padrão de 44 px. Botões podem revelar uma seta no fim ao passar o ponteiro ou receber foco pelo teclado."
+  },
+  "ChangeLog_HeaderAndContainers1415": {
+    "en-US": "Choose small, medium or large centered containers. Configure header branding, structured service menus and interactive breadcrumbs for the compact page heading.",
+    "zh-CN": "居中容器提供小、中、大三种宽度。可配置顶部栏品牌、结构化服务菜单，以及紧凑标题中的交互式面包屑。",
+    "pt-BR": "Escolha contêineres centralizados pequenos, médios ou grandes. Configure a marca do cabeçalho, menus de serviços estruturados e navegação por caminho interativa no título compacto da página."
+  },
+  "ChangeLog_PresentationComponents1415": {
+    "en-US": "Build presentation pages with selectable showcases, horizontal card tracks, contour effects, grouped disclosures and scroll-triggered reveal animations.",
+    "zh-CN": "展示页可使用可切换的展示组件、横向卡片列表、等高线效果、分组折叠面板和滚动浮入动画。",
+    "pt-BR": "Monte páginas de apresentação com destaques selecionáveis, faixas horizontais de cartões, efeitos de curvas de nível, painéis expansíveis agrupados e animações de entrada ao rolar."
+  },
+  "ChangeLog_AppGridSorting1415": {
+    "en-US": "Customize launcher row spacing and label appearance or hide the labels. Drag tiles to preview and save their order when an order storage key is supplied.",
+    "zh-CN": "启动器支持调整行间距和应用名称样式，也可隐藏名称。提供排序存储键后，可拖拽应用图标预览并保存顺序。",
+    "pt-BR": "Personalize o espaçamento entre linhas e a aparência dos rótulos do menu de aplicativos ou oculte os rótulos. Arraste os itens para visualizar e salvar a ordem quando uma chave de armazenamento estiver configurada."
+  },
   "ChangeLog_Unpublished1413": {
     "en-US": "The 1.4.13-release tag did not produce NuGet packages because a browser hover check failed in CI.",
     "zh-CN": "1.4.13-release 标签的浏览器悬停检查未通过 CI 验证，该版本未发布到 NuGet。",
