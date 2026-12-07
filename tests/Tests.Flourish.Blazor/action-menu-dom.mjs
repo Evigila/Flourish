@@ -441,6 +441,35 @@ await check('The browser fixture controller binds its DOM-independent exports', 
     assert.ok(exports.every(entry => typeof entry === 'function'));
 });
 
+function textLineOffsets(rectangles, controlCenter) {
+    const lines = [];
+    for (const rect of rectangles) {
+        if (rect.right <= rect.left || rect.bottom <= rect.top) continue;
+        // A mixed-script line can contain several fragments with different font metrics.
+        const line = lines.find(anchor => {
+            const overlap = Math.min(anchor.bottom, rect.bottom) - Math.max(anchor.top, rect.top);
+            const shorterHeight = Math.min(anchor.bottom - anchor.top, rect.bottom - rect.top);
+            return overlap > shorterHeight / 2;
+        });
+        if (line) {
+            line.left = Math.min(line.left, rect.left);
+            line.right = Math.max(line.right, rect.right);
+        } else {
+            lines.push({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
+        }
+    }
+    return lines.map(line => (line.left + line.right) / 2 - controlCenter);
+}
+
+await check('Text offsets center the union of each visual line and still expose a displaced line', () => {
+    const fragments = [
+        { left: 10, right: 30, top: 0, bottom: 20 },
+        { left: 30, right: 70, top: -2, bottom: 22 },
+        { left: 22, right: 68, top: 16, bottom: 36 }
+    ];
+    assert.deepEqual(textLineOffsets(fragments, 40), [0, 5]);
+});
+
 let browserChecksSkipped = 0;
 const browserPaths = process.argv.includes('--dom-only') ? [] : [process.env.FLOURISH_HEADLESS_BROWSER,
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -844,11 +873,11 @@ if (browserPath) {
                 + "return (await Promise.all([document.fonts.load('650 14px Google Sans Flex',sample),document.fonts.load('650 14px Noto Sans SC',sample)])).map(faces=>faces.length>0);})()");
             async function measure(size) {
                 await evaluate("document.body.style.setProperty('--f-type-body',"+JSON.stringify(size+'px')+")");
-                return evaluate("Array.from(document.querySelectorAll('.button-row'),row=>Array.from(row.children,control=>{"
+                return evaluate("(()=>{" + textLineOffsets.toString() + ";return Array.from(document.querySelectorAll('.button-row'),row=>Array.from(row.children,control=>{"
                     + "const label=control.firstElementChild??control,box=control.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);"
-                    + "const lines=Array.from(range.getClientRects(),line=>line.x+line.width/2-(box.x+box.width/2));"
+                    + "const lines=textLineOffsets(range.getClientRects(),box.x+box.width/2);"
                     + "const style=getComputedStyle(label),labelBox=label.getBoundingClientRect();"
-                    + "return {height:box.height,labelHeight:labelBox.height,lines,trim:style.textBoxTrim,alignment:style.textAlign};}))");
+                    + "return {height:box.height,labelHeight:labelBox.height,lines,trim:style.textBoxTrim,alignment:style.textAlign};}));})()");
             }
             const size14=await measure(14), size17=await measure(17);
             const contextual = await evaluate("Object.fromEntries(['menu','structured','brand','sort'].map(id=>{const control=document.getElementById(id),label=control.querySelector('.f-button-text')??control;"
@@ -856,15 +885,16 @@ if (browserPath) {
             return {loaded,size14,size17,contextual};
         },{styles,style:'.button-row{display:flex;align-items:start;gap:10px}.button-row .f-button{width:85px;}'});
         assert.deepEqual(result.loaded,[true,true]);
-        for (const measurements of [result.size14,result.size17]) {
+        for (const [size, measurements] of [[14, result.size14], [17, result.size17]]) {
             assert.ok(measurements[0][0].lines.length>1,'Wrapping did not exercise the center alignment');
-            for (const row of measurements) {
+            for (const [sampleIndex, row] of measurements.entries()) {
                 const native = row[0];
-                for (const sample of row) {
+                for (const [variantIndex, sample] of row.entries()) {
                     assert.equal(sample.alignment,'center');
                     assert.equal(sample.trim,'none');
                     assert.ok(Math.abs(sample.height-native.height)<.05,'Text and ChildContent must reserve the same height');
-                    assert.ok(sample.lines.every(offset=>Math.abs(offset)<.25),'Each wrapped line must center inside its button or link');
+                    assert.ok(sample.lines.length > 0 && sample.lines.every(offset => Math.abs(offset) < .25),
+                        `Each wrapped line must center inside its button or link (${samples[sampleIndex]}, ${size}px, ${variants[variantIndex]}). Offsets: ${sample.lines}`);
                 }
             }
         }
