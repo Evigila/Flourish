@@ -8,7 +8,11 @@
 @namespace ArkheideSystem.Gallery.Flourish.Blazor.Components.Samples.Data
 @attribute [ArkheideSystem.Gallery.Flourish.Blazor.Models.SampleFor("ListView<TItem>", DescriptionKey = "Key.Sample_ListViewSample_Description")]
 
-<ListView TItem="Entry" Items="@(Preview ? Items.Take(3).ToArray() : Items)" Columns="Columns"
+@if (!Preview)
+{
+    <ToggleSwitch Label="@Localization.Parse(TextKey.Sample_CompactMode)" @bind-Value="Compact" />
+}
+<ListView TItem="Entry" Compact="Compact" Items="@(Preview ? Items.Take(3).ToArray() : Items)" Columns="Columns"
           ItemKey="@(item => item.Id)" RowHeaderKey="name" Culture="SampleCulture" Label="@Localization.Parse(TextKey.Sample_StaticFictionalSuppliesDirectory)"
           Caption="@Localization.Parse(TextKey.Sample_ReadOnlySuppliesDirectoryWithNamesDescriptionsUnitPricesAndAvailabilityTheCompleteSceneIncludesAll25Records)">
     <CellTemplate Context="cell">
@@ -29,6 +33,7 @@
 
 @code {
     [Parameter] public bool Preview { get; set; }
+    private bool Compact;
     private sealed record Entry(int Id, string Name, string? Notes, decimal? Price, bool Available);
     private CultureInfo SampleCulture => CultureInfo.GetCultureInfo(Localization.Culture);
     private static readonly IReadOnlyList<Entry> Items = Enumerable.Range(1, 25)

@@ -376,14 +376,14 @@
     "pt-BR": "Columns usa TableColumn<TItem>; Changed emite TableSearchRequest. O host controla Value/ColumnKey. Usa a primeira coluna Searchable; IncludeAllColumns=true permite chave vazia para todas.\nDisabled bloqueia callbacks; MaximumLength limita entrada; ChildContent compartilha a linha. Reutiliza a apresentação de DataTable sem controlar consultas/debounce de negócio."
   },
   "Catalog_ListView_Purpose": {
-    "en-US": "Static read-only content with the same table styling as DataTable.",
-    "zh-CN": "以与 DataTable 相同的表格样式展示静态只读内容。",
-    "pt-BR": "Conteúdo estático somente leitura com o mesmo estilo de tabela de DataTable."
+    "en-US": "Read-only rows with search, sorting and paging. Cells can contain buttons and links.",
+    "zh-CN": "只读行支持搜索、排序和分页，单元格可放置按钮和链接。",
+    "pt-BR": "Linhas somente leitura com busca, ordenação e paginação. As células aceitam botões e links."
   },
   "Catalog_ListView_Variants": {
-    "en-US": "Displays all Items in supplied order, without search/sort/paging/loading/selection/row actions/JS. Columns shares TableColumn<TItem> captions/values/Format; Sortable/Searchable/CanHide do not activate behavior.\nRowHeaderKey creates row headings; CellTemplate uses TableCellContext<TItem>. Caption provides accessible table description, falling back to Label.",
-    "zh-CN": "Items 按传入顺序完整展示，无搜索、排序、分页、加载状态、选中、行操作或 JavaScript 控制器。Columns 复用 TableColumn<TItem> 的标题、值和 Format；Sortable / Searchable / CanHide 不启用动态能力。\nRowHeaderKey 提供行标题，CellTemplate 使用 TableCellContext<TItem> 定制只读内容。Caption 提供辅助技术表格说明；省略时使用 Label。",
-    "pt-BR": "Exibe todos os Items na ordem recebida, sem busca/ordenação/paginação/carregamento/seleção/ações/JS. Columns compartilha títulos/valores/Format de TableColumn<TItem>; Sortable/Searchable/CanHide não ativam comportamento.\nRowHeaderKey cria títulos de linha; CellTemplate usa TableCellContext<TItem>. Caption descreve a tabela acessível, usando Label quando omitido."
+    "en-US": "Open a column heading to sort or filter it. Column filters and the top search apply together. Compact hides the top search, counts and paging and displays all matching local rows. RowHeaderKey identifies row headings and Caption describes the table to assistive technology.",
+    "zh-CN": "打开列标题即可排序或筛选。各列筛选与顶部搜索同时生效。Compact 隐藏顶部搜索、计数和分页，显示本地所有匹配行。RowHeaderKey 指定行标题，Caption 为辅助技术提供表格说明。",
+    "pt-BR": "Abra o cabeçalho de uma coluna para ordenar ou filtrar. Os filtros de coluna e a busca superior atuam em conjunto. Compact oculta busca superior, contagem e paginação e exibe todas as linhas locais correspondentes. RowHeaderKey identifica os títulos de linha e Caption descreve a tabela para tecnologias assistivas."
   },
   "Catalog_Dialog_Purpose": {
     "en-US": "Modal dialog with focus/closing management, also suitable for confirmation.",

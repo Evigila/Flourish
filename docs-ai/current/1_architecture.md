@@ -52,7 +52,7 @@ AppUniformGrid uses equal automatic or explicitly counted columns for applicatio
 
 Standalone selection geometry follows standard input height. Embedded choice indicators remain compact trailing marks with selected-row contrast. Avatar owns decode/crop/zoom/reset/encode/lifecycle, while the host owns authorized persistence; stale callbacks cannot save another identity's image. Standard ProgressBar paint is single-color while indeterminate movement and reduced-motion behavior remain library-owned.
 
-Generic Dialog handles controlled/awaited and browser-controlled pre-rendered views, modality, cancellation/focus and lifecycle. Host reconnect composites supply fixed protocol identifiers/semantic transitions while reusing Dialog/ProgressBar/Button. TutorialBoard is a host-driven milestone overview with a header progress entry, not authorization or modal confirmation. Tables, multiple selection, references, static lists and spreadsheet editing retain their distinct data/lifecycle contracts.
+Generic Dialog handles controlled/awaited and browser-controlled pre-rendered views, modality, cancellation/focus and lifecycle. Host reconnect composites supply fixed protocol identifiers/semantic transitions while reusing Dialog/ProgressBar/Button. TutorialBoard is a host-driven milestone overview with a header progress entry, not authorization or modal confirmation. Blazor DataTable owns the shared query, paging and column menus for interactive registries and read-only ListView. Compact controls presentation independently from row actions. Spreadsheet editing retains its own editor and selection lifecycle.
 
 ## Operations and verification boundaries
 

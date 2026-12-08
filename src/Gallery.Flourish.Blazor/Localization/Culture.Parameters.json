@@ -886,9 +886,9 @@
     "pt-BR": "Quantidade explícita de colunas da grade; quando omitida, distribui automaticamente conforme a largura."
   },
   "Parameter_Columns_ListView": {
-    "en-US": "Shared TableColumn<TItem> order, captions, value selection and Format. Sortable/Searchable/CanHide metadata do not enable interactive operations.",
-    "zh-CN": "复用 TableColumn<TItem> 的列顺序、标题、值选择和 Format；Sortable / Searchable / CanHide 元数据不启用动态操作。",
-    "pt-BR": "Ordem, títulos, seleção de valores e Format compartilhados de TableColumn<TItem>. Sortable/Searchable/CanHide não ativam operações interativas."
+    "en-US": "Shared TableColumn<TItem> captions, value selectors and formatting. Searchable and Sortable determine the operations available in each column heading.",
+    "zh-CN": "共享的 TableColumn<TItem> 列标题、取值和格式。Searchable 和 Sortable 决定各列标题中可用的操作。",
+    "pt-BR": "Títulos, seletores de valores e formatação de TableColumn<TItem>. Searchable e Sortable determinam as operações disponíveis em cada cabeçalho."
   },
   "Parameter_Columns": {
     "en-US": "Column metadata describing captions, value selection, formatting and available operations.",
@@ -909,6 +909,21 @@
     "en-US": "Uses the fluid content track; null inherits application layout configuration.",
     "zh-CN": "使用流动正文轨道；可空值继承应用布局配置。",
     "pt-BR": "Usa faixa de conteúdo fluida; null herda a configuração de layout da aplicação."
+  },
+  "Parameter_ColumnFilters": {
+    "en-US": "For remote or server queries, pass an empty dictionary to enable column filters. Apply all returned terms alongside the top search, then pass the accepted filters back with the result.",
+    "zh-CN": "远程或服务端查询可传入空字典来启用列筛选。将返回的各列条件与顶部搜索共同应用，并将已接受的筛选条件随结果传回。",
+    "pt-BR": "Em consultas remotas ou no servidor, passe um dicionário vazio para habilitar os filtros de coluna. Aplique os termos junto com a busca superior e devolva os filtros aceitos com o resultado."
+  },
+  "Parameter_ReadOnly_Table": {
+    "en-US": "Displays read-only rows with optional host controls inside cells. Compact controls the surrounding toolbar and paging.",
+    "zh-CN": "以只读行展示数据，单元格中可放置宿主控件。Compact 控制列表外围的工具栏和分页。",
+    "pt-BR": "Exibe linhas somente leitura com controles opcionais nas células. Compact controla as ferramentas e a paginação ao redor da lista."
+  },
+  "Parameter_Compact_Table": {
+    "en-US": "Defaults to false. Compact hides the top search and auxiliary controls. Column actions remain available and local results appear together on one page.",
+    "zh-CN": "默认 false。启用后隐藏顶部搜索和辅助控件，列操作仍然可用，本地结果在同一页显示。",
+    "pt-BR": "O padrão é false. Compact oculta a busca superior e os controles auxiliares. As ações nos cabeçalhos continuam disponíveis e os resultados locais aparecem em uma página."
   },
   "Parameter_Compact": {
     "en-US": "Uses compact heading state.",
@@ -966,9 +981,9 @@
     "pt-BR": "Valores selecionáveis, texto e estado desativado."
   },
   "Parameter_Items_ListView": {
-    "en-US": "Displays every read-only record in supplied order; no built-in requests, filtering, sorting or paging.",
-    "zh-CN": "按传入顺序完整展示所有只读记录；无内置请求、过滤、排序或分页。",
-    "pt-BR": "Exibe todos os registros somente leitura na ordem recebida; sem solicitações, filtragem, ordenação ou paginação integradas."
+    "en-US": "Local records for filtering, sorting and paging. The initial order follows the supplied collection.",
+    "zh-CN": "用于本地筛选、排序和分页的记录，初始顺序与传入集合相同。",
+    "pt-BR": "Registros locais para filtragem, ordenação e paginação. A ordem inicial segue a coleção fornecida."
   },
   "Parameter_Items": {
     "en-US": "Supplied data collection; the component does not fetch remote data automatically.",

@@ -92,6 +92,8 @@ internal static class CatalogChecks
         Equal(string.Empty, typeof(Controls.NumberBox<>), "Value");
         Equal(string.Empty, typeof(Controls.NumberBox<>), "ValueChanged");
         Equal("[]", typeof(Controls.SelectBox<>), "Options");
+        Equal("false", typeof(Controls.ListView<>), "Compact");
+        Equal("false", typeof(Controls.DataTable<>), "Compact");
         Equal("10", typeof(Controls.DataTable<>), "PageSize");
         Equal("true", typeof(Controls.DataTable<>), "Searchable");
         Equal("TableView.Table", typeof(Controls.DataTable<>), "View");

@@ -9,7 +9,7 @@ General and Scenario are complete production entries; Scenario is purpose-specif
 | Responsibility | Current composition |
 | --- | --- |
 | Interactive records | DataTable/TableColumn/TableSearchRequest/TableData: local or remote search/sort, paging, list/cards/display, retained editors and declared bulk operations |
-| Static comparisons | ListView shares column formatting without an interactive record controller |
+| Read-only records | Blazor ListView shares the DataTable search, column menus, display and pagination controls. Rows remain passive and can contain host-supplied buttons or links. |
 | Spreadsheet editing | EditingGrid owns cell state, composite editors, keyboard/clipboard and explicit host-accepted snapshots |
 | Multiple selection | MultiSelectBox with MultiSelectOption and complete MultiSelectChange snapshots; shared selection renderer also serves supported display members |
 | Scalar/reference/candidate choice | Bound or Standalone SelectBox, nullable ReferenceDropdown and SearchAutocomplete have distinct parsing/query/selection contracts |
@@ -33,6 +33,10 @@ Use `Disclosure` for independent expandable content. Its native summary is a ful
 ## Data and action ownership
 
 Hosts retain business records, stable IDs, permission checks, versions, server search/paging, confirmation meaning, persistence and error state. Component visibility is not an access boundary. A loaded browser page is not the complete remote dataset. Shared table paging must not be wrapped in an independent competing pager.
+
+Blazor DataTable and ListView default to full controls. Set `Compact` to hide the top search and toolbar and show all matching local rows. Each supported column header opens a panel with its available sort directions and live filter. The top search matches any searchable column in its scope. Every nonempty column filter must also match its own column. Local lists filter before sorting and paging. A remote host that supports this query supplies `ColumnFilters` and applies the snapshot from its search or query callback across the authorized dataset.
+
+Column menus use the Underline trigger. The upper toolbar puts the item range and page navigation beside the icon-only list/card switch and column display control. The footer pairs the same page navigation state with the page-size selector. Advanced editing appears with the search controls when a registry declares an edit action. The last data column fills spare width in the table, and the resize grip stays within the table edge.
 
 ReferenceDropdown uses Value/ValueChanged for a nullable scalar reference. MultiSelectBox Changed carries a complete validated order/selection snapshot rather than a scalar toggle. Search/create/bounds/fixed-member/order contracts must be preserved across asynchronous changes. Scalar null is distinct from false; invalid parsing must not silently notify or overwrite a model.
 

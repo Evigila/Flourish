@@ -2665,9 +2665,9 @@
     "pt-BR": "Valor de exemplo"
   },
   "Sample_StaticFictionalSuppliesDirectory": {
-    "en-US": "Static fictional supplies directory",
-    "zh-CN": "静态虚构用品目录",
-    "pt-BR": "Diretório estático de materiais fictícios"
+    "en-US": "Read-only supplies directory",
+    "zh-CN": "只读用品目录",
+    "pt-BR": "Diretório de materiais somente leitura"
   },
   "Sample_ReadOnlySuppliesDirectoryWithNamesDescriptionsUnitPricesAndAvailabilityTheCompleteSceneIncludesAll25Records": {
     "en-US": "Read only supplies directory with names, descriptions, unit prices and availability; the complete scene includes all 25 records.",
@@ -3095,9 +3095,9 @@
     "pt-BR": "Materiais fictícios: {0}"
   },
   "Sample_ListViewLongNotes": {
-    "en-US": "This fictional description checks long text wrapping in a static list. The full text is shown without dynamic column measurement, truncation hints, controllers or row actions.",
-    "zh-CN": "这是用于验证静态列表长文本换行的虚构说明。它完整呈现，不需要动态表格的列宽测量、裁剪提示、控制器或行操作。",
-    "pt-BR": "Esta descrição fictícia verifica a quebra de textos longos em uma lista estática. O texto completo é exibido sem medição dinâmica de colunas, dicas de truncamento, controladores nem ações de linha."
+    "en-US": "These supplies are stored separately. Contact the stockroom to confirm availability before placing an order.",
+    "zh-CN": "这批用品单独存放。下单前请联系库房确认可用数量。",
+    "pt-BR": "Estes materiais são armazenados separadamente. Consulte o almoxarifado para confirmar a disponibilidade antes de fazer o pedido."
   },
   "Sample_ListViewNotes": {
     "en-US": "Read only demo description",
@@ -3230,9 +3230,9 @@
     "pt-BR": "23 registros fictícios são paginados. A entrada de página é limitada automaticamente ao intervalo válido."
   },
   "Sample_DataTableSample_Description": {
-    "en-US": "All records are fictional. Use search, header sorting, paging and table/card switching; double-click records or use their menu.\nTable and cards share standard ActionMenu. GET opens Gallery example links. POST demonstrates native form transport only; once interactive, it records local submission intent without contacting a real service. Templates replace automatic Open; the second row cannot be opened.\nThe lower example is still standard DataTable. Worklist retains inputs across all pages; Registry selection, column editors and save intent belong to the host, without a second table or real service.\nHost queries are simulated without network requests. The table does not refilter host results; query callbacks, cancellation and authorization remain host-owned.\nProgressive reads rendered visible text only, without embedding business objects, hidden fields or separate search/sort values. All records/native GET links remain readable before enhancement; afterward the same DOM supports search, paging, sorting and cards.",
-    "zh-CN": "全部记录为虚构数据。使用搜索、表头排序、分页和列表／卡片切换；双击记录或通过菜单执行操作。\n列表和卡片复用标准 ActionMenu。GET 打开本 Gallery 的示例链接；POST 只演示原生表单合同，交互就绪后记录本地提交意图，不请求真实服务。模板取代自动 Open，第二行演示不可打开的记录。\n下面仍是标准 DataTable。Worklist 保留所有页的输入实例；Registry 的选择、列编辑器和保存意图由宿主提供，没有第二个表格或真实服务。\n此例模拟宿主查询，不发送网络请求。表格不再二次过滤宿主结果，搜索回调、取消和授权仍属于宿主。\nProgressive 只读取已呈现的可见文字，不嵌入业务对象、隐藏字段或独立搜索／排序值。启用浏览器行为前所有记录和原生 GET 都可读可用；启用后在同一 DOM 上搜索、分页、排序与切换卡片。",
-    "pt-BR": "Todos os registros são fictícios. Use busca, ordenação pelos cabeçalhos, paginação e tabela/cartões; clique duas vezes ou use o menu.\nTabela e cartões compartilham ActionMenu padrão. GET abre exemplos da Gallery. POST demonstra apenas protocolo nativo; quando interativo, registra intenção local sem serviço real. Templates substituem Open automático; a segunda linha não pode ser aberta.\nO exemplo inferior continua sendo DataTable padrão. Worklist mantém entradas em todas as páginas; seleção de Registry, editores de colunas e intenção de salvar pertencem ao host, sem outra tabela nem serviço real.\nConsultas são simuladas sem rede. A tabela não refiltra resultados do host; callbacks, cancelamento e autorização pertencem ao host.\nProgressive lê apenas texto visível renderizado, sem objetos de negócio, campos ocultos nem valores separados de busca/ordenação. Registros/GET nativos ficam legíveis antes do aprimoramento; depois, o mesmo DOM permite busca, paginação, ordenação e cartões."
+    "en-US": "All records are fictional. Open column headings to filter or sort. Combine column filters with the top search and switch between table and card views; double-click records or use their menu.\nTable and cards share standard ActionMenu. GET opens Gallery example links. POST demonstrates native form transport only; once interactive, it records local submission intent without contacting a real service. Templates replace automatic Open; the second row cannot be opened.\nThe lower example is still standard DataTable. Worklist retains inputs across all pages; Registry selection, column editors and save intent belong to the host, without a second table or real service.\nHost queries are simulated without network requests. The table does not refilter host results; query callbacks, cancellation and authorization remain host-owned.\nProgressive reads rendered visible text only, without embedding business objects, hidden fields or separate search/sort values. All records/native GET links remain readable before enhancement; afterward the same DOM supports search, paging, sorting and cards.",
+    "zh-CN": "全部记录为虚构数据。打开列标题进行筛选或排序，各列筛选可与顶部搜索叠加，支持分页及列表／卡片切换；双击记录或通过菜单执行操作。\n列表和卡片复用标准 ActionMenu。GET 打开本 Gallery 的示例链接；POST 只演示原生表单合同，交互就绪后记录本地提交意图，不请求真实服务。模板取代自动 Open，第二行演示不可打开的记录。\n下面仍是标准 DataTable。Worklist 保留所有页的输入实例；Registry 的选择、列编辑器和保存意图由宿主提供，没有第二个表格或真实服务。\n此例模拟宿主查询，不发送网络请求。表格不再二次过滤宿主结果，搜索回调、取消和授权仍属于宿主。\nProgressive 只读取已呈现的可见文字，不嵌入业务对象、隐藏字段或独立搜索／排序值。启用浏览器行为前所有记录和原生 GET 都可读可用；启用后在同一 DOM 上搜索、分页、排序与切换卡片。",
+    "pt-BR": "Todos os registros são fictícios. Abra os cabeçalhos para filtrar ou ordenar. Combine os filtros com a busca superior e alterne entre tabela e cartões; clique duas vezes ou use o menu.\nTabela e cartões compartilham ActionMenu padrão. GET abre exemplos da Gallery. POST demonstra apenas protocolo nativo; quando interativo, registra intenção local sem serviço real. Templates substituem Open automático; a segunda linha não pode ser aberta.\nO exemplo inferior continua sendo DataTable padrão. Worklist mantém entradas em todas as páginas; seleção de Registry, editores de colunas e intenção de salvar pertencem ao host, sem outra tabela nem serviço real.\nConsultas são simuladas sem rede. A tabela não refiltra resultados do host; callbacks, cancelamento e autorização pertencem ao host.\nProgressive lê apenas texto visível renderizado, sem objetos de negócio, campos ocultos nem valores separados de busca/ordenação. Registros/GET nativos ficam legíveis antes do aprimoramento; depois, o mesmo DOM permite busca, paginação, ordenação e cartões."
   },
   "Sample_DialogSample_Description": {
     "en-US": "Confirmation uses Dialog directly with Button in Actions. ShowAsync returns the close result; CloseAsync(true) confirms. The same generic control manages busy state and close permission; bottom sheets use Presentation.BottomSheet. The reconnection example demonstrates browser protocol usage.",
@@ -3255,9 +3255,9 @@
     "pt-BR": "Unidades compartilhadas usam a escala comum padrão. Unidades diferentes exigem IndependentScales explícito; alturas iguais não significam valores de negócio iguais. O seletor de exibição compartilha MultiSelectBox com DataTable. A biblioteca controla visibilidade/ordem; páginas fornecem dados das séries."
   },
   "Sample_ListViewSample_Description": {
-    "en-US": "Static read-only ListView shares DataTable styles and column formatting and shows all 25 fictional host records. It has no search, sort, paging, selection or row actions; use DataTable when those behaviors are needed.\nThe name column provides row headings. Long descriptions wrap, null displays as empty, and the availability column uses a read-only symbol template with accessible descriptions.\nThe same column contract retains headings for empty data; the host fetches data and chooses the real empty state.",
-    "zh-CN": "静态只读 ListView 复用 DataTable 的表格样式和列格式，完整显示宿主传入的 25 条虚构记录。没有搜索、排序、分页、选中或行操作；需要这些动态能力时使用 DataTable。\n名称列提供行标题。说明中的长文本可以换行，null 显示为空；可用列通过只读模板展示带可访问说明的符号。\n同一列契约在空数据时仍保留标题；宿主负责获取数据和选择真实的空状态。",
-    "pt-BR": "ListView estático somente leitura compartilha estilo/formatação de DataTable e mostra os 25 registros fictícios. Sem busca, ordenação, paginação, seleção ou ações; use DataTable quando precisar dessas capacidades.\nA coluna de nome fornece títulos de linha. Descrições longas quebram, null aparece vazio e a coluna de disponibilidade usa símbolo somente leitura com descrição acessível.\nO mesmo contrato mantém títulos com dados vazios; o host busca dados e escolhe o estado vazio real."
+    "en-US": "Open Name and Description to filter both columns, then use the top search to narrow the result. Switch on compact mode to hide the surrounding controls. Rows are read-only. The availability cell has an accessible indicator.",
+    "zh-CN": "分别打开名称和说明列进行筛选，再使用顶部搜索进一步缩小结果。切换到精简模式可隐藏列表外围的控件。各行只读，可用状态单元格提供辅助技术可读的标记。",
+    "pt-BR": "Abra Nome e Descrição para filtrar as duas colunas. Use a busca superior para refinar o resultado. Ative o modo compacto para ocultar os controles ao redor da lista. As linhas são somente leitura e a célula de disponibilidade tem um indicador acessível."
   },
   "Sample_MultiStateButtonSample_Description": {
     "en-US": "Archive opens a confirmation. Cancel keeps focus safe and returns to the first step. Confirm shows three ordinary actions, including a native link.",

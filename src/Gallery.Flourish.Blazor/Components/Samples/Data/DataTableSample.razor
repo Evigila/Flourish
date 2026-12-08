@@ -27,7 +27,8 @@ else
         <Button Variant="ButtonVariant.Secondary" OnClick="() => State = DemoState.Loading">@Localization.Parse(TextKey.Sample_Loading)</Button>
         <Button Variant="ButtonVariant.Secondary" OnClick="() => State = DemoState.Error">@Localization.Parse(TextKey.Sample_LoadFailed)</Button>
     </div>
-    <DataTable TItem="Entry" Items="ShownItems" Columns="Columns" Actions="Actions" @bind-PageSize="PageSize" @bind-View="View"
+    <ToggleSwitch Label="@Localization.Parse(TextKey.Sample_CompactMode)" @bind-Value="Compact" />
+    <DataTable TItem="Entry" Compact="Compact" Items="ShownItems" Columns="Columns" Actions="Actions" @bind-PageSize="PageSize" @bind-View="View"
                ItemKey="@(item => item.Id)" RowLabel="@(item => item.Name)" OnRowOpen="Open"
                Loading="@(State == DemoState.Loading)" Error="@(State == DemoState.Error ? Localization.Parse(TextKey.Sample_SimulatedLoadFailureSelectWithDataToRetry) : null)"
                Label="@Localization.Parse(TextKey.Sample_FictionalSuppliesDirectory)" LoadingMessage="@Localization.Parse(TextKey.Sample_LoadingFictionalRecords)" EmptyMessage="@Localization.Parse(TextKey.Sample_NoFictionalRecords)" />
@@ -76,14 +77,15 @@ else
         </BulkEditActions>
     </DataTable>
     <h3>@Localization.Parse(TextKey.Sample_RemoteResultsWithTheSameSearchContract)</h3>
-    <DataTable TItem="Entry" Items="RemoteItems" Columns="Columns" SearchMode="TableSearchMode.Remote" SearchColumnKey="@RemoteColumn"
-               SearchQuery="@RemoteQuery" SearchChanged="SimulateRemoteSearch" PaginationResetKey="@((RemoteColumn, RemoteQuery))" ItemKey="item => item.Id" Label="@Localization.Parse(TextKey.Sample_SimulatedRemoteDirectory)" />
+    <DataTable TItem="Entry" Items="RemoteItems" Columns="Columns" SearchMode="TableSearchMode.Remote" SearchColumnKey="@RemoteSearch.ColumnKey"
+               SearchQuery="@RemoteSearch.Value" SearchChanged="SimulateRemoteSearch" ColumnFilters="@RemoteSearch.ColumnFilters" PaginationResetKey="@RemoteSearch" ItemKey="item => item.Id" Label="@Localization.Parse(TextKey.Sample_SimulatedRemoteDirectory)" />
     <h3>@Localization.Parse(TextKey.Sample_ProgressiveDirectoryWithoutACircuit)</h3>
     <DataTable TItem="Entry" Items="Items" Columns="DirectoryColumns" Progressive="true" RowOpenHref="DirectoryHref" ItemKey="item => item.Id" Label="@Localization.Parse(TextKey.Sample_ProgressiveFictionalDirectory)" />
 }
 
 @code {
     [Parameter] public bool Preview { get; set; }
+    private bool Compact;
     private enum DemoState { Loaded, Empty, Loading, Error }
     private sealed record Entry(int Id, string Name, string Group, decimal Price);
     private DemoState State = DemoState.Loaded;
@@ -94,9 +96,9 @@ else
     private readonly Dictionary<int, string> Drafts = [];
     private readonly Dictionary<string, string> BulkDrafts = [];
     private readonly HashSet<int> Selected = [];
-    private string RemoteQuery = string.Empty;
-    private string? RemoteColumn = "name";
-    private IReadOnlyList<Entry> RemoteItems => TableData<Entry>.Filter(Items, Columns, RemoteQuery, RemoteColumn, System.Globalization.CultureInfo.CurrentCulture);
+    private TableSearchRequest RemoteSearch = new("name", string.Empty) { ColumnFilters = new Dictionary<string, string>() };
+    private IReadOnlyList<Entry> RemoteItems => TableData<Entry>.Filter(Items, Columns, RemoteSearch.Value, RemoteSearch.ColumnKey,
+        CultureInfo.GetCultureInfo(Localization.Culture), RemoteSearch.ColumnFilters);
     private IReadOnlyList<TableColumn<Entry>> EditableColumns => [new("name", Localization.Parse(TextKey.Record_Name), item => item.Name, CanHide: false, UsesTemplate: true)];
     private IReadOnlyList<TableColumn<Entry>> DirectoryColumns => [new("name", Localization.Parse(TextKey.Record_Name), item => item.Name, CanHide: false), new("group", Localization.Parse(TextKey.Sample_Category), item => item.Group)];
     private string MessageKey = "Key.Sample_NoRowActionPerformedYet";
@@ -118,7 +120,7 @@ else
     [new(Localization.Parse(TextKey.Sample_AddToLocalFavorites), item => { SetMessage(TextKey.Sample_FavoriteRecord, item.Name); return InvokeAsync(StateHasChanged); })];
     private void Open(Entry item) => SetMessage(TextKey.Sample_OpenRecord, item.Name, item.Group, item.Price);
     private void SimulatePost(Entry item) => SetMessage(TextKey.Sample_PostIntent, item.Name);
-    private void SimulateRemoteSearch(TableSearchRequest request) { RemoteColumn = request.ColumnKey; RemoteQuery = request.Value; }
+    private void SimulateRemoteSearch(TableSearchRequest request) => RemoteSearch = request;
     private void RecordDemoIntent() => SetMessage(TextKey.Sample_EditIntent, Selected.Count);
     private static string DirectoryHref(Entry _) => "/controls/data/datatablesample/#native-row-demo";
     private void ToggleDemoSelection(Entry item) { if (!Selected.Remove(item.Id)) Selected.Add(item.Id); }
