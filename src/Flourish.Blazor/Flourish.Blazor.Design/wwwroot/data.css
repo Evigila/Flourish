@@ -3,10 +3,10 @@
 .f-data button, .f-data input, .f-data select, .f-data summary { font:inherit; }
 .f-data :is(button, input, select, summary):focus-visible, .f-data-scroll:focus-visible { outline:3px solid var(--f-accent); outline-offset:3px; }
 .f-data-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px 10px; flex-wrap:wrap; }
-.f-data-page-group, .f-data-tools, .f-data-pager-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
+.f-data-page-group, .f-data-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
 .f-data-tools { gap:10px; margin-left:auto; justify-content:flex-end; }
 .f-data-view { display:inline-grid; grid-template-columns:auto auto; min-height:48px; padding:3px; border:1px solid var(--f-border); border-radius:12px; background:var(--f-surface-alternate); }
-.f-data-view button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:40px; height:40px; padding:0 12px; border:0; border-radius:9px; color:var(--f-muted); background:transparent; font-weight:700; cursor:pointer; }
+.f-data-view button { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border:0; border-radius:9px; color:var(--f-muted); background:transparent; cursor:pointer; }
 
 .f-data-view button:hover:not(.f-data-view-selected) { color:var(--f-text); background:var(--f-row-hover); }
 .f-data-view button.f-data-view-selected { color:var(--f-surface); background:var(--f-primary); box-shadow:var(--f-shadow-control); }
@@ -19,7 +19,6 @@
 .f-data-error { color:var(--f-surface); background:var(--f-danger); }
 .f-data-scroll { width:100%; overflow-x:auto; overscroll-behavior-inline:contain; border:1px solid var(--f-border); border-radius:16px; background:var(--f-surface); scrollbar-width:thin; scrollbar-color:var(--f-border) var(--f-surface); }
 .f-data-scroll::-webkit-scrollbar { height:8px; }
-.f-data-scroll::-webkit-scrollbar-track { margin-inline:16px; }
 .f-data-scroll::-webkit-scrollbar-thumb { background:var(--f-border); border-radius:8px; }
 .f-data-scroll::-webkit-scrollbar-button { display:none; }
 .f-data-table { border-spacing:0; border-collapse:separate; width:100%; color:var(--f-text); background:var(--f-surface); }
@@ -33,18 +32,16 @@
 .f-data-table .f-data-cell { display:block; min-width:0; max-width:100%; padding:0 16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .f-list-view .f-data-table .f-data-cell { min-width:8rem; padding-block:12px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 .f-list-view .f-data-table tbody th { background:var(--f-surface); letter-spacing:normal; }
-.f-data-sort.f-button { display:flex; align-self:stretch; justify-self:stretch; justify-content:flex-start; gap:0; width:100%; max-width:none; height:76px; min-height:76px; min-width:0; padding:0 16px; border:1px solid transparent; border-radius:0; background:transparent; color:inherit; cursor:pointer; text-align:left; font-weight:inherit; }
-.f-data-sort-label { display:inline-flex; align-items:center; gap:8px; max-width:100%; min-width:0; padding:5px 7px; border:1px solid transparent; border-radius:9px; }
+.f-data-sort.f-button { display:flex; justify-content:flex-start; width:max-content; max-width:calc(100% - 32px); min-width:0; height:var(--f-dense-height,36px); min-height:var(--f-dense-height,36px); margin-inline:16px; color:inherit; text-align:left; font-weight:inherit; }
+.f-data-sort-label { display:inline-flex; align-items:center; gap:8px; max-width:100%; min-width:0; }
 .f-data-sort-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.f-data-sort.f-button:is(:hover,:active):not(:disabled):not([aria-disabled=true]) { color:inherit; background:transparent; border-color:transparent; box-shadow:none; }
-.f-data-sort:is(:hover,:active):not(:disabled):not([aria-disabled=true]) .f-data-sort-label { border-color:currentColor; }
-.f-data-sort:focus-visible { outline-offset:-4px; }
+.f-data-sort.f-button:is(:hover,:active,:has(+ :popover-open)):not(:disabled) { color:inherit; background:transparent; border-bottom-color:currentColor; box-shadow:none; }
+.f-data-sort:focus-visible { outline-offset:2px; }
 .f-data-sort-mark { flex:0 0 auto; font-size:17px; }
-.f-data-resize { position:absolute; top:0; right:-1px; bottom:0; z-index:2; width:14px; min-height:76px; padding:0; border:0; border-radius:0; background:transparent; touch-action:none; cursor:col-resize; }
+.f-data-resize { position:absolute; inset-block:0; inset-inline-end:0; z-index:2; width:14px; min-height:76px; padding:0; border:0; border-radius:0; background:transparent; touch-action:none; cursor:col-resize; }
 .f-data-resize::after { content:''; position:absolute; right:5px; top:10px; bottom:10px; width:1px; background:var(--f-border); opacity:0; }
 .f-data-resize:hover::after, .f-data-resize:focus-visible::after, .f-data-resizing .f-data-resize::after { opacity:1; background:var(--f-table-header-ink); }
 .f-data-resize:focus-visible { outline-offset:-3px; }
-.f-data-spacer { padding:0 !important; border-left:0; }
 .f-data-action-column { width:80px; }
 .f-data-table .f-data-actions { position:sticky; right:0; z-index:3; width:80px; min-width:80px; padding:0 20px; background:var(--f-surface); box-shadow:-1px 0 0 var(--f-border); }
 .f-data-table th.f-data-actions { z-index:4; background:var(--f-table-header-surface); }
@@ -88,5 +85,5 @@
 .f-data-card-value.f-data-card-metric { font-variant-numeric:tabular-nums; }
 .f-data-progressive-cards .f-data-scroll { border:0; border-radius:0; background:transparent; }
 .f-data-progressive-cards .f-data-table tr { padding:24px; border:1px solid var(--f-border); border-radius:16px; background:var(--f-surface); }
-.f-data-progressive-cards .f-data-table td { border-bottom:0; background:transparent; box-shadow:none; }
-.f-data-progressive-cards .f-data-table td[data-f-column]::before { color:var(--f-muted); font-size:var(--f-type-table-card-label,12px); }
+.f-data-progressive-cards .f-data-table tbody :is(th,td) { border-bottom:0; background:transparent; box-shadow:none; }
+.f-data-progressive-cards .f-data-table :is(th,td)[data-f-column]::before { color:var(--f-muted); font-size:var(--f-type-table-card-label,12px); }

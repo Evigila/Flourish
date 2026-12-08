@@ -15,25 +15,31 @@ internal static class ListViewChecks
 {
     internal static void Register(List<(string Name, Func<Task> Run)> tests)
     {
-        tests.Add(("readonly list renders every row in supplied order without JavaScript or table operations", async () =>
+        tests.Add(("readonly list defaults to full controls and compact lists retain all rows and column controls", async () =>
         {
             var rows = Enumerable.Range(1, 25).Reverse().Select(index => new Row(index, $"Record {index:00}", index, null, true)).ToArray();
-            var html = await Render(Parameters(rows));
-            var bodyRows = BodyRows(html);
-            Require(bodyRows.Count == 25, "A readonly list silently paginated or filtered the supplied records.");
-            Require(bodyRows.Select(row => CellTexts(row)[0]).SequenceEqual(rows.Select(row => row.Name)), "A readonly list reordered the supplied records.");
-            Require(Regex.IsMatch(html, "class=\"f-data f-list-view(?:\\s|\")"), "The list did not reuse the standard data surface.");
-            Require(html.Contains("class=\"f-data-table\"", StringComparison.Ordinal), "The list did not reuse the standard table style.");
-            Require(!Regex.IsMatch(html, @"<(?:button|input|select|details|a)\b|\b(?:onclick|ondblclick|onchange|aria-sort|data-f-table|data-f-column|data-f-page)\b|f-data-(?:toolbar|resize|actions|spacer|sort|pager)"),
-                "A readonly list rendered table controllers or interactive row actions.");
+            foreach (var compact in new[] { false, true })
+            {
+                var parameters = Parameters(rows);
+                if (compact) parameters["Compact"] = true;
+                var html = await Render(parameters);
+                var body = BodyRows(html);
+                var expected = rows.Take(compact ? rows.Length : 10).Select(row => row.Name);
+                Require(body.Select(row => CellTexts(row)[0]).SequenceEqual(expected), "The rendered page lost its records or supplied ordering.");
+                foreach (var marker in new[] { "data-f-search-query", "data-f-page-size", "f-data-count" })
+                    Require(html.Contains(marker, StringComparison.Ordinal) == !compact, $"Compact={compact} did not control {marker}.");
+                Require(html.Contains("data-f-column-filter=\"name\"", StringComparison.Ordinal), "The name column lost its independent filter.");
+                Require(body.All(row => !row.Contains("f-data-openable", StringComparison.Ordinal) && !row.Contains("f-data-actions", StringComparison.Ordinal)),
+                    "The read-only list exposed row opening or an action menu.");
+            }
         }));
 
-        tests.Add(("readonly list shares column metadata and cell context contracts without exposing dynamic API", () =>
+        tests.Add(("readonly list shares column metadata and cell context contracts without exposing row actions", () =>
         {
             var type = typeof(ListView<Row>);
             var parameters = type.GetProperties().Where(property => property.IsDefined(typeof(ParameterAttribute), true)).ToArray();
-            foreach (var name in new[] { "Actions", "Searchable", "ShowSearch", "View", "PageSize", "PageChanged", "CurrentPage", "OnRowOpen", "Loading", "PreferenceKey", "SelectionChanged", "BulkEditing" })
-                Require(parameters.All(parameter => parameter.Name != name), "The readonly list exposes dynamic API: " + name);
+            foreach (var name in new[] { "Actions", "OnRowOpen", "RowOpenHref", "RowActionsContent", "SelectionChanged", "BulkEditing" })
+                Require(parameters.All(parameter => parameter.Name != name), "The readonly list exposes row interaction API: " + name);
             Require(type.GetProperty(nameof(ListView<Row>.Columns))!.PropertyType == typeof(IReadOnlyList<TableColumn<Row>>), "The list introduced a different column contract.");
             Require(typeof(TableCellContext<Row>).Assembly == typeof(TableColumn<Row>).Assembly, "Cell templates moved contracts into the rendering assembly.");
             foreach (var name in new[] { nameof(ListView<Row>.Items), nameof(ListView<Row>.Columns) })
@@ -41,7 +47,7 @@ internal static class ListViewChecks
             return Task.CompletedTask;
         }));
 
-        tests.Add(("readonly list keeps column order and ignores sorting searching and visibility metadata", async () =>
+        tests.Add(("readonly list honors searchable and sortable metadata independently", async () =>
         {
             var columns = new TableColumn<Row>[]
             {
@@ -50,7 +56,9 @@ internal static class ListViewChecks
             };
             var html = await Render(Parameters([new(1, "Second column", 12m, null, false)], columns));
             var headers = Regex.Match(html, @"<thead>[\s\S]*?</thead>").Value;
-            Require(CellTexts(headers).SequenceEqual(new[] { "Amount", "Name" }), "Declared columns were hidden or reordered.");
+            Require(headers.IndexOf("data-f-column=\"amount\"", StringComparison.Ordinal) < headers.IndexOf("data-f-column=\"name\"", StringComparison.Ordinal), "Declared columns were reordered.");
+            Require(headers.Contains("data-f-sort-key=\"amount\"", StringComparison.Ordinal) && !headers.Contains("data-f-column-filter=\"amount\"", StringComparison.Ordinal)
+                && !headers.Contains("data-f-sort-key=\"name\"", StringComparison.Ordinal) && headers.Contains("data-f-column-filter=\"name\"", StringComparison.Ordinal), "Column operations ignored the declared capabilities.");
             Require(CellTexts(BodyRows(html).Single()).SequenceEqual(new[] { "12", "Second column" }), "Column values did not follow declared order.");
         }));
 
@@ -91,9 +99,9 @@ internal static class ListViewChecks
             Require(Attribute(region, "role") == "region" && Attribute(region, "tabindex") == "0"
                 && Attribute(region, "aria-label") == "Comparison & values", "The overflow region has no keyboard access or accessible label.");
             Require(Regex.IsMatch(html, "<caption class=\"f-sr-only\">Feature &lt;caption&gt;</caption>"), "The accessible caption was absent or unencoded.");
-            Require(Regex.Matches(html, "<th scope=\"col\">").Count == 2, "Column headers lost their native table scope.");
-            Require(Regex.Matches(html, "<th scope=\"row\">").Count == 1, "The designated row-header column did not use th scope=row.");
-            Require(Regex.Matches(BodyRows(html).Single(), @"<td\b").Count == 1, "A row header was duplicated as an ordinary data cell.");
+            Require(Regex.Matches(html, "<th\\b[^>]*scope=\"col\"[^>]*>").Count == 2, "Column headers lost their native table scope.");
+            Require(Regex.Matches(html, "<th\\b[^>]*scope=\"row\"[^>]*>").Count == 1, "The designated row-header column did not use th scope=row.");
+            Require(Regex.Matches(BodyRows(html).Single(), @"<td\b[^>]*data-f-column=").Count == 1, "A row header was duplicated as an ordinary data cell.");
         }));
 
         tests.Add(("readonly list custom cell template receives original item column and formatted display text", async () =>
@@ -120,7 +128,27 @@ internal static class ListViewChecks
             Require(ReferenceEquals(contexts[0].Column, columns[0]) && ReferenceEquals(contexts[1].Column, columns[1])
                 && contexts[1].Text == "Host display", "The template lost the shared column metadata or formatted text.");
             Require(html.Contains("aria-label=\"Yes\"", StringComparison.Ordinal) && WebUtility.HtmlDecode(html).Contains("✔", StringComparison.Ordinal), "The template's accessible readonly indicator was lost.");
-            Require(!html.Contains("<button", StringComparison.Ordinal), "The template was wrapped in an action control.");
+            Require(!BodyRows(html).Single().Contains("<button", StringComparison.Ordinal), "The template was wrapped in an action control.");
+        }));
+
+        tests.Add(("readonly rows expose only the action supplied by their cell template", async () =>
+        {
+            var parameters = Parameters([new(1, "Record", 3m, null, true)]);
+            parameters["CellTemplate"] = (RenderFragment<TableCellContext<Row>>)(cell => builder =>
+            {
+                if (cell.Column.Key == "name")
+                {
+                    builder.OpenElement(0, "a");
+                    builder.AddAttribute(1, "href", "/record/" + cell.Item.Id);
+                    builder.AddContent(2, cell.Text);
+                    builder.CloseElement();
+                }
+                else builder.AddContent(3, cell.Text);
+            });
+            var row = BodyRows(await Render(parameters)).Single();
+            Require(row.Contains("<a href=\"/record/1\">Record</a>", StringComparison.Ordinal)
+                && !row.Contains("f-data-actions", StringComparison.Ordinal) && !row.Contains("f-data-openable", StringComparison.Ordinal),
+                "The read-only row lost the host link or gained an interactive row action.");
         }));
 
         tests.Add(("empty readonly list preserves headers and renders the host empty status and caption fallback", async () =>
@@ -129,7 +157,7 @@ internal static class ListViewChecks
             parameters[nameof(ListView<Row>.Label)] = "Available licences";
             parameters[nameof(ListView<Row>.EmptyMessage)] = "No <licences>";
             var html = await Render(parameters);
-            Require(Regex.Matches(html, "<th scope=\"col\">").Count == 2, "An empty list discarded its declared headers.");
+            Require(Regex.Matches(html, "<th\\b[^>]*scope=\"col\"[^>]*>").Count == 2, "An empty list discarded its declared headers.");
             Require(html.Contains("<caption class=\"f-sr-only\">Available licences</caption>", StringComparison.Ordinal), "An omitted caption did not use the region label.");
             Require(Regex.IsMatch(html, "<td colspan=\"2\"><span class=\"f-data-cell\" role=\"status\">No &lt;licences&gt;</span></td>"), "The empty status has incorrect column span, text or accessibility semantics.");
         }));
@@ -193,13 +221,14 @@ internal static class ListViewChecks
             await using var renderer = new HtmlRenderer(scope.ServiceProvider, provider.GetRequiredService<ILoggerFactory>());
             var parameters = Parameters([new(1, "Record", 1234.5m, null, true)]);
             var output = await renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<ListView<Row>>(ParameterView.FromDictionary(parameters)));
-            Require(text.Subscribers == 1, "The list did not subscribe exactly once to its scoped text provider.");
+            var initialSubscribers = text.Subscribers;
+            Require(initialSubscribers > 0, "The list did not subscribe to its scoped text provider.");
             var initial = await renderer.Dispatcher.InvokeAsync(output.ToHtmlString);
             Require(initial.Contains("en-US:Flourish/Table_Label", StringComparison.Ordinal) && CellTexts(BodyRows(initial).Single())[1] == "1234.5", "Initial scoped text or culture was lost.");
             await Task.Run(() => text.Select("pt-BR"));
             var changed = await renderer.Dispatcher.InvokeAsync(output.ToHtmlString);
             Require(changed.Contains("pt-BR:Flourish/Table_Label", StringComparison.Ordinal) && CellTexts(BodyRows(changed).Single())[1] == "1234,5", "Text changes did not refresh static list formatting.");
-            Require(text.Subscribers == 1 && other.Culture == "en-US", "A refresh duplicated subscriptions or changed another circuit's culture.");
+            Require(text.Subscribers == initialSubscribers && other.Culture == "en-US", "A refresh duplicated subscriptions or changed another circuit's culture.");
             await renderer.DisposeAsync();
             Require(text.Subscribers == 0, "The disposed readonly list retained its text subscription.");
         }));
@@ -218,7 +247,7 @@ internal static class ListViewChecks
             explicitEmpty[nameof(ListView<Row>.EmptyMessage)] = "No items.";
             var empty = await Render(scope, explicitEmpty);
             Require(empty.Contains("aria-label=\"Records\"", StringComparison.Ordinal) && empty.Contains("Host caption", StringComparison.Ordinal)
-                && empty.Contains("No items.", StringComparison.Ordinal) && !empty.Contains("Flourish/Table_", StringComparison.Ordinal), "Explicit literals equal to original defaults were replaced by translations.");
+                && empty.Contains("No items.", StringComparison.Ordinal) && !empty.Contains("Flourish/Table_Label", StringComparison.Ordinal) && !empty.Contains("Flourish/Table_Empty", StringComparison.Ordinal), "Explicit literals equal to original defaults were replaced by translations.");
             var explicitCulture = Parameters([new(1, "Record", 1234.5m, null, true)]);
             explicitCulture[nameof(ListView<Row>.Culture)] = CultureInfo.GetCultureInfo("en-US");
             var populated = await Render(scope, explicitCulture);
@@ -237,11 +266,11 @@ internal static class ListViewChecks
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<NavigationManager>(new TestNavigation());
+        services.AddSingleton<IJSRuntime, FakeJs>();
         services.AddFlourishFramework();
         if (translated) services.AddScoped<ITextProvider, TrackingTextProvider>();
-        var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        Require(provider.GetService<IJSRuntime>() is null, "The static-list fixture must not accidentally provide a JavaScript runtime.");
-        return provider;
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     private static async Task<string> Render(Dictionary<string, object?> parameters)
@@ -265,7 +294,7 @@ internal static class ListViewChecks
     }
 
     private static IReadOnlyList<string> BodyRows(string html) => Regex.Matches(Regex.Match(html, @"<tbody>[\s\S]*?</tbody>").Value, @"<tr\b[^>]*>[\s\S]*?</tr>").Select(match => match.Value).ToArray();
-    private static IReadOnlyList<string> CellTexts(string html) => Regex.Matches(html, @"<(?:th|td)\b[^>]*>([\s\S]*?)</(?:th|td)>").Select(match => WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]*>", string.Empty))).ToArray();
+    private static IReadOnlyList<string> CellTexts(string html) => Regex.Matches(html, @"<(?:th|td)\b[^>]*>([\s\S]*?)</(?:th|td)>").Where(match => !match.Value.Contains("class=\"f-data-spacer\"", StringComparison.Ordinal)).Select(match => WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]*>", string.Empty)).Trim()).ToArray();
     private static string Attribute(string tag, string name)
     {
         var match = Regex.Match(tag, $"(?:^|\\s){Regex.Escape(name)}=\"([^\"]*)\"");

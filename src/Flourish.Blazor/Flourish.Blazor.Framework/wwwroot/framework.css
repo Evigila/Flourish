@@ -237,16 +237,20 @@
 .f-data { width:100%; min-width:0; }
 /* Standalone search retains its document spacing outside a table. */
 .f-data > .f-data-search,.f-data > .f-data-toolbar { margin-block-end:var(--f-data-section-gap,14px); }
+.f-data > .f-data-edit-tools { display:flex; justify-content:flex-end; margin-block-end:var(--f-data-section-gap,14px); }
 .f-data > .f-data-footer { margin-block-start:var(--f-data-section-gap,14px); }
-.f-data-toolbar,.f-data-page-group,.f-data-tools,.f-data-pager-row { display:flex; align-items:center; flex-wrap:wrap; min-width:0; }
+.f-data-toolbar,.f-data-page-group,.f-data-tools { display:flex; align-items:center; flex-wrap:wrap; min-width:0; }
 .f-data-tools { margin-inline-start:auto; }
 .f-data-scroll { width:100%; min-width:0; overflow:auto; overscroll-behavior-inline:contain; }
 .f-data-table { width:100%; border-collapse:separate; border-spacing:0; }
 .f-data-table[data-f-sized] { table-layout:fixed; }
+/* The last real column takes spare viewport width. Its measured width still contributes to the table's minimum. */
+.f-data-table[data-f-sized] col[data-f-last-column="true"] { width:auto !important; }
 .f-data-table th,.f-data-table td { position:relative; }
 .f-data-cell { display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* Static lists have no sizing controller or hover-only way to read clipped values. */
 .f-list-view .f-data-cell { min-width:8rem; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+.f-list-view .f-data-table[data-f-sized] .f-data-cell { min-width:0; }
 .f-data-sort { display:flex; align-items:center; width:100%; min-width:0; text-align:start; }
 .f-data-sort > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .f-data-resize { position:absolute; inset-block:0; inset-inline-end:0; width:.75em; padding:0; touch-action:none; cursor:col-resize; }

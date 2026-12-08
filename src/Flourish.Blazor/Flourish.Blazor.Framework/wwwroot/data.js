@@ -33,8 +33,12 @@ function naturalWidth(table, key, maximum = naturalMaximum) {
         const gap = siblings.length * pixels(containerStyle.columnGap);
         const resize = cell.querySelector('[data-f-resize]')?.getBoundingClientRect?.().width ?? 0;
         const spacing = Math.max(0,value.length - 1) * pixels(style.letterSpacing);
-        const interactiveInsets = interactive && interactive !== container ? insets(getComputedStyle(interactive)) : 0;
-        width = Math.max(width, measured + spacing + insets(getComputedStyle(cell)) + insets(containerStyle) + interactiveInsets + otherWidth + gap + resize);
+        const interactiveStyle = interactive ? getComputedStyle(interactive) : null;
+        const interactiveInsets = interactiveStyle && interactive !== container ? insets(interactiveStyle) : 0;
+        const startMargin = pixels(interactiveStyle?.marginInlineStart);
+        const endMargin = Math.max(resize, pixels(interactiveStyle?.marginInlineEnd));
+        width = Math.max(width, measured + spacing + insets(getComputedStyle(cell)) + insets(containerStyle) + interactiveInsets
+            + otherWidth + gap + startMargin + endMargin);
     }
     return Math.min(maximum, Math.ceil(width));
 }
@@ -126,6 +130,10 @@ function connect(root, instanceId) {
     on(root, 'lostpointercapture', event => { if (state.drag?.pointerId === event.pointerId) cancelDrag(state, true); });
     on(root, 'keydown', event => {
         if (event.key === 'Escape') cancelDrag(state, true);
+        if (event.key === 'Enter' && !event.isComposing && event.target.matches?.('[data-f-column-filter],[data-f-search-query]')) {
+            event.preventDefault();
+            return;
+        }
         const page = event.target.closest?.('[data-f-page]');
         if (page && event.key === 'Enter') {
             // Prevent a surrounding EditForm submit; dispatch the same page-change path as blur.
@@ -162,12 +170,12 @@ export function synchronize(root, instanceId) {
     connectDirectory(state);
     const table = root.querySelector('[data-f-table]');
     if (!table) return;
+    table.setAttribute('data-f-sized', '');
     // Canvas measurement avoids a forced layout for every text cell.
     for (const col of columns(table)) {
         const key = col.dataset.fColumn;
         applyWidth(state, key, state.widths.get(key) ?? automaticWidth(table, col), false);
     }
-    table.setAttribute('data-f-sized', '');
 }
 export function detach(instanceId) {
     const state = instances.get(instanceId);
@@ -212,31 +220,57 @@ export function setColumnWidth(root, instanceId, key, width) {
 
 // This directory mode reads only text already rendered in visible cells. It never
 // receives host records, hidden fields, independent search values or sort keys.
-export function processDirectory(rows, query, columnKey, sortKey, descending, culture, searchKeys = null) {
-    const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(culture || undefined);
-    const term = normalize(query).trim();
-    const matching = rows.filter(row => !term || Object.entries(row.cells)
-        .some(([key, value]) => (!searchKeys || searchKeys.includes(key)) && (!columnKey || key === columnKey) && normalize(value).includes(term)));
+function foldDirectoryText(value, culture) {
+    return String(value ?? '').toLocaleLowerCase(culture || undefined).normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+export function processDirectory(rows, query, columnKey, sortKey, descending, culture, searchKeys = null, columnFilters = new Map()) {
+    const term = foldDirectoryText(query, culture).trim();
+    const filters = [];
+    for (const [key, value] of columnFilters) {
+        const needle = foldDirectoryText(value, culture).trim();
+        if (needle && (!searchKeys || searchKeys.includes(key))) filters.push([key, needle]);
+    }
+    const read = (row, key) => row.searchText?.[key] ?? foldDirectoryText(row.cells[key], culture);
+    const matching = !term && filters.length === 0 ? rows : rows.filter(row => {
+        if (!filters.every(([key, needle]) => read(row, key).includes(needle))) return false;
+        if (!term) return true;
+        if (columnKey) return (!searchKeys || searchKeys.includes(columnKey)) && read(row, columnKey).includes(term);
+        return (searchKeys ?? Object.keys(row.cells)).some(key => read(row, key).includes(term));
+    });
     if (!sortKey) return matching;
     const compare = new Intl.Collator(culture || undefined, { sensitivity:'base' });
-    return matching.slice().sort((left,right) => {
+    const sorted = matching === rows ? [...matching] : matching;
+    return sorted.sort((left,right) => {
         const order = compare.compare(left.cells[sortKey] ?? '', right.cells[sortKey] ?? '') * (descending ? -1 : 1);
         return order || left.index - right.index;
     });
 }
 
-function updateDirectory(state) {
+function updateDirectory(state, queryChanged = false) {
     const directory = state.directory;
     if (!directory) return;
-    const matching = processDirectory(directory.rows, directory.query, directory.columnKey,
-        directory.sortKey, directory.descending, state.root.dataset.fCulture, directory.searchKeys);
+    if (queryChanged || !directory.matching) {
+        directory.matching = processDirectory(directory.rows, directory.compact ? '' : directory.query, directory.columnKey,
+            directory.sortKey, directory.descending, state.root.dataset.fCulture, directory.searchKeys, directory.filters);
+        // DOM order matters only after sorting. A reset restores all original rows, including hidden ones.
+        if (directory.sortKey || directory.wasSorted) {
+            const ordered = directory.sortKey ? directory.matching : directory.rows;
+            for (const row of ordered) directory.body.append(row.node);
+        }
+        directory.wasSorted = Boolean(directory.sortKey);
+    }
+    const matching = directory.matching;
     const count = matching.length;
-    const pageCount = Math.max(1, Math.ceil(count / directory.pageSize));
+    const pageSize = directory.compact ? Math.max(1, count) : directory.pageSize;
+    const pageCount = Math.max(1, Math.ceil(count / pageSize));
     directory.page = Math.max(1, Math.min(pageCount, directory.page));
-    const first = count ? (directory.page - 1) * directory.pageSize : 0;
-    const visible = new Set(matching.slice(first, first + directory.pageSize).map(row => row.node));
-    for (const row of directory.rows) row.node.hidden = !visible.has(row.node);
-    for (const row of matching) directory.body.append(row.node);
+    const first = count ? (directory.page - 1) * pageSize : 0;
+    const visible = new Set(matching.slice(first, first + pageSize).map(row => row.node));
+    for (const row of directory.rows) {
+        const hidden = !visible.has(row.node);
+        if (row.node.hidden !== hidden) row.node.hidden = hidden;
+    }
     for (const input of state.root.querySelectorAll('[data-f-page]')) {
         input.value = directory.page; input.max = pageCount;
     }
@@ -246,14 +280,16 @@ function updateDirectory(state) {
     for (const total of state.root.querySelectorAll('[data-f-page-prefix]')) total.textContent = `${total.dataset.fPagePrefix} ${pageCount}`;
     for (const counter of state.root.querySelectorAll('.f-data-count')) {
         const values = [state.root.dataset.fItemsLabel, count ? first + 1 : 0,
-            Math.min(first + directory.pageSize, count), state.root.dataset.fTotalLabel, count];
+            Math.min(first + pageSize, count), state.root.dataset.fTotalLabel, count];
         const label = counter.querySelector('span');
         if (label) label.textContent = (state.root.dataset.fRangeFormat || '{1}-{2} / {3} {4}')
             .replace(/\{([0-4])\}/g, (_,index) => String(values[Number(index)]));
     }
-    for (const header of directory.table.querySelectorAll('th[data-f-column]')) {
+    for (const header of directory.table.querySelectorAll('thead th[data-f-column]')) {
         const selected = header.dataset.fColumn === directory.sortKey;
-        header.setAttribute('aria-sort', !selected ? 'none' : directory.descending ? 'descending' : 'ascending');
+        const filterMark = header.querySelector('.f-data-filter-mark');
+        if (filterMark) filterMark.hidden = !directory.filters.has(header.dataset.fColumn);
+        if (header.hasAttribute('aria-sort')) header.setAttribute('aria-sort', !selected ? 'none' : directory.descending ? 'descending' : 'ascending');
         const mark = header.querySelector('.f-data-sort-mark');
         if (mark) mark.remove();
         if (selected) {
@@ -266,26 +302,50 @@ function updateDirectory(state) {
 }
 
 function connectDirectory(state) {
-    if (state.directory || state.root.dataset?.fProgressive !== 'true') return;
+    if (state.root.dataset?.fProgressive !== 'true') return;
+    const compact = state.root.dataset.fCompact === 'true';
+    if (state.directory) {
+        if (compact !== state.directory.compact) {
+            state.directory.compact = compact;
+            state.directory.page = 1;
+            state.root.classList.remove('f-data-progressive-cards');
+            updateDirectory(state, true);
+        }
+        return;
+    }
     const table = state.root.querySelector('[data-f-table]');
     const body = table?.querySelector('tbody');
     if (!body) return;
-    const rows = [...body.querySelectorAll('tr')].map((node,index) => ({ node,index,
-        cells:Object.fromEntries([...node.querySelectorAll('td[data-f-column]')]
-            .map(cell => [cell.dataset.fColumn, cell.querySelector('.f-data-cell')?.textContent ?? ''])) }));
-    const searchKeys = [...state.root.querySelectorAll('[data-f-search-column] option')].map(option => option.value).filter(Boolean);
-    state.directory = { table,body,rows,query:'',columnKey:'',sortKey:null,descending:false,searchKeys,
+    const searchKeys = [...table.querySelectorAll('th[data-f-searchable="true"]')].map(header => header.dataset.fColumn);
+    const rows = [...body.querySelectorAll('tr')].flatMap((node,index) => {
+        const entries = [...node.querySelectorAll('td[data-f-column],th[scope="row"][data-f-column]')];
+        if (entries.length === 0) return [];
+        const cells = Object.fromEntries(entries.map(cell => [cell.dataset.fColumn, cell.querySelector('.f-data-cell')?.textContent ?? '']));
+        const searchText = Object.fromEntries(searchKeys.map(key => [key, foldDirectoryText(cells[key], state.root.dataset.fCulture)]));
+        return [{ node,index,cells,searchText }];
+    });
+    state.directory = { table,body,rows,query:'',columnKey:'',sortKey:null,descending:false,searchKeys,filters:new Map(),
+        compact,
         page:1,pageSize:Math.max(1,Number(state.root.dataset.fInitialPageSize) || 10),empty:null };
-    const empty = document.createElement('div'); empty.className = 'f-data-empty'; empty.setAttribute('role','status');
-    empty.textContent = state.root.dataset.fEmptyMessage || ''; empty.hidden = true;
-    table.closest('.f-data-scroll')?.after(empty); state.directory.empty = empty;
+    if (rows.length) {
+        const empty = document.createElement('div'); empty.className = 'f-data-empty'; empty.setAttribute('role','status');
+        empty.textContent = state.root.dataset.fEmptyMessage || ''; empty.hidden = true;
+        table.closest('.f-data-scroll')?.after(empty); state.directory.empty = empty;
+    }
     const on = (name, handler) => {
         state.root.addEventListener(name, handler, true);
         state.listeners.push(() => state.root.removeEventListener(name, handler, true));
     };
     on('input', event => {
-        if (!event.target.matches?.('[data-f-search-query]')) return;
-        event.stopPropagation(); state.directory.query = event.target.value; state.directory.page = 1; updateDirectory(state);
+        const target = event.target;
+        if (target.matches?.('[data-f-search-query]')) state.directory.query = target.value;
+        else if (target.matches?.('[data-f-column-filter]')) {
+            const key = target.dataset.fColumnFilter;
+            if (!searchKeys.includes(key)) return;
+            if (target.value.trim()) state.directory.filters.set(key, target.value);
+            else state.directory.filters.delete(key);
+        } else return;
+        event.stopPropagation(); state.directory.page = 1; updateDirectory(state, true);
     });
     on('change', event => {
         const target = event.target;
@@ -293,7 +353,7 @@ function connectDirectory(state) {
         else if (target.matches?.('[data-f-page]')) state.directory.page = Math.max(1,Number(target.value) || 1);
         else if (target.matches?.('[data-f-page-size]')) { state.directory.pageSize = Math.max(1,Number(target.value) || 10); state.directory.page = 1; }
         else return;
-        event.stopPropagation(); updateDirectory(state);
+        event.stopPropagation(); updateDirectory(state, target.matches?.('[data-f-search-column]'));
     });
     on('click', event => {
         const target = event.target.closest?.('[data-f-page-previous],[data-f-page-next],[data-f-sort-key],[data-f-view]');
@@ -303,9 +363,11 @@ function connectDirectory(state) {
         else if (target.hasAttribute('data-f-page-next')) state.directory.page++;
         else if (target.dataset.fSortKey) {
             const key = target.dataset.fSortKey;
-            if (state.directory.sortKey !== key) { state.directory.sortKey = key; state.directory.descending = true; }
-            else if (state.directory.descending) state.directory.descending = false;
-            else state.directory.sortKey = null;
+            const direction = target.dataset.fSortDirection;
+            if (!['default', 'ascending', 'descending'].includes(direction)) return;
+            state.directory.sortKey = direction === 'default' ? null : key;
+            state.directory.descending = direction === 'descending';
+            target.closest('[data-f-column-panel]')?.hidePopover?.();
             state.directory.page = 1;
         } else if (target.dataset.fView) {
             const cards = target.dataset.fView === 'cards';
@@ -314,11 +376,9 @@ function connectDirectory(state) {
             for (const button of state.root.querySelectorAll('[data-f-view]')) {
                 const selected = button === target;
                 button.classList.toggle('f-data-view-selected', selected); button.setAttribute('aria-pressed', String(selected));
-                button.querySelector('span')?.remove();
-                if (selected) { const label = document.createElement('span'); label.textContent = button.getAttribute('aria-label'); button.append(label); }
             }
         }
-        updateDirectory(state);
+        updateDirectory(state, Boolean(target.dataset.fSortKey));
     });
     on('flourish-selection-change', event => {
         if (event.target !== state.root.querySelector('[data-f-table-selection="true"]')) return;
@@ -333,10 +393,10 @@ function connectDirectory(state) {
         }
         const groups = [table.querySelector('colgroup'),...table.querySelectorAll('tr')];
         for (const group of groups.filter(Boolean)) {
-            const spacer = group.querySelector('.f-data-spacer');
+            const trailingActions = group.querySelector('.f-data-action-column,.f-data-actions');
             for (const key of orderedKeys) {
                 const cell = [...group.children].find(child=>child.dataset?.fColumn === key);
-                if (cell) group.insertBefore(cell,spacer);
+                if (cell) group.insertBefore(cell,trailingActions);
             }
         }
         synchronize(state.root,state.root.dataset.fInstance);

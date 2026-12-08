@@ -300,6 +300,16 @@
     "zh-CN": "升序排列",
     "pt-BR": "ordenar crescente"
   },
+  "Table_ColumnOptions": {
+    "en-US": "{0} options",
+    "zh-CN": "{0}列选项",
+    "pt-BR": "Opções de {0}"
+  },
+  "Table_FilterColumn": {
+    "en-US": "Filter {0}",
+    "zh-CN": "筛选{0}",
+    "pt-BR": "Filtrar {0}"
+  },
   "Table_SortDefault": {
     "en-US": "restore default order",
     "zh-CN": "恢复默认顺序",
@@ -1260,14 +1270,14 @@
     "pt-BR": "Uso em produção: anúncios de estado e indicadores de carregamento. Mantenha falhas, resultados vazios e problemas de permissão visíveis em seus próprios estados."
   },
   "Usage_ListView_Scenario": {
-    "en-US": "Static read-only tables",
-    "zh-CN": "静态只读表格展示",
-    "pt-BR": "Tabelas estáticas somente para leitura"
+    "en-US": "Read-only lists",
+    "zh-CN": "只读列表",
+    "pt-BR": "Listas somente leitura"
   },
   "Usage_ListView_Guidance": {
-    "en-US": "Production use: display all TableColumn data in input order, with optional row headings and read-only templates. No search, sorting, paging, selection, row actions or JavaScript. Use DataTable for interactive record management.",
-    "zh-CN": "生产使用：按输入顺序完整展示 TableColumn 数据，可有行标题和只读模板；无搜索、排序、分页、选择、行操作或 JavaScript，不适合交互式记录管理。",
-    "pt-BR": "Uso em produção: exiba todos os dados de TableColumn na ordem recebida, com títulos de linha e modelos somente para leitura opcionais. Sem busca, ordenação, paginação, seleção, ações de linha ou JavaScript. Use DataTable para gerenciamento interativo."
+    "en-US": "Production use: display rows with optional controls in their cells. Search and column filters combine before sorting and paging. Compact hides the top search and paging controls while preserving column actions.",
+    "zh-CN": "生产使用：展示只读行，单元格中可包含控件。顶部搜索与列筛选共同生效，再排序和分页。Compact 隐藏顶部搜索和分页控件，保留列操作。",
+    "pt-BR": "Uso em produção: exiba linhas com controles opcionais nas células. A busca e os filtros de coluna atuam antes da ordenação e paginação. Compact oculta a busca superior e a paginação, preservando as ações de coluna."
   },
   "Usage_Icon_Scenario": {
     "en-US": "Icon rendering",

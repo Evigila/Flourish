@@ -3,50 +3,21 @@
 @typeparam TItem
 @inherits TextComponentBase
 
-<div @attributes="AdditionalAttributes" class="f-data f-list-view @Class">
-    <div class="f-data-scroll" role="region" tabindex="0" aria-label="@RecordsText">
-        <table class="f-data-table">
-            <caption class="f-sr-only">@(Caption ?? RecordsText)</caption>
-            <thead>
-                <tr>
-                    @foreach (var column in Columns)
-                    {
-                        <th scope="col"><span class="f-data-cell">@column.Header</span></th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @if (Items.Count == 0)
-                {
-                    <tr><td colspan="@Math.Max(1, Columns.Count)"><span class="f-data-cell" role="status">@EmptyText</span></td></tr>
-                }
-                else
-                {
-                    @foreach (var item in Items)
-                    {
-                        <tr @key="ItemKey?.Invoke(item)">
-                            @foreach (var column in Columns)
-                            {
-                                @if (column.Key == RowHeaderKey)
-                                {
-                                    <th scope="row"><span class="f-data-cell">@CellContent(item, column)</span></th>
-                                }
-                                else
-                                {
-                                    <td><span class="f-data-cell">@CellContent(item, column)</span></td>
-                                }
-                            }
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+<DataTable TItem="TItem" ReadOnly="true" Items="Items" Columns="Columns" ItemKey="ItemKey" RowHeaderKey="@RowHeaderKey"
+           Caption="@Caption" Label="@RecordsText" EmptyMessage="@EmptyText" Culture="EffectiveCulture"
+           CellTemplate="CellTemplate" Compact="Compact" Progressive="Progressive" Searchable="Searchable" PageSize="PageSize"
+           PageSizeChanged="PageSizeChanged" PreferenceKey="@PreferenceKey" Class="@Class" AdditionalAttributes="AdditionalAttributes" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
     [Parameter, EditorRequired] public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = Array.Empty<TableColumn<TItem>>();
+    /// <summary>Show only the table, including its column tools, and render all matching local rows.</summary>
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool Searchable { get; set; } = true;
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+    [Parameter] public string? PreferenceKey { get; set; }
+    [Parameter] public bool Progressive { get; set; }
     [Parameter] public Func<TItem, object>? ItemKey { get; set; }
     [Parameter] public string? RowHeaderKey { get; set; }
     [Parameter] public RenderFragment<TableCellContext<TItem>>? CellTemplate { get; set; }
@@ -60,14 +31,6 @@
     private CultureInfo EffectiveCulture => HasExplicitParameter(nameof(Culture)) ? Culture : Texts.FormatCulture;
     private string RecordsText => DefaultText(nameof(Label), Label, "Table_Label", "Records");
     private string EmptyText => DefaultText(nameof(EmptyMessage), EmptyMessage, "Table_Empty", "No items.");
-
-    private RenderFragment CellContent(TItem item, TableColumn<TItem> column)
-    {
-        var text = TableData<TItem>.Display(item, column, EffectiveCulture);
-        return CellTemplate is null
-            ? builder => builder.AddContent(0, text)
-            : CellTemplate(new TableCellContext<TItem>(item, column, text));
-    }
 
     protected override void OnParametersSet()
     {

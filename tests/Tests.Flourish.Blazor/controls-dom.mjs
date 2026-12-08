@@ -177,16 +177,19 @@ check('Progressive directory sorting is stable presentation-text sorting and res
   assert.deepEqual(dataApi.processDirectory(rows,'','','name',true,'pt-BR').map(row=>row.index),[2,0,1]);
   assert.deepEqual(dataApi.processDirectory(rows,'','',null,false,'pt-BR'),rows);
 });
-function progressiveFixture(){
+function progressiveFixture(compact=false){
   const root=new Node(),table=new Node(),body=new Node(),scroll=new Node();
-  root.dataset={fProgressive:'true',fInitialPageSize:'2',fCulture:'pt-BR',fItemsLabel:'Items',fTotalLabel:'Total',fRangeFormat:'{0} {1}-{2} / {3} {4}',fEmptyMessage:'None'};
+  root.dataset={fProgressive:'true',fCompact:String(compact),fInitialPageSize:'2',fCulture:'pt-BR',fItemsLabel:'Items',fTotalLabel:'Total',fRangeFormat:'{0} {1}-{2} / {3} {4}',fEmptyMessage:'None'};
   const rows=['João','Ana','Carla'].map((name,index)=>{
-    const row=new Node(),cell=new Node();cell.dataset={fColumn:'name'};cell.querySelector=()=>({textContent:name});
-    row.querySelectorAll=selector=>selector==='td[data-f-column]'?[cell]:[];row.index=index;return row;
+    const row=new Node();
+    const cells=Object.entries({name,country:index===0?'Brasil':'Portugal'}).map(([key,value])=>{
+      const cell=new Node();cell.dataset={fColumn:key};cell.querySelector=()=>({textContent:value});return cell;
+    });
+    row.querySelectorAll=selector=>selector==='td[data-f-column],th[scope="row"][data-f-column]'?cells:[];row.index=index;return row;
   });
   body.children=[...rows];body.querySelectorAll=()=>rows;
   body.append=node=>{body.children=body.children.filter(child=>child!==node);body.children.push(node);};
-  table.querySelector=selector=>selector==='tbody'?body:null;table.querySelectorAll=()=>[];table.closest=()=>scroll;
+  table.querySelector=selector=>selector==='tbody'?body:null;table.querySelectorAll=selector=>selector==='th[data-f-searchable="true"]'?['name','country'].map(key=>({dataset:{fColumn:key}})):[];table.closest=()=>scroll;
   scroll.after=node=>{root.empty=node;};
   const page=new Node(),size=new Node(),previous=new Node(),next=new Node(),counter=new Node(),label=new Node();
   page.dataset={};size.dataset={};counter.querySelector=()=>label;
@@ -195,23 +198,73 @@ function progressiveFixture(){
   root.classList={add(){},remove(){},toggle(name,value){root.cards=value;}};
   root.contains=node=>node===root||rows.includes(node);root.children=rows;
   const target=(marker,value)=>{const node=new Node();node.dataset={};node.value=value;node.hasAttribute=name=>node.attrs.has(name);node.matches=selector=>selector===`[${marker}]`;node.closest=selector=>selector.includes(`[${marker}]`)?node:null;node.setAttribute(marker,'');return node;};
-  return{root,rows,body,page,label,next,query:target('data-f-search-query',''),view:target('data-f-view',''),sort:target('data-f-sort-key',''),nextTarget:target('data-f-page-next','')};
+  return{root,table,rows,body,page,label,next,query:target('data-f-search-query',''),filter:target('data-f-column-filter',''),view:target('data-f-view',''),sort:target('data-f-sort-key',''),nextTarget:target('data-f-page-next','')};
 }
 check('Progressive canonical directory pages searches sorts and switches cards on one retained DOM',()=>{
   const f=progressiveFixture();dataApi.synchronize(f.root,'progressive-owned');
   assert.deepEqual(f.rows.map(row=>row.hidden),[false,false,true]);assert.equal(f.label.textContent,'Items 1-2 / Total 3');
   f.root.emit('click',{...event(''),target:f.nextTarget});assert.deepEqual(f.rows.map(row=>row.hidden),[true,true,false]);assert.equal(f.page.value,2);
   f.query.value='joao';f.root.emit('input',{...event(''),target:f.query});assert.deepEqual(f.rows.map(row=>row.hidden),[false,true,true]);assert.equal(f.label.textContent,'Items 1-1 / Total 1');
-  f.query.value='';f.root.emit('input',{...event(''),target:f.query});f.sort.dataset.fSortKey='name';f.root.emit('click',{...event(''),target:f.sort});
+  f.query.value='';f.root.emit('input',{...event(''),target:f.query});f.sort.dataset.fSortKey='name';f.sort.dataset.fSortDirection='descending';f.root.emit('click',{...event(''),target:f.sort});
   assert.deepEqual(f.body.children.map(row=>row.index),[0,2,1]);
-  f.root.emit('click',{...event(''),target:f.sort});assert.deepEqual(f.body.children.map(row=>row.index),[1,2,0]);
-  f.root.emit('click',{...event(''),target:f.sort});assert.deepEqual(f.body.children.map(row=>row.index),[0,1,2]);
+  f.sort.dataset.fSortDirection='ascending';f.root.emit('click',{...event(''),target:f.sort});assert.deepEqual(f.body.children.map(row=>row.index),[1,2,0]);
+  f.sort.dataset.fSortDirection='default';f.root.emit('click',{...event(''),target:f.sort});assert.deepEqual(f.body.children.map(row=>row.index),[0,1,2]);
   f.view.dataset.fView='cards';f.root.emit('click',{...event(''),target:f.view});assert.equal(f.root.cards,true);
   assert.equal(new Set(f.body.children).size,3);assert.deepEqual([...f.rows].sort((a,b)=>a.index-b.index),f.rows);dataApi.detach('progressive-owned');
 });
+check('Progressive compact lists show all local rows while retaining column filters',()=>{
+  const f=progressiveFixture(true);dataApi.synchronize(f.root,'compact-filters');
+  assert.deepEqual(f.rows.map(row=>row.hidden),[false,false,false]);
+  f.filter.dataset.fColumnFilter='country';f.filter.value='Portugal';
+  f.root.emit('input',{...event(''),target:f.filter});
+  assert.deepEqual(f.rows.map(row=>row.hidden),[true,false,false]);
+  dataApi.detach('compact-filters');
+});
+check('Progressive column and global searches intersect and clear independently',()=>{
+  const f=progressiveFixture();
+  const visible=()=>f.rows.filter(row=>!row.hidden).map(row=>row.index);
+  const filter=(key,value)=>{
+    f.filter.dataset.fColumnFilter=key;f.filter.value=value;
+    f.root.emit('input',{...event(''),target:f.filter});
+  };
+  dataApi.synchronize(f.root,'combined-filters');
+  assert.deepEqual(visible(),[0,1]);
+  filter('country','Portugal');assert.deepEqual(visible(),[1,2]);
+  filter('name','an');assert.deepEqual(visible(),[1]);
+  f.query.value='car';f.root.emit('input',{...event(''),target:f.query});assert.deepEqual(visible(),[]);
+  filter('name','');assert.deepEqual(visible(),[2]);
+  f.query.value='';f.root.emit('input',{...event(''),target:f.query});assert.deepEqual(visible(),[1,2]);
+  dataApi.detach('combined-filters');
+});
+check('Progressive column reorder keeps the last data track next to the trailing actions',()=>{
+  const {root,table,rows}=progressiveFixture(), display=new Node(), actions=new Node(), colgroup=new Node();
+  const row=rows[0], cells=row.querySelectorAll('td[data-f-column],th[scope="row"][data-f-column]');
+  const columns=cells.map(cell=>({dataset:{...cell.dataset}}));
+  for (const [group, entries] of [[row, cells], [colgroup, columns]]) {
+    group.children=[...entries,actions];
+    group.querySelector=selector=>selector==='.f-data-action-column,.f-data-actions'?actions:null;
+    group.insertBefore=(cell,anchor)=>{
+      group.children=group.children.filter(child=>child!==cell);
+      group.children.splice(anchor ? group.children.indexOf(anchor) : group.children.length,0,cell);
+    };
+  }
+  const tableLookup=table.querySelector, rootLookup=root.querySelector, tableCollection=table.querySelectorAll;
+  table.querySelector=selector=>selector==='colgroup'?colgroup:tableLookup(selector);
+  root.querySelector=selector=>selector==='[data-f-table-selection="true"]'?display:rootLookup(selector);
+  table.querySelectorAll=selector=>selector==='tr'?[row]:selector==='[data-f-column]'?[...cells,...columns]:tableCollection(selector);
+  dataApi.synchronize(root,'trailing-actions');
+  root.emit('flourish-selection-change',{...event(''),target:display,
+    detail:{orderedKeys:['country','name'],selectedKeys:['country','name']}});
+  assert.deepEqual(row.children,[cells[1],cells[0],actions]);
+  assert.deepEqual(colgroup.children,[columns[1],columns[0],actions]);
+  assert.equal(columns[0].dataset.fLastColumn,'true');
+  assert.equal(columns[1].dataset.fLastColumn,undefined);
+  dataApi.detach('trailing-actions');
+});
 check('Progressive native POST action stays the same unique form after paging sorting and disposal',()=>{
   const f=progressiveFixture(),form=new Node(),submitter=new Node(),surface=new Node();form.tagName='FORM';submitter.tagName='BUTTON';submitter.matches=()=>false;form.querySelectorAll=()=>[submitter];form.requestSubmit=value=>{assert.equal(value,submitter);form.submitted=(form.submitted??0)+1;};
-  f.rows[0].querySelectorAll=selector=>selector==='[data-record-open]'?[form]:selector==='td[data-f-column]'?[]:[];
+  const rowCells=f.rows[0].querySelectorAll;
+  f.rows[0].querySelectorAll=selector=>selector==='[data-record-open]'?[form]:rowCells(selector);
   surface.closest=selector=>selector.includes('f-data-openable')?f.rows[0]:null;
   dataApi.synchronize(f.root,'progressive-post');f.root.emit('dblclick',{...event(''),target:surface});assert.equal(form.submitted,1);
   assert.equal(new Set(f.body.children).size,3);dataApi.detach('progressive-post');assert.equal(f.root.events.get('dblclick').length,0);assert.equal(f.root.events.get('input').length,0);assert.equal(f.root.events.get('change').length,0);

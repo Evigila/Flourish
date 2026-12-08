@@ -77,7 +77,7 @@ function pointer(root, name, clientX, pointerId = 1) {
     root.dispatch(name, { target: root.table.button, button: 0, clientX, pointerId, preventDefault() {}, stopPropagation() {} });
 }
 
-test('natural column widths cap ordinary columns while the last data column ignores spacer and actions', () => {
+test('natural column widths cap ordinary columns while the last data column ignores row actions', () => {
     const short = root(); synchronize(short, 'short');
     assert.equal(short.table.col.style.width, '80px');
     assert.equal(short.table.style.minWidth, '160px');

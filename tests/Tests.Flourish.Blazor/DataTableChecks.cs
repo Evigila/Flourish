@@ -34,12 +34,43 @@ internal static class DataTableChecks
                 await table.ChangeAsync("data-f-page", null, "4");
                 Require(requests[^1] == new TableQueryRequest(4, 2, "name", TableSortDirection.Ascending, "name", "unmatched server query"), "Page request lost its query scope.");
                 Require(html().Contains("5-6 / Total 9", StringComparison.Ordinal), "A request changed accepted page state before the host supplied results.");
-                await table.SortAsync("name");
+                await table.SortAsync("name", TableSortDirection.Default);
                 Require(requests[^1].Page == 1 && requests[^1].SortColumnKey is null && requests[^1].SortDirection == TableSortDirection.Default, "Server sorting did not request a new first page.");
                 await table.QueryAsync("changed");
                 Require(requests[^1].Page == 1 && requests[^1].SearchQuery == "changed", "Remote search did not use the unified page request.");
                 await table.ChangeAsync("data-f-page-size", null, "20");
                 Require(requests[^1].Page == 1 && requests[^1].PageSize == 20, "Server page size did not reset to the first page.");
+            });
+        }));
+        tests.Add(("server column filters are immutable request snapshots and survive accepted sorting and paging", async () =>
+        {
+            var requests = new List<TableQueryRequest>();
+            var original = new Dictionary<string, string> { ["name"] = "Jo" };
+            var parameters = Parameters(pageSize: 2);
+            parameters["ServerData"] = true;
+            parameters["TotalCount"] = 25;
+            parameters["Searchable"] = true;
+            parameters["SearchMode"] = TableSearchMode.Remote;
+            parameters["SearchColumnKey"] = "name";
+            parameters["SearchQuery"] = "global";
+            parameters["ColumnFilters"] = original;
+            parameters["Items"] = new[] { new Row("Server match A", "from host"), new Row("Server match B", "from host") };
+            parameters["QueryChanged"] = EventCallback.Factory.Create<TableQueryRequest>(new object(), request => requests.Add(request));
+            await WithTable(parameters, async (table, html) =>
+            {
+                await table.FilterAsync("detail", "west");
+                var request = requests.Single();
+                Require(request.Page == 1 && request.SearchQuery == "global" && request.ColumnFilters?.Count == 2
+                    && request.ColumnFilters["detail"] == "west" && request.ColumnFilters["name"] == "Jo" && original.Count == 1,
+                    "A new column overwrote its sibling, the global term or the accepted host state.");
+                await table.ParametersAsync(new() { ["ColumnFilters"] = request.ColumnFilters });
+                await table.SortAsync("detail", TableSortDirection.Ascending);
+                await table.ChangeAsync("data-f-page", null, "2");
+                Require(requests.TakeLast(2).All(next => next.ColumnFilters?.Count == 2 && next.SearchQuery == "global"), "Sort or paging discarded accepted column filters.");
+                await table.FilterAsync("name", "");
+                Require(requests[^1].ColumnFilters?.Count == 1 && requests[^1].ColumnFilters!.ContainsKey("detail")
+                    && request.ColumnFilters!.Count == 2, "Removing a predicate changed an earlier request.");
+                Require(RowCount(html()) == 2, "The table reapplied column predicates to host-owned results.");
             });
         }));
         tests.Add(("server table blocks new queries while loading and keeps failure state host owned", async () =>
@@ -50,7 +81,7 @@ internal static class DataTableChecks
             parameters["QueryChanged"] = EventCallback.Factory.Create<TableQueryRequest>(new object(), _ => calls++);
             await WithTable(parameters, async (table, html) =>
             {
-                await table.ChangeAsync("data-f-page", null, "2"); await table.SortAsync("name");
+                await table.ChangeAsync("data-f-page", null, "2"); await table.SortAsync("name", TableSortDirection.Descending);
                 Require(calls == 0, "A loading table accepted another server query.");
                 await table.ParametersAsync(new() { ["Loading"] = false, ["Error"] = "Server request failed" });
                 await table.ChangeAsync("data-f-page", null, "2");
@@ -102,10 +133,17 @@ internal static class DataTableChecks
                 await WithTable(parameters, (_, html) =>
                 {
                     var rendered = html();
-                    Require(!rendered.Contains("data-f-sort-reset", StringComparison.Ordinal) && !rendered.Contains("data-f-sort-direction", StringComparison.Ordinal), "A deleted standalone sort tool was rendered.");
+                    Require(!rendered.Contains("data-f-sort-reset", StringComparison.Ordinal), "A standalone sort tool was rendered.");
                     var header = Regex.Match(rendered, "<thead>[\\s\\S]*?</thead>").Value;
-                    Require(Tags(header, "button", "data-f-sort-key").Count == 2
-                        && Regex.Matches(rendered, "data-f-sort-key=").Count == 2, "A sorting entry exists outside the table header.");
+                    foreach (var key in new[] { "name", "detail" })
+                    {
+                        var trigger = Tags(header, "button", "data-f-column-trigger").Single(tag => Attribute(tag, "data-f-column-trigger") == key);
+                        Require(!trigger.Contains("data-f-sort-key", StringComparison.Ordinal), "Opening a header must not change the sort.");
+                        var commands = Tags(header, "button", "data-f-sort-key").Where(tag => Attribute(tag, "data-f-sort-key") == key);
+                        Require(commands.Select(tag => Attribute(tag, "data-f-sort-direction")).Order()
+                            .SequenceEqual(new[] { "ascending", "default", "descending" }), "The header did not expose its three sort commands.");
+                    }
+                    Require(Regex.Matches(rendered, "data-f-sort-key=").Count == 6, "A sorting entry exists outside the table header.");
                     return Task.CompletedTask;
                 });
             }
@@ -127,6 +165,24 @@ internal static class DataTableChecks
                     return Task.CompletedTask;
                 });
             }
+        }));
+        tests.Add(("column filters and top search intersect before pagination and recover from an empty result", async () =>
+        {
+            var parameters = Parameters(pageSize: 1);
+            parameters["Items"] = new[] { new Row("Alpha", "East"), new Row("Alba", "West"), new Row("Helena", "East") };
+            parameters["Searchable"] = true;
+            await WithTable(parameters, async (table, html) =>
+            {
+                await table.ChangeAsync("data-f-page", null, "3");
+                await table.FilterAsync("name", "al");
+                Require(html().Contains("1-1 / Total 2", StringComparison.Ordinal), "The name filter lost the first page or count.");
+                await table.FilterAsync("detail", "east");
+                Require(html().Contains("1-1 / Total 1", StringComparison.Ordinal) && html().Contains("title=\"Alpha\"", StringComparison.Ordinal), "Column filters did not intersect.");
+                await table.QueryAsync("west");
+                Require(html().Contains("0-0 / Total 0", StringComparison.Ordinal) && html().Contains("data-f-column-filter=\"detail\"", StringComparison.Ordinal), "No-match results discarded the filter used to recover.");
+                await table.FilterAsync("detail", "");
+                Require(RowCount(html()) == 1 && html().Contains("title=\"Alba\"", StringComparison.Ordinal), "Clearing a column erased the top query or left a stale filter.");
+            });
         }));
         tests.Add(("canonical remote search forwards host query without filtering returned rows", async () =>
         {
@@ -253,7 +309,7 @@ internal static class DataTableChecks
             await WithTable(parameters, async (table, html) =>
             {
                 Require(!Regex.IsMatch(html(), "<col[^>]*data-f-column=\"detail\""), "Default hidden column was rendered.");
-                await table.SortAsync("name");
+                await table.SortAsync("name", TableSortDirection.Descending);
                 Require(html().IndexOf("title=\"10\"", StringComparison.Ordinal) < html().IndexOf("title=\"2\"", StringComparison.Ordinal), "Canonical sorting used display strings instead of typed values.");
                 await table.QueryAsync("search-only");
                 Require(RowCount(html()) == 1 && html().Contains("title=\"2\"", StringComparison.Ordinal), "Search ignored the explicit independent search value.");
@@ -306,23 +362,23 @@ internal static class DataTableChecks
                     && displayTrigger.Contains("data-icon=\"remove_red_eye\"", StringComparison.Ordinal)
                     && Regex.IsMatch(displayTrigger, @"<span[^>]*class=""f-sr-only""[^>]*data-f-selection-label[^>]*>Display</span>")
                     && !displayTrigger.Contains("f-expansion-indicator", StringComparison.Ordinal), "Display options lost the shared icon trigger, accessible label or icon-only presentation.");
-                Require(rendered.Contains("f-button-quiet", StringComparison.Ordinal)
+                Require(rendered.Contains("f-button-underline", StringComparison.Ordinal)
                     && rendered.Contains("f-data-sort-label", StringComparison.Ordinal)
                     && rendered.Contains("f-data-sort-text", StringComparison.Ordinal),
-                    "Sortable headers did not use Quiet buttons with a local label interaction boundary.");
+                    "Sortable headers did not use Underline buttons with a local label interaction boundary.");
                 return Task.CompletedTask;
             });
         }));
-        tests.Add(("search and both page-size selectors use the standard SelectBox style hooks", async () =>
+        tests.Add(("search and the footer page-size selector use the standard SelectBox style hooks", async () =>
         {
             var parameters = Parameters();
             parameters[nameof(DataTable<Row>.Searchable)] = true;
             await WithTable(parameters, (_, html) =>
             {
                 var selects = Regex.Matches(html(), @"<select\b[^>]*>").Select(match => match.Value).ToArray();
-                Require(selects.Length == 3 && selects.All(tag => Attribute(tag, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-input")
+                Require(selects.Length == 2 && selects.All(tag => Attribute(tag, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-input")
                     && Attribute(tag, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-select")),
-                    "Search and top/bottom page-size selectors are not styled as standard SelectBox controls.");
+                    "Search and footer page-size selectors are not styled as standard SelectBox controls.");
                 return Task.CompletedTask;
             });
         }));
@@ -337,7 +393,21 @@ internal static class DataTableChecks
                     var rendered = WebUtility.HtmlDecode(html());
                     var count = Regex.Match(rendered, @"<div class=""f-data-count"">([\s\S]*?)</div>").Groups[1].Value;
                     Require(count == "<span>1-2 / Total 25</span>", "The default item range regained an item prefix or lost its range/total.");
-                    Require(Regex.Matches(rendered, @"<label class=""f-data-page-size"">\s*<span>Quantity</span>").Count == 2, "Page-size selectors kept the verbose quantity label.");
+                    var toolbar = rendered[..rendered.IndexOf("f-data-scroll", StringComparison.Ordinal)];
+                    var footer = rendered[rendered.IndexOf("f-data-footer", StringComparison.Ordinal)..];
+                    Require(toolbar.Contains("f-data-count") && toolbar.Contains("data-f-page-next") && !toolbar.Contains("data-f-page-size"),
+                        "The toolbar must pair a single item range with the page controls.");
+                    Require(footer.Contains("data-f-page-next") && !footer.Contains("f-data-count")
+                        && Regex.Matches(footer, @"<label class=""f-data-page-size"">\s*<span>Quantity</span>").Count == 1,
+                        "The footer must pair its page controls with the only page-size selector.");
+                    var switches = Tags(toolbar, "button", "data-f-view");
+                    Require(switches.Count == 2 && switches.All(button => Attribute(button, "aria-label").Length > 0),
+                        "The icon-only view controls lost their accessible names.");
+                    Require(Regex.Matches(toolbar, @"<button[^>]*data-f-view[^>]*>[\s\S]*?</button>")
+                        .All(button => button.Value.Contains("<svg") && !button.Value.Contains("<span")),
+                        "The view switch regained a visible caption.");
+                    Require(!rendered.Contains("f-data-spacer") && rendered.Contains("f-data-sort f-button f-button-underline"),
+                        "The table kept a filler column or lost the Underline header trigger.");
                     if (progressive)
                         Require(!Attribute(Tags(rendered, "div", "data-f-range-format").Single(), "data-f-range-format").Contains("{0}", StringComparison.Ordinal), "The browser pager received a prefixed default range.");
                     return Task.CompletedTask;
@@ -366,21 +436,25 @@ internal static class DataTableChecks
                 await WithTable(parameters, async (table, html) =>
                 {
                     var rendered = WebUtility.HtmlDecode(html());
-                    var advanced = Regex.Matches(rendered, @"<details\b[^>]*data-f-native-menu[\s\S]*?</details>").Single().Value;
+                    var menus = Regex.Matches(rendered, @"<details\b[^>]*data-f-native-menu[\s\S]*?</details>");
+                    Require(menus.Count == (capabilities == 0 ? 0 : 1), "Advanced editing must only appear for a declared capability.");
+                    var advanced = menus.Count == 0 ? string.Empty : menus[0].Value;
                     var advancedTrigger = Regex.Match(advanced, @"<summary\b[^>]*>[\s\S]*?</summary>").Value;
                     var display = Regex.Matches(rendered, @"<details\b[^>]*data-f-table-selection[\s\S]*?</details>").Single().Value;
                     var displayTrigger = Regex.Match(display, @"<summary\b[^>]*>[\s\S]*?</summary>").Value;
-                    foreach (var trigger in new[] { advancedTrigger, displayTrigger })
+                    foreach (var trigger in new[] { advancedTrigger, displayTrigger }.Where(trigger => trigger.Length > 0))
                         Require(Attribute(trigger, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-button-secondary")
                             && Attribute(trigger, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-button-icon"), "Table controls do not share the secondary icon variant.");
-                    Require(advancedTrigger.Contains("data-icon=\"stylus_fountain_pen\"", StringComparison.Ordinal)
-                        && !advancedTrigger.Contains(">Advanced editing<", StringComparison.Ordinal), "Advanced editing did not render only the requested icon.");
+                    if (capabilities != 0)
+                        Require(advancedTrigger.Contains("data-icon=\"stylus_fountain_pen\"", StringComparison.Ordinal)
+                            && !advancedTrigger.Contains(">Advanced editing<", StringComparison.Ordinal), "Advanced editing did not render only the requested icon.");
                     Require(displayTrigger.Contains("data-icon=\"remove_red_eye\"", StringComparison.Ordinal)
                         && Regex.IsMatch(displayTrigger, @"<span[^>]*class=""f-sr-only""[^>]*>Display</span>")
                         && !displayTrigger.Contains("f-expansion-indicator", StringComparison.Ordinal), "Display kept a visible caption or dropdown marker instead of its accessible icon trigger.");
-                    var disabled = capabilities == 0 || state != "ready";
-                    Require(Attribute(advancedTrigger, "aria-disabled") == disabled.ToString().ToLowerInvariant()
-                        && Regex.IsMatch(Regex.Match(advanced, @"<details\b[^>]*>").Value, @"\binert(?:\s|=|>)") == disabled, "Advanced editing was hidden or its disabled/inert boundaries disagree.");
+                    var disabled = state != "ready";
+                    if (capabilities != 0)
+                        Require(Attribute(advancedTrigger, "aria-disabled") == disabled.ToString().ToLowerInvariant()
+                            && Regex.IsMatch(Regex.Match(advanced, @"<details\b[^>]*>").Value, @"\binert(?:\s|=|>)") == disabled, "Advanced editing disabled and inert boundaries disagree.");
                     var links = Tags(advanced, "a", "role");
                     Require(links.Count == ((capabilities & 2) != 0 ? 1 : 0), "Spreadsheet capability did not preserve exactly one native link.");
                     if (links.Count != 0)
@@ -432,13 +506,13 @@ internal static class DataTableChecks
                 return Task.CompletedTask;
             });
         }));
-        tests.Add(("default and custom page sizes render in both synchronized selectors", async () =>
+        tests.Add(("default and custom page sizes render in the footer selector", async () =>
         {
             await WithTable(Parameters(), (_, html) =>
             {
                 var rendered = html();
                 var selectors = Tags(rendered, "select", "data-f-page-size");
-                Require(selectors.Count == 2 && selectors.All(tag => Attribute(tag, "value") == "10"), "The two default page-size selectors are not synchronized at 10.");
+                Require(selectors.Count == 1 && Attribute(selectors[0], "value") == "10", "The footer did not select the default page size.");
                 Require(RowCount(rendered) == 10, "The default page size did not limit the first page to 10 records.");
                 return Task.CompletedTask;
             });
@@ -446,15 +520,15 @@ internal static class DataTableChecks
             {
                 var rendered = html();
                 var selectors = Tags(rendered, "select", "data-f-page-size");
-                Require(selectors.Count == 2 && selectors.All(tag => Attribute(tag, "value") == "1"), "A nonstandard consumer page size was not selected in both controls.");
+                Require(selectors.Count == 1 && Attribute(selectors[0], "value") == "1", "The footer did not select the custom page size.");
                 var customOptions = Regex.Matches(rendered, @"(<option\b[^>]*>)([\s\S]*?)</option>")
                     .Count(match => Attribute(match.Groups[1].Value, "value") == "1"
                         && WebUtility.HtmlDecode(match.Groups[2].Value) == "1");
-                Require(customOptions == 2, "A nonstandard consumer page size was omitted from the available choices.");
+                Require(customOptions == 1, "A nonstandard consumer page size was omitted from the available choices.");
                 return Task.CompletedTask;
             });
         }));
-        tests.Add(("changing either page-size selector resets paging and raises the bind callback", async () =>
+        tests.Add(("changing the footer page-size selector resets paging and raises the bind callback", async () =>
         {
             var changed = 0;
             var parameters = Parameters(pageSize: 10);
@@ -480,7 +554,7 @@ internal static class DataTableChecks
                 var rendered = html();
                 Require(rendered.Contains("data-f-column=\"name\" data-f-last-column=\"true\"", StringComparison.Ordinal), "Hiding the last column did not transfer the uncapped marker.");
                 Require(!Regex.IsMatch(rendered, @"<col\b[^>]*data-f-column=""detail"""), "The hidden data column remained in the sizing colgroup.");
-                Require(!rendered.Contains("class=\"f-data-spacer\" data-f-last-column", StringComparison.Ordinal), "The spacer was treated as a data column.");
+                Require(!rendered.Contains("f-data-spacer", StringComparison.Ordinal), "A blank spacer column was rendered.");
                 Require(!rendered.Contains("class=\"f-data-actions\" data-f-last-column", StringComparison.Ordinal), "The action column was treated as a data column.");
             });
         }));
@@ -499,7 +573,7 @@ internal static class DataTableChecks
                 await WithTable(parameters, (_, html) =>
                 {
                     var rendered = html();
-                    Require(Regex.Matches(rendered, "class=\"f-action-menu ").Count == 3, "Native rows and the persistent advanced control did not share the standard ActionMenu.");
+                    Require(Regex.Matches(rendered, "class=\"f-action-menu ").Count == 2, "Each visible native row must use the standard ActionMenu.");
                     var nativeMenus = Regex.Matches(rendered, @"<details\b[^>]*data-f-native-menu[\s\S]*?</details>").Where(menu => menu.Value.Contains("data-record-open", StringComparison.Ordinal)).ToArray();
                     Require(nativeMenus.Length == 2 && nativeMenus.All(menu => !menu.Value.Contains("popover=", StringComparison.Ordinal)), "Static native action slots were hidden behind a JavaScript-only popover.");
                     Require(!rendered.Contains("row-action-menu", StringComparison.Ordinal), "A second menu family entered the standard table.");
@@ -562,9 +636,9 @@ internal static class DataTableChecks
             await WithTable(parameters, async (table, html) =>
             {
                 Require(Regex.IsMatch(html(), @"<th\b[^>]*data-f-column=""name""[^>]*aria-sort=""ascending"""), "The stored ascending sort was not restored.");
-                await table.SortAsync("name");
+                await table.SortAsync("name", TableSortDirection.Default);
                 Require(!preferences.TryGetSort("account.directory", out _), "Default order did not remove the stored preference.");
-                await table.SortAsync("detail");
+                await table.SortAsync("detail", TableSortDirection.Descending);
                 Require(preferences.TryGetSort("account.directory", out var stored)
                     && stored.SortKey == "detail" && stored.Descending, "Sorting did not use the existing service.");
                 Require(!preferences.TryGetSort("account.other", out _), "A sibling list acquired another list's preference.");
@@ -967,11 +1041,16 @@ internal static class DataTableChecks
             await (Task)typeof(DataTable<Row>).GetMethod("ChangeSearchAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, [new TableSearchRequest(column, value)])!;
             StateHasChanged();
         }
+        internal async Task FilterAsync(string key, string value)
+        {
+            await (Task)typeof(DataTable<Row>).GetMethod("ChangeColumnFilterAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, [key, value])!;
+            StateHasChanged();
+        }
         internal Task ParametersAsync(Dictionary<string, object?> parameters) => SetParametersAsync(ParameterView.FromDictionary(parameters));
 
-        internal async Task SortAsync(string key)
+        internal async Task SortAsync(string key, TableSortDirection direction)
         {
-            await (Task)typeof(DataTable<Row>).GetMethod("SortColumn", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, [Columns.Single(column => column.Key == key)])!;
+            await (Task)typeof(DataTable<Row>).GetMethod("SetColumnSortAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, [Columns.Single(column => column.Key == key), direction])!;
             StateHasChanged();
         }
 

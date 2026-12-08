@@ -226,11 +226,12 @@ test("read-only ListView reuses the table surface and exposes complete wrapped v
   const frameworkRoot = join(blazorRoot, "Flourish.Blazor.Framework");
   const framework = withoutComments(await readFile(join(frameworkRoot, "wwwroot/framework.css"), "utf8"));
   const component = await readFile(join(frameworkRoot, "Components/ListView.razor"), "utf8");
-  assert.match(component, /class="f-data f-list-view/);
-  assert.match(component, /class="f-data-scroll" role="region" tabindex="0"/);
-  assert.match(component, /class="f-data-table"/);
-  assert.match(component, /TableData<TItem>\.Display/);
-  assert.doesNotMatch(component, /IJSRuntime|OnAfterRender|@onclick|data-f-table|f-data-resize|f-data-toolbar|f-data-actions|f-data-pager/);
+  const table = await readFile(join(frameworkRoot, "Components/DataTable.razor"), "utf8");
+  assert.match(component, /<DataTable .*ReadOnly="true"/);
+  assert.match(table, /ReadOnly \? "f-data f-list-view"/);
+  assert.match(table, /class="f-data-scroll" tabindex="0" role="region"/);
+  assert.match(table, /class="f-data-table"/);
+  assert.match(table, /TableData<TItem>\.Display/);
   const surface = blockFor(design, ".f-data-scroll");
   assert.equal(property(surface, "border"), "1px solid var(--f-border)");
   assert.equal(property(surface, "border-radius"), "16px");
@@ -242,7 +243,11 @@ test("read-only ListView reuses the table surface and exposes complete wrapped v
   assert.equal(property(header, "color"), "var(--f-table-header-ink)");
   assert.equal(property(blockFor(design, ".f-data-table th.f-data-actions"), "background"), "var(--f-table-header-surface)");
   assert.equal(property(blockFor(design, ".f-data-table thead :is(button,input):focus-visible"), "outline-color"), "var(--f-table-header-ink)");
-  assert.equal(property(blockFor(design, ".f-data-sort.f-button:is(:hover,:active):not(:disabled):not([aria-disabled=true])"), "color"), "inherit");
+  const activeHeader = blockFor(design, ".f-data-sort.f-button:is(:hover,:active,:has(+ :popover-open)):not(:disabled)");
+  assert.equal(property(activeHeader, "color"), "inherit");
+  assert.equal(property(activeHeader, "border-bottom-color"), "currentColor");
+  assert.equal(property(blockFor(framework, '.f-data-table[data-f-sized] col[data-f-last-column="true"]'), "width"), "auto !important");
+  assert.equal(property(blockFor(design, ".f-data-resize"), "inset-inline-end"), "0");
   const text = blockFor(design, ".f-list-view .f-data-table .f-data-cell");
   assert.equal(property(text, "white-space"), "normal");
   assert.equal(property(text, "overflow"), "visible");
@@ -1083,7 +1088,7 @@ test("bundled font resources and the 14/42/38/36/28/20/12 typography map are sou
   }
 
   const data = withoutComments(await readFile(join(designCssRoot, "data.css"), "utf8"));
-  const cardLabel = blockFor(data, ".f-data-progressive-cards .f-data-table td[data-f-column]::before");
+  const cardLabel = blockFor(data, ".f-data-progressive-cards .f-data-table :is(th,td)[data-f-column]::before");
   assert.equal(property(cardLabel, "font-size"), "var(--f-type-table-card-label,12px)");
 
   const fontCss = withoutComments(await readFile(join(designCssRoot, "fonts.css"), "utf8"));

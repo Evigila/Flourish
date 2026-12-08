@@ -38,11 +38,11 @@ internal static class ControlTextChecks
                 var html = output.ToHtmlString();
                 Require(!html.Contains("data-table-sort-controls", StringComparison.Ordinal)
                     && !html.Contains("column-drag-handle", StringComparison.Ordinal), "A retired sort controller or reorder handle survived.");
-                Require(System.Text.RegularExpressions.Regex.Matches(html, "f-data-pager-row").Count == 2,
+                Require(System.Text.RegularExpressions.Regex.Matches(html, "data-f-page-next").Count == 2,
                     "The canonical table lost its synchronized upper and lower pager.");
                 Require(System.Text.RegularExpressions.Regex.Matches(html, "draggable=\"true\"").Count == 2,
                     "Display entries must themselves be draggable.");
-                table.GetType().GetMethod("SortColumn", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(table, [name]);
+                await (Task)table.GetType().GetMethod("SetColumnSortAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(table, [name, TableSortDirection.Descending])!;
                 typeof(ComponentBase).GetMethod("StateHasChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(table, null);
                 Require(output.ToHtmlString().Contains("aria-sort=\"descending\"", StringComparison.Ordinal),
                     "The actual header did not announce its first sorting state.");
