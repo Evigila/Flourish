@@ -86,6 +86,35 @@ Test("search formatting follows the visible culture", () => {
     Order([2], TableData<Record>.Filter(records, [amount], "10,00", "amount", culture));
     Order([1], TableData<Record>.Filter(records, [date], "31/12/2025", "date", culture));
 });
+Test("column filters intersect with one another and the top search before sorting and paging", () => {
+    var filters = new Dictionary<string, string> { ["name"] = " AGUA ", ["email"] = "example.test" };
+    Order([2, 3], TableData<Record>.Filter(records, columns, "", null, culture, filters));
+    Order([3], TableData<Record>.Filter(records, columns, "plain", null, culture, filters));
+    Order([], TableData<Record>.Filter(records, columns, "plain", "name", culture, filters));
+    filters.Remove("name");
+    var matches = TableData<Record>.Filter(records, columns, "2,00", "amount", culture, filters);
+    Order([4], TableData<Record>.Sort(matches, date, TableSortDirection.Ascending, culture).Take(1).ToArray());
+    Equal(2, matches.Count);
+});
+Test("combined filters evaluate each needed cell once and reject rows before unrelated formatting", () => {
+    var nameCalls = 0;
+    var emailCalls = 0;
+    var checkedName = name with { SearchValue = row => { nameCalls++; return row.Name ?? ""; } };
+    var checkedEmail = email with { SearchValue = row => { emailCalls++; return row.Email; } };
+    var filters = new Dictionary<string, string> { ["name"] = "agua" };
+    Order([2, 3], TableData<Record>.Filter(records, [checkedEmail, checkedName], "água", null, culture, filters));
+    Equal(records.Count, nameCalls);
+    Equal(0, emailCalls);
+    nameCalls = 0;
+    Order([3], TableData<Record>.Filter(records, [checkedEmail, checkedName], "plain", null, culture, filters));
+    Equal(records.Count, nameCalls);
+    Equal(2, emailCalls);
+});
+Test("removed, unsearchable and blank column filters keep the original sequence", () => {
+    var filters = new Dictionary<string, string> { ["old"] = "stale", ["internal"] = "3", ["name"] = " " };
+    Check(ReferenceEquals(records, TableData<Record>.Filter(records, columns, null, null, culture, filters)),
+        "An inactive query allocated or filtered a new result.");
+});
 Test("empty queries retain complete input and nulls have no fictional display value", () => {
     Order([1, 2, 3, 4], TableData<Record>.Filter(records, columns, "  ", "name", culture));
     Equal(string.Empty, TableData<Record>.Display(records[3], name, culture));

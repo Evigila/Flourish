@@ -10,15 +10,60 @@ public static class TableData<TItem>
         IReadOnlyList<TableColumn<TItem>> columns,
         string? query,
         string? columnKey,
-        CultureInfo culture)
+        CultureInfo culture) => Filter(items, columns, query, columnKey, culture, null);
+
+    /// <summary>Requires every active column filter and at least one match in the top search's scope.</summary>
+    public static IReadOnlyList<TItem> Filter(
+        IReadOnlyList<TItem> items,
+        IReadOnlyList<TableColumn<TItem>> columns,
+        string? query,
+        string? columnKey,
+        CultureInfo culture,
+        IReadOnlyDictionary<string, string>? columnFilters)
     {
-        if (string.IsNullOrWhiteSpace(query)) return items;
-        var searchable = columns.Where(column => column.Searchable
-            && (string.IsNullOrEmpty(columnKey) || column.Key == columnKey)).ToArray();
-        var text = query.Trim();
-        return items.Where(item => searchable.Any(column =>
-            culture.CompareInfo.IndexOf(column.SearchValue?.Invoke(item) ?? Display(item, column, culture), text,
-                CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)).ToArray();
+        var text = query?.Trim();
+        var hasSearch = !string.IsNullOrEmpty(text);
+        if (!hasSearch && columnFilters is not { Count: > 0 }) return items;
+
+        var filteredColumns = new List<(TableColumn<TItem> Column, string Filter, bool InSearchScope)>();
+        var remainingSearchColumns = new List<TableColumn<TItem>>();
+        foreach (var column in columns)
+        {
+            if (!column.Searchable) continue;
+            var inScope = hasSearch && (string.IsNullOrEmpty(columnKey) || column.Key == columnKey);
+            if (columnFilters is not null && columnFilters.TryGetValue(column.Key, out var filter)
+                && !string.IsNullOrWhiteSpace(filter))
+                filteredColumns.Add((column, filter.Trim(), inScope));
+            else if (inScope)
+                remainingSearchColumns.Add(column);
+        }
+        if (!hasSearch && filteredColumns.Count == 0) return items;
+
+        var comparison = culture.CompareInfo;
+        bool Contains(string value, string pattern) => comparison.IndexOf(value, pattern,
+            CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+        string SearchText(TItem item, TableColumn<TItem> column) => column.SearchValue?.Invoke(item) ?? Display(item, column, culture);
+
+        bool Matches(TItem item)
+        {
+            // Test mandatory terms first. Reuse their cell text when the top search covers the same column.
+            var searchMatched = !hasSearch;
+            foreach (var (column, filter, inScope) in filteredColumns)
+            {
+                var value = SearchText(item, column);
+                if (!Contains(value, filter)) return false;
+                if (!searchMatched && inScope) searchMatched = Contains(value, text!);
+            }
+            if (searchMatched) return true;
+            foreach (var column in remainingSearchColumns)
+                if (Contains(SearchText(item, column), text!)) return true;
+            return false;
+        }
+
+        var matches = new List<TItem>();
+        foreach (var item in items)
+            if (Matches(item)) matches.Add(item);
+        return matches;
     }
 
     public static IReadOnlyList<TItem> Sort(

@@ -36,13 +36,21 @@ public enum TableCardField { Detail, Image, Title, Identifier, Metric }
 public enum TableSearchMode { Local, Remote }
 
 /// <summary>A presentation query; remote filtering, cancellation and authorization remain host-owned.</summary>
-public sealed record TableSearchRequest(string? ColumnKey, string Value);
+public sealed record TableSearchRequest(string? ColumnKey, string Value)
+{
+    /// <summary>Additional per-column terms combined with this search using AND.</summary>
+    public IReadOnlyDictionary<string, string>? ColumnFilters { get; init; }
+}
 
 public enum TableSortDirection { Default, Descending, Ascending }
 
 /// <summary>A controlled server-page request; the host owns fetching, authorization and accepting the resulting state.</summary>
 public sealed record TableQueryRequest(int Page, int PageSize, string? SortColumnKey,
-    TableSortDirection SortDirection, string? SearchColumnKey, string SearchQuery);
+    TableSortDirection SortDirection, string? SearchColumnKey, string SearchQuery)
+{
+    /// <summary>Additional per-column terms to apply before sorting, counting and paging.</summary>
+    public IReadOnlyDictionary<string, string>? ColumnFilters { get; init; }
+}
 
 /// <summary>Replace visible table captions without coupling the library to a product locale.</summary>
 public sealed record TableText(
