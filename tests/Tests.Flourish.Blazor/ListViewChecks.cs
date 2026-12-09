@@ -38,7 +38,7 @@ internal static class ListViewChecks
         {
             var type = typeof(ListView<Row>);
             var parameters = type.GetProperties().Where(property => property.IsDefined(typeof(ParameterAttribute), true)).ToArray();
-            foreach (var name in new[] { "Actions", "OnRowOpen", "RowOpenHref", "RowActionsContent", "SelectionChanged", "BulkEditing" })
+            foreach (var name in new[] { "Actions", "OnRowOpen", "RowOpenHref", "RowActionsContent", "BulkEditing" })
                 Require(parameters.All(parameter => parameter.Name != name), "The readonly list exposes row interaction API: " + name);
             Require(type.GetProperty(nameof(ListView<Row>.Columns))!.PropertyType == typeof(IReadOnlyList<TableColumn<Row>>), "The list introduced a different column contract.");
             Require(typeof(TableCellContext<Row>).Assembly == typeof(TableColumn<Row>).Assembly, "Cell templates moved contracts into the rendering assembly.");
@@ -294,7 +294,7 @@ internal static class ListViewChecks
     }
 
     private static IReadOnlyList<string> BodyRows(string html) => Regex.Matches(Regex.Match(html, @"<tbody>[\s\S]*?</tbody>").Value, @"<tr\b[^>]*>[\s\S]*?</tr>").Select(match => match.Value).ToArray();
-    private static IReadOnlyList<string> CellTexts(string html) => Regex.Matches(html, @"<(?:th|td)\b[^>]*>([\s\S]*?)</(?:th|td)>").Where(match => !match.Value.Contains("class=\"f-data-spacer\"", StringComparison.Ordinal)).Select(match => WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]*>", string.Empty)).Trim()).ToArray();
+    private static IReadOnlyList<string> CellTexts(string html) => Regex.Matches(html, @"<(?:th|td)\b[^>]*>([\s\S]*?)</(?:th|td)>").Where(match => match.Value.Contains("data-f-column=", StringComparison.Ordinal)).Select(match => WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]*>", string.Empty)).Trim()).ToArray();
     private static string Attribute(string tag, string name)
     {
         var match = Regex.Match(tag, $"(?:^|\\s){Regex.Escape(name)}=\"([^\"]*)\"");

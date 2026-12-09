@@ -304,6 +304,7 @@ internal static class ParameterMeaning
         "MeasurementRevision" => "Key.Parameter_MeasurementRevision",
         "EditDisabled" => "Key.Parameter_EditDisabled",
         "BulkEditing" => "Key.Parameter_BulkEditing",
+        "SelectionEnabled" => "Key.Parameter_SelectionEnabled",
         "BulkEditRequested" => "Key.Parameter_BulkEditRequested",
         "IsSelectedForEditing" or "AllEditSelected" => "Key.Parameter_IsSelectedForEditing",
         "ToggleEditSelection" or "ToggleAllEditSelection" => "Key.Parameter_ToggleEditSelection",

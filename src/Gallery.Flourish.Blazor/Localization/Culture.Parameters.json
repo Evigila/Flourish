@@ -1295,6 +1295,11 @@
     "zh-CN": "进入批量编辑的请求。",
     "pt-BR": "Solicita entrada em edição em lote."
   },
+  "Parameter_SelectionEnabled": {
+    "en-US": "Show row selection while browsing.",
+    "zh-CN": "浏览时显示首列复选框。",
+    "pt-BR": "Exibe a seleção de linhas durante a navegação."
+  },
   "Parameter_IsSelectedForEditing": {
     "en-US": "Row or all-row editing selection state.",
     "zh-CN": "行或全体编辑选择状态。",

@@ -10,17 +10,13 @@
 @inject NavigationManager Navigation
 @inject ArkheideSystem.Flourish.Blazor.Abstract.ITablePreferences Preferences
 
-<div @ref="_root" @attributes="AdditionalAttributes" class="@RootClass" data-f-compact="@(Compact ? "true" : null)" aria-busy="@(Loading ? "true" : "false")" data-f-progressive="@(Progressive ? "true" : null)" data-f-instance="@(Progressive ? _instanceId : null)" data-f-initial-page-size="@(Progressive ? _pageSize : null)" data-f-culture="@(Progressive ? EffectiveCulture.Name : null)" data-f-range-format="@(Progressive ? EffectiveText.ItemRangeFormat : null)" data-f-items-label="@(Progressive ? EffectiveText.Items : null)" data-f-total-label="@(Progressive ? EffectiveText.Total : null)" data-f-empty-message="@(Progressive ? EmptyText : null)">
+<div @ref="_root" @attributes="AdditionalAttributes" class="@RootClass" data-f-compact="@(Compact ? "true" : null)" aria-busy="@(Loading ? "true" : "false")" data-f-progressive="@(Progressive ? "true" : null)" data-f-instance="@(Progressive ? _instanceId : null)" data-f-initial-page-size="@(Progressive ? _pageSize : null)" data-f-culture="@(Progressive ? EffectiveCulture.Name : null)" data-f-range-format="@(Progressive ? EffectiveText.ItemRangeFormat : null)" data-f-items-label="@(Progressive ? EffectiveText.Items : null)" data-f-total-label="@(Progressive ? EffectiveText.Total : null)" data-f-selection-enabled="@(SelectionEnabled ? "true" : null)" data-f-empty-message="@(Progressive ? EmptyText : null)">
     @if (!Compact && Searchable)
     {
         <ArkheideSystem.Flourish.Blazor.Components.DataSearch TItem="TItem" Columns="Columns" ColumnKey="@_searchColumn" Value="@_query" Changed="ChangeSearchAsync"
                     Disabled="@(SearchDisabled || BulkEditing || EditingBusy || ServerBusy)" Id="@SearchId" MaximumLength="SearchMaximumLength"
                     IncludeAllColumns="@(SearchMode == TableSearchMode.Local)" Text="EffectiveText"
-                    ChildContent="@(CanAdvancedEdit ? AdvancedEditing() : SearchContent)" />
-    }
-    else if (!Compact && CanAdvancedEdit)
-    {
-        <div class="f-data-edit-tools">@AdvancedEditing()</div>
+                    ChildContent="SearchContent" />
     }
     @if (!Compact)
     {
@@ -29,9 +25,11 @@
             {
                 <div class="f-data-page-group">@ItemRange() @Pager()</div>
             }
-            @if (Purpose == TablePurpose.Registry)
-            {
-                <div class="f-data-tools">
+            @if (SelectionVisible) { @SelectionActions }
+            <div class="f-data-tools">
+                @AdvancedEditing()
+                @if (Purpose == TablePurpose.Registry)
+                {
                     <div class="f-data-view" role="group" aria-label="@EffectiveText.Display">
                         <button type="button" class="@(_view == TableView.Table ? "f-data-view-selected" : null)"
                                 aria-label="@EffectiveText.List" data-f-view="table" aria-pressed="@(_view == TableView.Table ? "true" : "false")"
@@ -47,11 +45,26 @@
                     <MultiSelectBox Strength="@Strength" data-f-table-selection="true" Items="DisplayItems" Label="@EffectiveText.Display" Icon="remove_red_eye" TriggerVariant="ButtonVariant.Secondary" MinimumSelected="@(Columns.Count > 0 ? 1 : 0)"
                                     Disabled="@(BulkEditing || EditingBusy)" CanReorder="@(_view == TableView.Table)" Static="@Progressive"
                                     Changed="ApplyDisplayOptions" />
-                </div>
-            }
+                }
+            </div>
         </div>
     }
-    @if (BulkEditing && BulkEditActions is not null) { <div class="f-data-bulk-actions" aria-live="polite">@BulkEditActions</div> }
+    @if (Progressive && !Compact)
+    {
+        <div class="f-data-bulk-actions" hidden data-f-directory-editor aria-live="polite">
+            <span><strong data-f-directory-mode></strong> · @ReadOnlyFields</span>
+            <Button Variant="ButtonVariant.Secondary" data-f-directory-close>@Texts.Get(new TextReference("Flourish", "Dialog_Close", "Close"))</Button>
+        </div>
+    }
+    @if (_localMode != EditMode.None)
+    {
+        <div class="f-data-bulk-actions" aria-live="polite">
+            <span>@ModeLabel(_localMode)@if (LocalModeReadOnly) { <text> · @ReadOnlyFields</text> }</span>
+            <Button Variant="ButtonVariant.Secondary" OnClick="CloseLocalEditor">@Texts.Get(new TextReference("Flourish", "Dialog_Close", "Close"))</Button>
+        </div>
+    }
+    @if (_localMode == EditMode.Grid && !LocalModeReadOnly && GridEditActions is not null) { <div class="f-data-bulk-actions">@GridEditActions</div> }
+    @if (ShowBulkInputs && BulkEditActions is not null) { <div class="f-data-bulk-actions" aria-live="polite">@BulkEditActions</div> }
     @if (!string.IsNullOrWhiteSpace(Error))
     {
         <div class="f-data-status f-data-error" role="alert">@Error</div>
@@ -70,7 +83,8 @@
             <table class="f-data-table" data-f-table>
                 <caption class="f-sr-only">@(Caption ?? RecordsText)</caption>
                 <colgroup>
-                    @if (BulkEditing) { <col class="f-data-selection-column" /> }
+                    @if (RenderTableSelection)
+                    { <col class="f-data-selection-column" data-f-selection-part hidden="@(!SelectionVisible)" /> }
                     @for (var i = 0; i < _visibleColumns.Count; i++)
                     {
                         var column = _visibleColumns[i];
@@ -80,9 +94,9 @@
                 </colgroup>
                 <thead>
                     <tr>
-                        @if (BulkEditing)
+                        @if (RenderTableSelection)
                         {
-                            <th scope="col" class="f-data-selection"><StandaloneCheckBox WrapLabel="false" Value="@AllEditSelected" Disabled="@EditingBusy" aria-label="@Texts.Get(new TextReference("Flourish", "Table_SelectAllLoaded", "Select all loaded records"))" ValueChanged="_ => ToggleAllSelectionAsync()" /></th>
+                            <th scope="col" class="f-data-selection" data-f-selection-part hidden="@(!SelectionVisible)"><StandaloneCheckBox WrapLabel="false" Value="@AllRowsSelected" Disabled="@(EditingBusy || _processed.Count == 0)" data-f-select-all="true" aria-label="@Texts.Get(new TextReference("Flourish", "Table_SelectAllLoaded", "Select all loaded records"))" ValueChanged="_ => ToggleAllSelectionAsync()" /></th>
                         }
                         @for (var i = 0; i < _visibleColumns.Count; i++)
                         {
@@ -107,7 +121,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @if (BulkEditing && BulkEditCell is not null)
+                    @if (ShowBulkInputs && BulkEditCell is not null)
                     {
                         <tr class="f-data-bulk-row">
                             <td class="f-data-selection"><span class="f-data-sr-only">@Texts.Get(new TextReference("Flourish", "Table_BulkValues", "Values to apply to selected records"))</span></td>
@@ -117,15 +131,13 @@
                     }
                     @if (_rows.Count == 0 && !Loading && string.IsNullOrWhiteSpace(Error))
                     {
-                        <tr><td colspan="@Math.Max(1, _visibleColumns.Count + (BulkEditing ? 1 : 0) + (_hasActions ? 1 : 0))"><span class="f-data-cell" role="status">@EmptyText</span></td></tr>
+                        <tr><td data-f-empty-row="@(Progressive ? "true" : null)" colspan="@Math.Max(1, _visibleColumns.Count + (SelectionVisible ? 1 : 0) + (_hasActions ? 1 : 0))"><span class="f-data-cell" role="status">@EmptyText</span></td></tr>
                     }
                     @foreach (var row in _rows)
                     {
                         <tr @key="row.Key" hidden="@(!row.Visible)" class="@(row.CanOpen ? "f-data-openable" : null)" data-f-native-open="@(row.CanOpen && (RowActionsContent is not null || RowOpenHref is not null) ? "true" : null)" @ondblclick="@(row.CanOpen ? EventCallback.Factory.Create<MouseEventArgs>(this, () => Open(row.Item)) : default)">
-                            @if (BulkEditing)
-                            {
-                                <td class="f-data-selection"><StandaloneCheckBox WrapLabel="false" Value="@(IsSelectedForEditing?.Invoke(row.Item) == true)" Disabled="@EditingBusy" aria-label="@(EditSelectionLabel?.Invoke(row.Item) ?? row.Label)" ValueChanged="_ => ToggleSelectionAsync(row.Item)" /></td>
-                            }
+                            @if (RenderTableSelection)
+                            { <td class="f-data-selection" data-f-selection-part hidden="@(!SelectionVisible)" @ondblclick:stopPropagation="true">@SelectionBox(row)</td> }
                             @for (var i = 0; i < _visibleColumns.Count; i++)
                             {
                                 var column = _visibleColumns[i];
@@ -156,6 +168,8 @@
             @foreach (var row in _rows)
             {
                 <article @key="row.Key" class="f-data-card @(row.CanOpen ? "f-data-openable" : null)" role="listitem" data-f-native-open="@(row.CanOpen && (RowActionsContent is not null || RowOpenHref is not null) ? "true" : null)" @ondblclick="@(row.CanOpen ? EventCallback.Factory.Create<MouseEventArgs>(this, () => Open(row.Item)) : default)">
+                    @if (SelectionVisible)
+                    { <div class="f-data-card-selection" @ondblclick:stopPropagation="true">@SelectionBox(row)</div> }
                     <div class="f-data-card-values">
                         @for (var i = 0; i < _visibleColumns.Count; i++)
                         {
@@ -216,6 +230,15 @@
     [Parameter] public bool IsLimited { get; set; }
     [Parameter] public TablePurpose Purpose { get; set; } = TablePurpose.Registry;
     [Parameter] public bool BulkEditing { get; set; }
+    /// <summary>Show row selection while browsing. Editing modes also expose selection when this is false.</summary>
+    [Parameter] public bool SelectionEnabled { get; set; }
+    /// <summary>Optional controlled selection. Supply ItemKey when row instances can be replaced.</summary>
+    [Parameter] public IReadOnlyList<TItem>? SelectedItems { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<TItem>> SelectionChanged { get; set; }
+    [Parameter] public RenderFragment? SelectionActions { get; set; }
+    /// <summary>Host-supplied inline grid editors. The host owns drafts, validation and authorized writes.</summary>
+    [Parameter] public RenderFragment<TableCellContext<TItem>>? GridEditCell { get; set; }
+    [Parameter] public RenderFragment? GridEditActions { get; set; }
     [Parameter] public bool EditingBusy { get; set; }
     [Parameter] public RenderFragment<TableColumn<TItem>>? BulkEditCell { get; set; }
     [Parameter] public RenderFragment? BulkEditActions { get; set; }
@@ -298,7 +321,7 @@
     private bool CanFilter(TableColumn<TItem> column) => Purpose == TablePurpose.Registry && Searchable && column.Searchable
         && (SearchMode == TableSearchMode.Local && !ServerData || ColumnFilters is not null);
     private string RootClass => (ReadOnly ? "f-data f-list-view" : "f-data") + (string.IsNullOrWhiteSpace(Class) ? "" : " " + Class);
-    private bool ShowTable => (Compact || _view == TableView.Table || Purpose != TablePurpose.Registry || BulkEditing || Progressive)
+    private bool ShowTable => (Compact || _view == TableView.Table || Purpose != TablePurpose.Registry || EditorOpen || Progressive)
         && (_rows.Count > 0 || ReadOnly || ActiveFilters?.Count > 0);
     private string _query = string.Empty;
     private string _searchColumn = string.Empty;
@@ -318,8 +341,30 @@
     private Task<IJSObjectReference?>? _moduleLoading;
     private bool _disposed;
     private bool _resizeDirty = true;
-    private bool CanAdvancedEdit => !ReadOnly && Purpose == TablePurpose.Registry
-        && (BulkEditRequested.HasDelegate || !string.IsNullOrWhiteSpace(SpreadsheetEditHref));
+    private enum EditMode { None, Bulk, Grid }
+    private EditMode _localMode;
+    private bool EditorOpen => BulkEditing || _localMode != EditMode.None;
+    private bool SelectionVisible => SelectionEnabled || EditorOpen;
+    private bool RenderTableSelection => SelectionVisible || Progressive && !Compact;
+    private bool ShowBulkInputs => BulkEditing || _localMode == EditMode.Bulk && !LocalModeReadOnly;
+    // An explicitly empty callback represents a host that withdrew its editing capability.
+    private bool LocalModeReadOnly => ReadOnly || (_localMode == EditMode.Bulk
+        ? BulkEditCell is null || HasExplicitParameter(nameof(BulkEditRequested)) && !BulkEditRequested.HasDelegate
+        : GridEditCell is null && !(RetainsEditingRows && CellTemplate is not null && Columns.Any(column => column.UsesTemplate)));
+    private string ReadOnlyFields => Texts.Get(new TextReference("Flourish", "Table_ReadOnlyFields", "Read-only fields"));
+    private string ModeLabel(EditMode mode) => mode == EditMode.Grid
+        ? Texts.Get(new TextReference("Flourish", "Table_SpreadsheetEdit", "Edit in grid"))
+        : Texts.Get(new TextReference("Flourish", "Table_BulkEdit", "Bulk editing"));
+    private readonly Dictionary<object, TItem> _selection = [];
+    private object SelectionKey(TItem item) => ItemKey?.Invoke(item) ?? (object?)item ?? throw new InvalidOperationException("Selection requires a non-null row or ItemKey.");
+    private bool UsesSelectionBinding => SelectedItems is not null || SelectionChanged.HasDelegate;
+    private bool RowSelected(TItem item) => !UsesSelectionBinding && IsSelectedForEditing is not null
+        ? IsSelectedForEditing(item) : _selection.ContainsKey(SelectionKey(item));
+    private bool LegacySelectAll => !UsesSelectionBinding && ToggleAllEditSelection.HasDelegate;
+    private bool AllRowsSelected => LegacySelectAll && _processed.Count == Items.Count
+        ? AllEditSelected : _processed.Count > 0 && _processed.All(RowSelected);
+    private RenderFragment SelectionBox(RenderRow row) => @<StandaloneCheckBox WrapLabel="false" Value="@RowSelected(row.Item)" Disabled="@EditingBusy" data-f-select-row="true"
+        aria-label="@(EditSelectionLabel?.Invoke(row.Item) ?? row.Label)" ValueChanged="_ => ToggleSelectionAsync(row.Item)" />;
     private bool ShowCounts => Items.Count > 0 || (!Loading && string.IsNullOrWhiteSpace(Error));
     private bool _requesting;
     private bool ServerBusy => ServerData && (Loading || _requesting);
@@ -339,16 +384,65 @@
         foreach (var column in Columns) if (!change.SelectedKeys.Contains(column.Key)) _hidden.Add(column.Key);
         BuildRows();
     }
-    private Task ToggleSelectionAsync(TItem item) => EditingBusy ? Task.CompletedTask : ToggleEditSelection.InvokeAsync(item);
-    private Task ToggleAllSelectionAsync() => EditingBusy ? Task.CompletedTask : ToggleAllEditSelection.InvokeAsync();
+    private async Task ToggleSelectionAsync(TItem item)
+    {
+        if (!SelectionVisible || EditingBusy) return;
+        if (!UsesSelectionBinding && ToggleEditSelection.HasDelegate) { await ToggleEditSelection.InvokeAsync(item); return; }
+        var key = SelectionKey(item);
+        if (!_selection.Remove(key)) _selection.Add(key, item);
+        await SelectionChanged.InvokeAsync(_selection.Values.ToArray());
+    }
+
+    private async Task ToggleAllSelectionAsync()
+    {
+        if (!SelectionVisible || EditingBusy) return;
+        if (LegacySelectAll && _processed.Count == Items.Count) { await ToggleAllEditSelection.InvokeAsync(); return; }
+        var remove = AllRowsSelected;
+        if (!UsesSelectionBinding && (ToggleEditSelection.HasDelegate || LegacySelectAll))
+        {
+            // The legacy whole-list command cannot represent a filtered range.
+            if (ToggleEditSelection.HasDelegate)
+                foreach (var item in _processed.Where(item => RowSelected(item) == remove).ToArray())
+                    await ToggleEditSelection.InvokeAsync(item);
+            return;
+        }
+        foreach (var item in _processed)
+        {
+            var key = SelectionKey(item);
+            if (remove) _selection.Remove(key);
+            else _selection[key] = item;
+        }
+        await SelectionChanged.InvokeAsync(_selection.Values.ToArray());
+    }
+
     private async Task BeginBulkEditAsync(MouseEventArgs _)
     {
-        if (ReadOnly || BulkEditing || EditingBusy) return;
-        await ChangeView(TableView.Table);
-        await BulkEditRequested.InvokeAsync();
+        if (Compact || BulkEditing || EditingBusy || !await CanLeavePageAsync()) return;
+        if (_view != TableView.Table) await ChangeView(TableView.Table);
+        if (!ReadOnly && BulkEditRequested.HasDelegate) { _localMode = EditMode.None; await BulkEditRequested.InvokeAsync(); }
+        else { _localMode = EditMode.Bulk; BuildRows(); }
     }
-    private RenderFragment CellContent(TItem item, TableColumn<TItem> column, string text) => (ReadOnly || column.UsesTemplate) && CellTemplate is not null
-        ? CellTemplate(new TableCellContext<TItem>(item, column, text)) : builder => builder.AddContent(0, ReadOnly ? text : Shown(text));
+
+    private async Task BeginGridEditAsync()
+    {
+        if (Compact || BulkEditing || EditingBusy || !await CanLeavePageAsync()) return;
+        if (_view != TableView.Table) await ChangeView(TableView.Table);
+        _localMode = EditMode.Grid;
+        BuildRows();
+    }
+
+    private void CloseLocalEditor()
+    {
+        _localMode = EditMode.None;
+        BuildRows();
+    }
+
+    private RenderFragment CellContent(TItem item, TableColumn<TItem> column, string text)
+    {
+        var template = ReadOnly || column.UsesTemplate ? CellTemplate : null;
+        if (_localMode == EditMode.Grid && !ReadOnly && GridEditCell is not null) template = GridEditCell;
+        return template is not null ? template(new TableCellContext<TItem>(item, column, text)) : builder => builder.AddContent(0, ReadOnly ? text : Shown(text));
+    }
 
     [Parameter] public PopupStrength Strength { get; set; } = PopupStrength.Weak;
     protected override void OnParametersSet()
@@ -383,6 +477,18 @@
         if (Columns.Select(column => column.Key).Distinct(StringComparer.Ordinal).Count() != Columns.Count
             || Columns.Any(column => string.IsNullOrWhiteSpace(column.Key)))
             throw new ArgumentException("Each column must have a nonempty unique key.", nameof(Columns));
+        if (Compact || BulkEditing) _localMode = EditMode.None;
+        if (SelectedItems is not null)
+        {
+            _selection.Clear();
+            foreach (var item in SelectedItems) _selection[SelectionKey(item)] = item;
+        }
+        else if (_selection.Count > 0 && !ServerData && SearchMode == TableSearchMode.Local)
+        {
+            var retained = Items.Where(item => _selection.ContainsKey(SelectionKey(item))).ToArray();
+            _selection.Clear();
+            foreach (var item in retained) _selection[SelectionKey(item)] = item;
+        }
         if (!_initialized || _incomingView != View) { _view = View; _incomingView = View; }
         if (!_initialized || _incomingPageSize != PageSize) { _pageSize = PageSize; _incomingPageSize = PageSize; }
         if (_initialized && !Equals(_incomingResetKey, PaginationResetKey)) _page = 1;
@@ -482,7 +588,7 @@
             return new RenderRow(item, ItemKey?.Invoke(item) ?? (object)position, values, actions, label, canOpen,
                 Compact || Progressive || !RetainsEditingRows || position >= offset && position < offset + _pageSize);
         }).ToArray();
-        _hasActions = !ReadOnly && ShowRowActions && !BulkEditing && (OnRowOpen.HasDelegate || RowOpenHref is not null || Actions.Count > 0 || RowActionsContent is not null);
+        _hasActions = !ReadOnly && ShowRowActions && !EditorOpen && (OnRowOpen.HasDelegate || RowOpenHref is not null || Actions.Count > 0 || RowActionsContent is not null);
         _resizeDirty = true;
     }
 
@@ -553,7 +659,7 @@
         if (SearchMode == TableSearchMode.Remote) await SearchChanged.InvokeAsync(new TableSearchRequest(key, query) { ColumnFilters = SnapshotFilters(ActiveFilters) });
         else Rebuild();
     }
-    private async Task ChangeView(TableView view) { if (EditingBusy || BulkEditing || !await CanLeavePageAsync()) return; _view = view; BuildRows(); await ViewChanged.InvokeAsync(view); }
+    private async Task ChangeView(TableView view) { if (EditingBusy || BulkEditing || !await CanLeavePageAsync()) return; _localMode = EditMode.None; _view = view; BuildRows(); await ViewChanged.InvokeAsync(view); }
     private async Task SetColumnSortAsync(TableColumn<TItem> column, TableSortDirection direction)
     {
         if (Purpose != TablePurpose.Registry || BulkEditing || EditingBusy || ServerBusy || !column.Sortable) return;
@@ -591,7 +697,7 @@
             await SearchChanged.InvokeAsync(new TableSearchRequest(_searchColumn, _query) { ColumnFilters = filters });
         else Rebuild();
     }
-    private bool CanOpen(TItem item) => !ReadOnly && ShowRowActions && !BulkEditing && !EditingBusy && RowOpenAvailable?.Invoke(item) != false
+    private bool CanOpen(TItem item) => !ReadOnly && ShowRowActions && !EditorOpen && !EditingBusy && RowOpenAvailable?.Invoke(item) != false
         && (NativeRowOpen || OnRowOpen.HasDelegate || !string.IsNullOrWhiteSpace(RowOpenHref?.Invoke(item)));
     private Task Open(TItem item)
     {
@@ -692,24 +798,21 @@
                  @onclick="() => SetColumnSortAsync(column, direction)">@label</button>;
 
     private RenderFragment AdvancedEditing() => @<text>
-        @if (Searchable) { @SearchContent }
-        @if (CanAdvancedEdit)
-        {
-            <ActionMenu Strength="@Strength" Label="@Texts.Get(new TextReference("Flourish", "Table_AdvancedEdit", "Advanced editing"))"
-                        Icon="stylus_fountain_pen" TriggerVariant="ButtonVariant.Secondary"
-                        Disabled="@(BulkEditing || EditingBusy)">
-                <ChildContent>
-                    @if (BulkEditRequested.HasDelegate)
-                    {
-                        <Button Class="f-menu-item f-dropdown-item" Variant="ButtonVariant.Quiet" role="menuitem" Disabled="@(BulkEditing || EditingBusy)" OnClick="BeginBulkEditAsync">@Texts.Get(new TextReference("Flourish", "Table_BulkEdit", "Bulk editing"))</Button>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(SpreadsheetEditHref))
-                    {
-                        <Button Class="f-menu-item f-dropdown-item" Variant="ButtonVariant.Quiet" role="menuitem" Href="@SpreadsheetEditHref" Disabled="@(BulkEditing || EditingBusy)">@Texts.Get(new TextReference("Flourish", "Table_SpreadsheetEdit", "Edit in grid"))</Button>
-                    }
-                </ChildContent>
-            </ActionMenu>
-        }
+        <ActionMenu Strength="@Strength" Label="@Texts.Get(new TextReference("Flourish", "Table_AdvancedEdit", "Advanced editing"))"
+                    Icon="stylus_fountain_pen" TriggerVariant="ButtonVariant.Secondary"
+                    Disabled="@(BulkEditing || EditingBusy)">
+            <ChildContent>
+                <Button Class="f-menu-item f-dropdown-item" Variant="ButtonVariant.Quiet" role="menuitem" Disabled="@(BulkEditing || EditingBusy)" data-f-directory-mode-button="@(Progressive ? "bulk" : null)" OnClick="BeginBulkEditAsync">@ModeLabel(EditMode.Bulk)</Button>
+                @if (!ReadOnly && !string.IsNullOrWhiteSpace(SpreadsheetEditHref))
+                {
+                    <Button Class="f-menu-item f-dropdown-item" Variant="ButtonVariant.Quiet" role="menuitem" Href="@SpreadsheetEditHref" Disabled="@(BulkEditing || EditingBusy)">@ModeLabel(EditMode.Grid)</Button>
+                }
+                else
+                {
+                    <Button Class="f-menu-item f-dropdown-item" Variant="ButtonVariant.Quiet" role="menuitem" Disabled="@(BulkEditing || EditingBusy)" data-f-directory-mode-button="@(Progressive ? "grid" : null)" OnClick="BeginGridEditAsync">@ModeLabel(EditMode.Grid)</Button>
+                }
+            </ChildContent>
+        </ActionMenu>
     </text>;
 
     private RenderFragment ItemRange() =>

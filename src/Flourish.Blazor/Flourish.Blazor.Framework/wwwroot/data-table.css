@@ -1,10 +1,13 @@
 .f-data [hidden] { display:none !important; }
-.f-data-bulk-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:16px; min-width:0; margin-block:16px; }
+.f-data-bulk-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:16px; min-width:0; }
 .f-data-bulk-actions > :is(span,p) { margin-inline-end:auto; }
 .f-data-bulk-actions > .f-inline-actions { width:auto; max-width:100%; }
 .f-data-bulk-actions > .f-inline-actions:not([data-alignment]) { justify-content:flex-end; }
-.f-data-selection-column { width:64px; }
-.f-data-table :is(th,td).f-data-selection { width:64px; padding:8px; }
+.f-data-selection-column,.f-data-table :is(th,td).f-data-selection {
+    width:calc(var(--f-control-height,44px) + 2 * var(--f-space-4,16px));
+}
+.f-data-table :is(th,td).f-data-selection { padding:var(--f-space-2,8px) var(--f-space-4,16px); }
+.f-data-table .f-data-selection > .f-checkbox { margin-inline:auto; }
 .f-data-table .f-data-bulk-row td { height:auto; padding:12px; vertical-align:top; }
 .f-data-table .f-data-cell:has(:is(input,select,textarea,button,.f-dropdown)) { overflow:visible; white-space:normal; padding-block:8px; }
 .f-data-card-image { height:auto; min-height:120px; }
@@ -17,7 +20,7 @@
 .f-data-progressive-cards .f-data-table :is(th,td)[data-f-column] { grid-column:1; display:block; height:auto; min-width:0; max-width:none; }
 .f-data-progressive-cards .f-data-table :is(th,td)[data-f-column]::before { content:attr(data-f-label); display:block; }
 .f-data-progressive-cards .f-data-table .f-data-cell { padding:0; }
-.f-data-progressive-cards .f-data-table td.f-data-actions { position:static; grid-column:2; grid-row:1/20; align-self:start; width:36px; min-width:36px; height:auto; padding:0; }
+.f-data-progressive-cards .f-data-table td.f-data-actions { position:static; grid-column:2; grid-row:1/20; align-self:start; width:var(--f-control-height,44px); min-width:var(--f-control-height,44px); height:auto; padding:0; }
 
 .f-data-column-caret, .f-data-filter-mark { flex:none; }
 .f-data-column-caret { font-size:.8em; }

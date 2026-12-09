@@ -140,6 +140,7 @@ internal static class DataSearchChecks
             Require(!Regex.IsMatch(framework + design + shared, @"\.f-data-search\s+(?:label|input|select)\b"), "A broad search selector overrides production filter-slot labels or checkbox geometry.");
             Require(shared.Contains(".f-data-search > .f-field", StringComparison.Ordinal) && shared.Contains(".f-data-search .f-field-control > .f-input", StringComparison.Ordinal), "Search field sizing is no longer bounded to the standard field/input shell.");
             Require(shared.Contains(".f-data-search-content { display:flex", StringComparison.Ordinal), "The generic filter slot lost its same-row layout.");
+            Require(shared.Contains(".f-data-search-content:empty { display:none; }", StringComparison.Ordinal), "An empty filter slot must not leave a gap at the trailing edge.");
             return Task.CompletedTask;
         }));
         tests.Add(("canonical search validates identifiers positive lengths and shared unique column keys", async () =>

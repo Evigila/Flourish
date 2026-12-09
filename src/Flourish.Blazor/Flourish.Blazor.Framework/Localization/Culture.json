@@ -605,6 +605,11 @@
     "zh-CN": "高级编辑",
     "pt-BR": "Edição avançada"
   },
+  "Table_ReadOnlyFields": {
+    "en-US": "Read-only fields",
+    "zh-CN": "字段只读",
+    "pt-BR": "Campos somente leitura"
+  },
   "Table_BulkEdit": {
     "en-US": "Bulk editing",
     "zh-CN": "批量编辑",

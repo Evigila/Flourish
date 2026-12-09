@@ -177,9 +177,10 @@ check('Progressive directory sorting is stable presentation-text sorting and res
   assert.deepEqual(dataApi.processDirectory(rows,'','','name',true,'pt-BR').map(row=>row.index),[2,0,1]);
   assert.deepEqual(dataApi.processDirectory(rows,'','',null,false,'pt-BR'),rows);
 });
-function progressiveFixture(compact=false){
+function progressiveFixture(compact=false, selectable=false){
   const root=new Node(),table=new Node(),body=new Node(),scroll=new Node();
   root.dataset={fProgressive:'true',fCompact:String(compact),fInitialPageSize:'2',fCulture:'pt-BR',fItemsLabel:'Items',fTotalLabel:'Total',fRangeFormat:'{0} {1}-{2} / {3} {4}',fEmptyMessage:'None'};
+  if(selectable)root.dataset.fSelectionEnabled='true';
   const rows=['João','Ana','Carla'].map((name,index)=>{
     const row=new Node();
     const cells=Object.entries({name,country:index===0?'Brasil':'Portugal'}).map(([key,value])=>{
@@ -189,16 +190,34 @@ function progressiveFixture(compact=false){
   });
   body.children=[...rows];body.querySelectorAll=()=>rows;
   body.append=node=>{body.children=body.children.filter(child=>child!==node);body.children.push(node);};
-  table.querySelector=selector=>selector==='tbody'?body:null;table.querySelectorAll=selector=>selector==='th[data-f-searchable="true"]'?['name','country'].map(key=>({dataset:{fColumn:key}})):[];table.closest=()=>scroll;
+  const selectionParts=Array.from({length:rows.length+2},()=>Object.assign(new Node(),{hidden:!selectable}));
+  const selectionHeader=selectionParts[1];selectionHeader.rect.width=76;
+  selectionHeader.getBoundingClientRect=()=>root.cards?{width:0}:selectionHeader.rect;
+  const columns=['name','country'].map(fColumn=>Object.assign(new Node(),{dataset:{fColumn}}));
+  table.querySelector=selector=>selector==='tbody'?body:selector==='th.f-data-selection'?selectionHeader:null;
+  table.querySelectorAll=selector=>({
+    'th[data-f-searchable="true"]':columns,
+    'col[data-f-column]':columns,
+    '[data-f-selection-part]':selectionParts
+  }[selector]??[]);
+  table.closest=()=>scroll;
   scroll.after=node=>{root.empty=node;};
   const page=new Node(),size=new Node(),previous=new Node(),next=new Node(),counter=new Node(),label=new Node();
   page.dataset={};size.dataset={};counter.querySelector=()=>label;
   root.querySelector=selector=>selector==='[data-f-table]'?table:null;
   root.querySelectorAll=selector=>({'[data-f-search-column] option':[{value:'name'}],'[data-f-page]':[page],'[data-f-page-size]':[size],'[data-f-page-previous]':[previous],'[data-f-page-next]':[next],'.f-data-count':[counter]}[selector]??[]);
-  root.classList={add(){},remove(){},toggle(name,value){root.cards=value;}};
+  root.classList={add(){},remove(){root.cards=false;},toggle(name,value){root.cards=value;}};
   root.contains=node=>node===root||rows.includes(node);root.children=rows;
   const target=(marker,value)=>{const node=new Node();node.dataset={};node.value=value;node.hasAttribute=name=>node.attrs.has(name);node.matches=selector=>selector===`[${marker}]`;node.closest=selector=>selector.includes(`[${marker}]`)?node:null;node.setAttribute(marker,'');return node;};
-  return{root,table,rows,body,page,label,next,query:target('data-f-search-query',''),filter:target('data-f-column-filter',''),view:target('data-f-view',''),sort:target('data-f-sort-key',''),nextTarget:target('data-f-page-next','')};
+  const all=target('data-f-select-all',''), editor=new Node(), modeLabel=new Node();
+  editor.querySelector=()=>modeLabel; editor.hidden=true;
+  const queryRoot=root.querySelector;
+  root.querySelector=selector=>selector==='[data-f-select-all]'?all:selector==='[data-f-directory-editor]'?editor:queryRoot(selector);
+  for(const row of rows){
+    row.box=target('data-f-select-row','');row.box.checked=false;
+    row.querySelector=selector=>selector==='[data-f-select-row]'?row.box:null;
+  }
+  return{root,table,rows,body,page,label,next,all,editor,modeLabel,selectionParts,target,query:target('data-f-search-query',''),filter:target('data-f-column-filter',''),view:target('data-f-view',''),sort:target('data-f-sort-key',''),nextTarget:target('data-f-page-next','')};
 }
 check('Progressive canonical directory pages searches sorts and switches cards on one retained DOM',()=>{
   const f=progressiveFixture();dataApi.synchronize(f.root,'progressive-owned');
@@ -211,6 +230,54 @@ check('Progressive canonical directory pages searches sorts and switches cards o
   f.sort.dataset.fSortDirection='default';f.root.emit('click',{...event(''),target:f.sort});assert.deepEqual(f.body.children.map(row=>row.index),[0,1,2]);
   f.view.dataset.fView='cards';f.root.emit('click',{...event(''),target:f.view});assert.equal(f.root.cards,true);
   assert.equal(new Set(f.body.children).size,3);assert.deepEqual([...f.rows].sort((a,b)=>a.index-b.index),f.rows);dataApi.detach('progressive-owned');
+});
+check('Progressive directories retain selection across pages and select only matching rows',()=>{
+  const f=progressiveFixture(false,true);dataApi.synchronize(f.root,'progressive-checkboxes');
+  f.rows[0].box.checked=true;f.root.emit('change',{...event(''),target:f.rows[0].box});
+  assert.equal(f.all.indeterminate,true);
+  f.root.emit('click',{...event(''),target:f.nextTarget});
+  f.filter.dataset.fColumnFilter='country';f.filter.value='Portugal';f.root.emit('input',{...event(''),target:f.filter});
+  f.all.checked=true;f.root.emit('change',{...event(''),target:f.all});
+  assert.deepEqual(f.rows.map(row=>row.box.checked),[true,true,true]);
+  f.all.checked=false;f.root.emit('change',{...event(''),target:f.all});
+  assert.deepEqual(f.rows.map(row=>row.box.checked),[true,false,false]);
+  const mode=f.target('data-f-directory-mode-button','');mode.textContent='Edit in grid';
+  f.root.emit('click',{...event(''),target:mode});
+  assert.equal(f.modeLabel.textContent,'Edit in grid');assert.equal(f.editor.hidden,false);
+  f.root.emit('click',{...event(''),target:f.target('data-f-directory-close','')});assert.equal(f.editor.hidden,true);
+  assert.ok(f.selectionParts.every(part=>!part.hidden));
+  assert.equal(f.rows[0].box.checked,true);
+  dataApi.detach('progressive-checkboxes');
+});
+check('Progressive editing temporarily adds the selection column and restores the table width on close',()=>{
+  const f=progressiveFixture();
+  const emptyCell=new Node();emptyCell.colSpan=2;
+  const queryTable=f.table.querySelector;
+  f.table.querySelector=selector=>selector==='[data-f-empty-row]'?emptyCell:queryTable(selector);
+  dataApi.synchronize(f.root,'progressive-temporary-selection');
+  assert.ok(f.selectionParts.every(part=>part.hidden));
+  assert.equal(f.table.style.minWidth,'144px');
+  const mode=f.target('data-f-directory-mode-button','');mode.textContent='Bulk editing';
+  f.root.emit('click',{...event(''),target:mode});
+  assert.ok(f.selectionParts.every(part=>!part.hidden));
+  assert.equal(f.table.style.minWidth,'220px');
+  assert.equal(emptyCell.colSpan,3);
+  f.rows[0].box.checked=true;f.root.emit('change',{...event(''),target:f.rows[0].box});
+  f.root.emit('click',{...event(''),target:f.target('data-f-directory-close','')});
+  assert.ok(f.selectionParts.every(part=>part.hidden));
+  assert.equal(f.table.style.minWidth,'144px');
+  assert.equal(emptyCell.colSpan,2);
+  f.root.emit('click',{...event(''),target:mode});
+  assert.equal(f.rows[0].box.checked,true);
+  f.view.dataset.fView='cards';f.root.emit('click',{...event(''),target:f.view});
+  assert.equal(f.table.style.minWidth,'144px');
+  f.view.dataset.fView='table';f.root.emit('click',{...event(''),target:f.view});
+  assert.equal(f.table.style.minWidth,'220px');
+  f.root.dataset.fCompact='true';dataApi.synchronize(f.root,'progressive-temporary-selection');
+  assert.ok(f.selectionParts.every(part=>part.hidden));
+  assert.equal(f.editor.hidden,true);
+  assert.equal(f.table.style.minWidth,'144px');
+  dataApi.detach('progressive-temporary-selection');
 });
 check('Progressive compact lists show all local rows while retaining column filters',()=>{
   const f=progressiveFixture(true);dataApi.synchronize(f.root,'compact-filters');

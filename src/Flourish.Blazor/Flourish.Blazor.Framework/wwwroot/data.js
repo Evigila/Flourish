@@ -51,7 +51,7 @@ function refreshMinimum(table) {
     const action = table.querySelector('th.f-data-actions');
     const actionWidth = action?.getBoundingClientRect?.().width ?? 0;
     const selection = table.querySelector('th.f-data-selection');
-    const selectionWidth = selection?.getBoundingClientRect?.().width ?? 0;
+    const selectionWidth = selection && !selection.hidden ? selection.getBoundingClientRect?.().width ?? 0 : 0;
     table.style.minWidth = (total + actionWidth + selectionWidth) + 'px';
 }
 function applyWidth(state, key, value, remember) {
@@ -298,7 +298,37 @@ function updateDirectory(state, queryChanged = false) {
             header.querySelector('.f-data-sort-label')?.append(arrow);
         }
     }
+    updateDirectorySelection(state);
     if (directory.empty) directory.empty.hidden = count !== 0;
+}
+
+function updateDirectorySelection(state) {
+    const matching = state.directory.matching;
+    const allRows = state.root.querySelector('[data-f-select-all]');
+    if (allRows) {
+        const some = matching.some(row => row.node.querySelector('[data-f-select-row]')?.checked);
+        allRows.checked = some && matching.every(row => row.node.querySelector('[data-f-select-row]')?.checked);
+        allRows.indeterminate = some && !allRows.checked;
+        allRows.disabled = matching.length === 0;
+    }
+}
+
+function setDirectoryEditing(state, mode) {
+    const { root } = state;
+    const { table } = state.directory;
+    const editor = root.querySelector('[data-f-directory-editor]');
+    if (editor) {
+        editor.hidden = mode === null;
+        editor.querySelector('[data-f-directory-mode]').textContent = mode ?? '';
+    }
+    const visible = mode !== null || root.dataset.fSelectionEnabled === 'true';
+    for (const part of table.querySelectorAll('[data-f-selection-part]')) part.hidden = !visible;
+    const emptyCell = table.querySelector('[data-f-empty-row]');
+    if (emptyCell) {
+        const actions = table.querySelector('th.f-data-actions') ? 1 : 0;
+        emptyCell.colSpan = Math.max(1, columns(table).length + actions + Number(visible));
+    }
+    refreshMinimum(table);
 }
 
 function connectDirectory(state) {
@@ -309,6 +339,7 @@ function connectDirectory(state) {
             state.directory.compact = compact;
             state.directory.page = 1;
             state.root.classList.remove('f-data-progressive-cards');
+            setDirectoryEditing(state, null);
             updateDirectory(state, true);
         }
         return;
@@ -349,6 +380,16 @@ function connectDirectory(state) {
     });
     on('change', event => {
         const target = event.target;
+        if (target.matches?.('[data-f-select-all]')) {
+            for (const row of state.directory.matching) {
+                const checkbox = row.node.querySelector('[data-f-select-row]');
+                if (checkbox && !checkbox.disabled) checkbox.checked = target.checked;
+            }
+            event.stopPropagation(); updateDirectorySelection(state); return;
+        }
+        if (target.matches?.('[data-f-select-row]')) {
+            event.stopPropagation(); updateDirectorySelection(state); return;
+        }
         if (target.matches?.('[data-f-search-column]')) { state.directory.columnKey = target.value; state.directory.page = 1; }
         else if (target.matches?.('[data-f-page]')) state.directory.page = Math.max(1,Number(target.value) || 1);
         else if (target.matches?.('[data-f-page-size]')) { state.directory.pageSize = Math.max(1,Number(target.value) || 10); state.directory.page = 1; }
@@ -356,6 +397,12 @@ function connectDirectory(state) {
         event.stopPropagation(); updateDirectory(state, target.matches?.('[data-f-search-column]'));
     });
     on('click', event => {
+        const modeButton = event.target.closest?.('[data-f-directory-mode-button],[data-f-directory-close]');
+        if (modeButton && !modeButton.disabled) {
+            event.preventDefault(); event.stopPropagation();
+            setDirectoryEditing(state, modeButton.hasAttribute('data-f-directory-close') ? null : modeButton.textContent.trim());
+            return;
+        }
         const target = event.target.closest?.('[data-f-page-previous],[data-f-page-next],[data-f-sort-key],[data-f-view]');
         if (!target || target.disabled) return;
         event.preventDefault(); event.stopPropagation();
@@ -377,6 +424,7 @@ function connectDirectory(state) {
                 const selected = button === target;
                 button.classList.toggle('f-data-view-selected', selected); button.setAttribute('aria-pressed', String(selected));
             }
+            refreshMinimum(table);
         }
         updateDirectory(state, Boolean(target.dataset.fSortKey));
     });

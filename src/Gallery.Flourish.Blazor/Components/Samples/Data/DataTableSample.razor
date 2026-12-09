@@ -60,8 +60,16 @@ else
         </CellTemplate>
     </DataTable>
     <DataTable TItem="Entry" Items="NativeItems" Columns="BulkColumns" ItemKey="item => item.Id" Label="@Localization.Parse(TextKey.Sample_OptionalBulkEditing)" PreferenceKey="gallery.data-table.bulk"
-               BulkEditRequested="() => DemoBulk = true" BulkEditing="DemoBulk" AllEditSelected="@(Selected.Count == NativeItems.Count)"
+               SelectionEnabled="true" BulkEditRequested="() => DemoBulk = true" BulkEditing="DemoBulk" AllEditSelected="@(Selected.Count == NativeItems.Count)"
                IsSelectedForEditing="item => Selected.Contains(item.Id)" ToggleEditSelection="ToggleDemoSelection" ToggleAllEditSelection="ToggleAllDemoSelection">
+        <SelectionActions><span>@Localization.Parse(TextKey.Sample_LocalSelectionCount, Selected.Count)</span></SelectionActions>
+        <GridEditCell Context="cell">
+            @if (cell.Column.Key == "name")
+            {
+                <StandaloneTextBox Value="@(Drafts.GetValueOrDefault(cell.Item.Id) ?? cell.Text)" ValueChanged="value => Drafts[cell.Item.Id] = value ?? string.Empty" aria-label="@cell.Column.Header" />
+            }
+            else { @cell.Text }
+        </GridEditCell>
         <BulkEditCell Context="column">
             @if (column.Key == "group")
             {
@@ -72,7 +80,6 @@ else
             else { <StandaloneTextBox Value="@BulkDrafts.GetValueOrDefault(column.Key)" ValueChanged="value => BulkDrafts[column.Key] = value ?? string.Empty" aria-label="@Localization.Parse(TextKey.Sample_BulkColumn, column.Header)" /> }
         </BulkEditCell>
         <BulkEditActions>
-            <p>@Localization.Parse(TextKey.Sample_LocalSelectionCount, Selected.Count)</p>
             <Button Variant="ButtonVariant.Secondary" OnClick="() => { RecordDemoIntent(); DemoBulk = false; }">@Localization.Parse(TextKey.Sample_EndDemoEditing)</Button>
         </BulkEditActions>
     </DataTable>

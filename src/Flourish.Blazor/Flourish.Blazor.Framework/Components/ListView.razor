@@ -5,7 +5,7 @@
 
 <DataTable TItem="TItem" ReadOnly="true" Items="Items" Columns="Columns" ItemKey="ItemKey" RowHeaderKey="@RowHeaderKey"
            Caption="@Caption" Label="@RecordsText" EmptyMessage="@EmptyText" Culture="EffectiveCulture"
-           CellTemplate="CellTemplate" Compact="Compact" Progressive="Progressive" Searchable="Searchable" PageSize="PageSize"
+           CellTemplate="CellTemplate" SelectionEnabled="SelectionEnabled" SelectedItems="SelectedItems" SelectionChanged="SelectionChanged" SelectionActions="SelectionActions" Compact="Compact" Progressive="Progressive" Searchable="Searchable" PageSize="PageSize"
            PageSizeChanged="PageSizeChanged" PreferenceKey="@PreferenceKey" Class="@Class" AdditionalAttributes="AdditionalAttributes" />
 
 @code {
@@ -16,6 +16,11 @@
     [Parameter] public bool Searchable { get; set; } = true;
     [Parameter] public int PageSize { get; set; } = 10;
     [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+    /// <summary>Show row selection while browsing.</summary>
+    [Parameter] public bool SelectionEnabled { get; set; }
+    [Parameter] public IReadOnlyList<TItem>? SelectedItems { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<TItem>> SelectionChanged { get; set; }
+    [Parameter] public RenderFragment? SelectionActions { get; set; }
     [Parameter] public string? PreferenceKey { get; set; }
     [Parameter] public bool Progressive { get; set; }
     [Parameter] public Func<TItem, object>? ItemKey { get; set; }

@@ -292,7 +292,7 @@ internal static class DataTableChecks
                 Require(Regex.Matches(html(), "<tr[^>]* hidden").Count == 24, "Pool did not hide exactly its off-page rows.");
                 await table.ChangeAsync("data-f-page", null, "2");
                 Require(RowCount(html()) == 25 && Regex.Matches(html(), "data-editor=").Count == 25, "Changing a Pool page replaced the retained editors.");
-                Require(Regex.IsMatch(html(), "<tr[^>]*><td[^>]*><span[^>]*><input[^>]*data-editor=\"Name 2\""), "The second editor did not become visible.");
+                Require(Regex.Matches(html(), @"<tr\b(?![^>]* hidden)[^>]*>(?:(?!</tr>)[\s\S])*</tr>").Any(row => row.Value.Contains("data-editor=\"Name 2\"")), "The second editor did not become visible.");
             });
         }));
         tests.Add(("canonical typed column separates display sorting search and initial visibility", async () =>
@@ -420,13 +420,130 @@ internal static class DataTableChecks
                 });
             }
         }));
-        tests.Add(("display and advanced editing keep secondary icon triggers and explicit capability boundaries", async () =>
+        tests.Add(("selection survives search and paging and exposes only the checked rows to a toolbar action", async () =>
+        {
+            IReadOnlyList<Row> selected = [];
+            var parameters = Parameters(pageSize: 2);
+            parameters["Searchable"] = true;
+            parameters["SelectionEnabled"] = true;
+            parameters["SelectionActions"] = (RenderFragment)(builder => builder.AddContent(0, "Next step"));
+            parameters["SelectionChanged"] = EventCallback.Factory.Create<IReadOnlyList<Row>>(new object(), value => selected = value);
+            await WithTable(parameters, async (table, html) =>
+            {
+                Require(html().Contains("Next step") && Tags(html(), "input", "data-f-select-row").Count == 2, "Selection or its toolbar action was hidden before editing.");
+                await table.InvokeTableAsync("ToggleSelectionAsync", table.Items[0]);
+                await table.ChangeAsync("data-f-page", null, "2");
+                await table.InvokeTableAsync("ToggleSelectionAsync", table.Items[2]);
+                await table.FilterAsync("name", "Name 25");
+                await table.InvokeTableAsync("ToggleAllSelectionAsync");
+                Require(selected.SequenceEqual(new[] { table.Items[0], table.Items[2], table.Items[24] }), "Filtered selection overwrote choices outside the current result.");
+                await table.InvokeTableAsync("ToggleAllSelectionAsync");
+                await table.FilterAsync("name", "");
+                await table.InvokeTableAsync("ChangeView", TableView.Cards);
+                Require(selected.SequenceEqual(new[] { table.Items[0], table.Items[2] }) && Tags(html(), "input", "data-f-select-row").Any(input => input.Contains("checked")),
+                    "View changes discarded selected records.");
+            });
+        }));
+        tests.Add(("a filtered legacy select-all never forwards a whole-list write selection", async () =>
+        {
+            var selected = new HashSet<Row>();
+            var wholeListCalls = 0;
+            var parameters = Parameters(pageSize: 2);
+            var rows = (IReadOnlyList<Row>)parameters["Items"]!;
+            selected.Add(rows[0]);
+            parameters["Searchable"] = true;
+            parameters["SelectionEnabled"] = true;
+            parameters["IsSelectedForEditing"] = (Func<Row, bool>)selected.Contains;
+            parameters["ToggleEditSelection"] = EventCallback.Factory.Create<Row>(new object(), row => { if (!selected.Remove(row)) selected.Add(row); });
+            parameters["ToggleAllEditSelection"] = EventCallback.Factory.Create(new object(), () => wholeListCalls++);
+            await WithTable(parameters, async (table, html) =>
+            {
+                await table.FilterAsync("name", "25");
+                await table.InvokeTableAsync("ToggleAllSelectionAsync");
+                Require(selected.SetEquals(new[] { rows[0], rows[24] }) && wholeListCalls == 0, "The legacy adapter expanded a filtered selection.");
+                await table.InvokeTableAsync("ToggleAllSelectionAsync");
+                Require(selected.SetEquals(new[] { rows[0] }), "Clearing the filtered selection cleared records outside it.");
+            });
+        }));
+        tests.Add(("withdrawn write callbacks cannot open host editors", async () =>
+        {
+            var calls = 0;
+            var parameters = Parameters(pageSize: 2);
+            parameters["BulkEditRequested"] = EventCallback.Factory.Create(new object(), () => calls++);
+            parameters["BulkEditCell"] = (RenderFragment<TableColumn<Row>>)(_ => b => b.AddContent(0, "Writable field"));
+            await WithTable(parameters, async (table, html) =>
+            {
+                await table.ParametersAsync(new() { ["BulkEditRequested"] = default(EventCallback) });
+                await table.InvokeTableAsync("BeginBulkEditAsync", new MouseEventArgs());
+                Require(calls == 0 && !html().Contains("Writable field") && html().Contains("Read-only fields"), "An old editing capability survived its withdrawal.");
+            });
+        }));
+        tests.Add(("worklists and pools show temporary selection while editing", async () =>
+        {
+            foreach (var purpose in new[] { TablePurpose.Worklist, TablePurpose.Pool })
+            {
+                var parameters = Parameters(pageSize: 2);
+                parameters["Purpose"] = purpose;
+                await WithTable(parameters, async (table, html) =>
+                {
+                    Require(Tags(html(), "input", "data-f-select-row").Count == 0 && html().Contains("Edit in grid") && html().Contains("Bulk editing"), "A browsing worklist should expose edit commands with selection hidden.");
+                    await table.InvokeTableAsync("BeginBulkEditAsync", new MouseEventArgs());
+                    Require(Tags(html(), "input", "data-f-select-row").Count == 25 && html().Contains("Read-only fields"), "Worklist editing lost temporary selection or offered a write without an editor.");
+                    await table.InvokeTableAsync("CloseLocalEditor");
+                    Require(Tags(html(), "input", "data-f-select-row").Count == 0, "Closing the editor left temporary selection visible.");
+                });
+            }
+        }));
+        tests.Add(("grid editing reuses persistent selection and restores the configured visibility on close", async () =>
+        {
+            foreach (var persistent in new[] { false, true })
+            {
+                var parameters = Parameters(pageSize: 1);
+                parameters["SelectionEnabled"] = persistent;
+                await WithTable(parameters, async (table, html) =>
+                {
+                    int RowsWithSelection() => Tags(html(), "input", "data-f-select-row").Count;
+                    Require(RowsWithSelection() == (persistent ? 1 : 0), "The browsing configuration was ignored.");
+                    if (persistent) await table.InvokeTableAsync("ToggleSelectionAsync", table.Items[0]);
+                    await table.InvokeTableAsync("BeginGridEditAsync");
+                    Require(RowsWithSelection() == 1, "Grid editing must have exactly one selection column.");
+                    if (persistent)
+                        Require(Tags(html(), "input", "data-f-select-row").Single().Contains("checked"), "Editing lost the existing choice.");
+                    await table.InvokeTableAsync("CloseLocalEditor");
+                    Require(RowsWithSelection() == (persistent ? 1 : 0), "The original selection visibility was not restored.");
+                });
+            }
+        }));
+        tests.Add(("built-in bulk and grid editors open host input slots and respect getter-only fields", async () =>
+        {
+            foreach (var writable in new[] { false, true })
+            {
+                var parameters = Parameters(pageSize: 1);
+                if (writable)
+                {
+                    parameters["BulkEditCell"] = (RenderFragment<TableColumn<Row>>)(column => b => b.AddContent(0, "Edit selected " + column.Header));
+                    parameters["GridEditCell"] = (RenderFragment<TableCellContext<Row>>)(cell => b => b.AddContent(0, "Edit cell " + cell.Text));
+                }
+                await WithTable(parameters, async (table, html) =>
+                {
+                    await table.InvokeTableAsync("BeginBulkEditAsync", new MouseEventArgs());
+                    Require(html().Contains(writable ? "Edit selected Name" : "Read-only fields"), "The default bulk editor lost its input row or read-only state.");
+                    await table.InvokeTableAsync("BeginGridEditAsync");
+                    Require(html().Contains(writable ? "Edit cell Name 1" : "Read-only fields") && !html().Contains("Edit selected Name"), "The grid editor did not switch modes.");
+                    await table.InvokeTableAsync("CloseLocalEditor");
+                    Require(!html().Contains("Read-only fields") && !html().Contains("Edit cell Name 1"), "Closing left the editor active.");
+                });
+            }
+        }));
+        tests.Add(("registries always offer both edit modes and route declared commands to their host", async () =>
         {
             foreach (var capabilities in new[] { 0, 1, 2, 3 })
             foreach (var state in new[] { "ready", "bulk", "busy" })
             {
                 var requested = 0;
                 var parameters = Parameters(pageSize: 2);
+                parameters[nameof(DataTable<Row>.Searchable)] = true;
+                parameters[nameof(DataTable<Row>.SearchContent)] = (RenderFragment)(builder => builder.AddContent(0, "Host search filter"));
                 if ((capabilities & 1) != 0)
                     parameters[nameof(DataTable<Row>.BulkEditRequested)] = EventCallback.Factory.Create(new object(), () => requested++);
                 if ((capabilities & 2) != 0)
@@ -437,38 +554,71 @@ internal static class DataTableChecks
                 {
                     var rendered = WebUtility.HtmlDecode(html());
                     var menus = Regex.Matches(rendered, @"<details\b[^>]*data-f-native-menu[\s\S]*?</details>");
-                    Require(menus.Count == (capabilities == 0 ? 0 : 1), "Advanced editing must only appear for a declared capability.");
+                    Require(menus.Count == 1, "The advanced editing menu must be available on ordinary registries.");
                     var advanced = menus.Count == 0 ? string.Empty : menus[0].Value;
+                    var search = rendered.IndexOf("class=\"f-data-search", StringComparison.Ordinal);
+                    var toolbar = rendered.IndexOf("class=\"f-data-toolbar\"", StringComparison.Ordinal);
+                    var tools = rendered.IndexOf("class=\"f-data-tools\"", toolbar, StringComparison.Ordinal);
+                    var view = rendered.IndexOf("class=\"f-data-view\"", tools, StringComparison.Ordinal);
+                    var displayControl = rendered.IndexOf("data-f-table-selection", view, StringComparison.Ordinal);
+                    var searchFilter = rendered.IndexOf("Host search filter", StringComparison.Ordinal);
+                    Require(search >= 0 && searchFilter > search && searchFilter < toolbar
+                        && tools < menus[0].Index && menus[0].Index < view && view < displayControl,
+                        "The host filter belongs to search and advanced editing belongs immediately before the view switch.");
                     var advancedTrigger = Regex.Match(advanced, @"<summary\b[^>]*>[\s\S]*?</summary>").Value;
                     var display = Regex.Matches(rendered, @"<details\b[^>]*data-f-table-selection[\s\S]*?</details>").Single().Value;
                     var displayTrigger = Regex.Match(display, @"<summary\b[^>]*>[\s\S]*?</summary>").Value;
                     foreach (var trigger in new[] { advancedTrigger, displayTrigger }.Where(trigger => trigger.Length > 0))
                         Require(Attribute(trigger, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-button-secondary")
                             && Attribute(trigger, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("f-button-icon"), "Table controls do not share the secondary icon variant.");
-                    if (capabilities != 0)
-                        Require(advancedTrigger.Contains("data-icon=\"stylus_fountain_pen\"", StringComparison.Ordinal)
+                    Require(advancedTrigger.Contains("data-icon=\"stylus_fountain_pen\"", StringComparison.Ordinal)
                             && !advancedTrigger.Contains(">Advanced editing<", StringComparison.Ordinal), "Advanced editing did not render only the requested icon.");
                     Require(displayTrigger.Contains("data-icon=\"remove_red_eye\"", StringComparison.Ordinal)
                         && Regex.IsMatch(displayTrigger, @"<span[^>]*class=""f-sr-only""[^>]*>Display</span>")
                         && !displayTrigger.Contains("f-expansion-indicator", StringComparison.Ordinal), "Display kept a visible caption or dropdown marker instead of its accessible icon trigger.");
                     var disabled = state != "ready";
-                    if (capabilities != 0)
-                        Require(Attribute(advancedTrigger, "aria-disabled") == disabled.ToString().ToLowerInvariant()
+                    Require(Attribute(advancedTrigger, "aria-disabled") == disabled.ToString().ToLowerInvariant()
                             && Regex.IsMatch(Regex.Match(advanced, @"<details\b[^>]*>").Value, @"\binert(?:\s|=|>)") == disabled, "Advanced editing disabled and inert boundaries disagree.");
                     var links = Tags(advanced, "a", "role");
                     Require(links.Count == ((capabilities & 2) != 0 ? 1 : 0), "Spreadsheet capability did not preserve exactly one native link.");
                     if (links.Count != 0)
                         Require(Attribute(links[0], "href") == (state == "ready" ? "/edit-grid?scope=selected" : string.Empty), "The spreadsheet link lost its destination or remained active while editing.");
-                    var bulk = table.MenuButtons.SingleOrDefault(button => button.OnClick.HasDelegate && button.Href is null
+                    var bulk = table.MenuButtons.First(button => button.OnClick.HasDelegate && button.Href is null
                         && button.AdditionalAttributes?.ContainsKey("role") == true);
-                    Require((bulk is not null) == ((capabilities & 1) != 0), "The bulk menu item did not follow the declared capability.");
+                    Require(advanced.Contains("Bulk editing") && advanced.Contains("Edit in grid"), "The menu must expose both modes.");
                     if (bulk is not null)
                     {
                         await (Task)typeof(Button).GetMethod("ClickAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bulk, [new MouseEventArgs()])!;
-                        Require(requested == (state == "ready" ? 1 : 0), "The real bulk Button callback was lost or bypassed the disabled boundary.");
+                        Require(requested == (state == "ready" && (capabilities & 1) != 0 ? 1 : 0), "The real bulk Button callback was lost or bypassed the disabled boundary.");
                     }
                 });
             }
+        }));
+        tests.Add(("table panels share one gap and the toolbar uses the standard control height", () =>
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+            var library = Path.Combine(root, "src/Flourish.Blazor");
+            var framework = File.ReadAllText(Path.Combine(library, "Flourish.Blazor.Framework/wwwroot/framework.css"));
+            var design = File.ReadAllText(Path.Combine(library, "Flourish.Blazor.Design/wwwroot/data.css"));
+            var search = File.ReadAllText(Path.Combine(library, "Flourish.Blazor.Framework/wwwroot/data-search.css"));
+            Require(Regex.IsMatch(framework, @"\.f-data\s*\{[^}]*gap:var\(--f-data-section-gap,")
+                && Regex.IsMatch(framework, @"\.f-data > \.f-data-search\s*\{\s*margin-block-end:0;\s*\}")
+                && !Regex.IsMatch(design, @"\.f-data-status,\s*\.f-data-empty\s*\{[^}]*\bmargin"),
+                "Empty, loading and populated tables must use the same spacing between panels.");
+            Require(Regex.IsMatch(design, @"\.f-data-view,\s*\.f-data-pager\s*\{[^}]*\bblock-size:var\(--f-control-height,")
+                && Regex.IsMatch(design, @"\.f-data-count\s*\{[^}]*\bmin-block-size:var\(--f-control-height,")
+                && Regex.IsMatch(search, @"\.f-data-search-content\s*\{[^}]*\bmin-block-size:var\(--f-control-height,"),
+                "The search and toolbar controls must share the standard height.");
+            return Task.CompletedTask;
+        }));
+        tests.Add(("row interaction colors include semantic row headings", () =>
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+            var design = File.ReadAllText(Path.Combine(root, "src/Flourish.Blazor/Flourish.Blazor.Design/wwwroot/data.css"));
+            foreach (var state in new[] { "hover", "active" })
+                Require(design.Contains($".f-data-table > tbody > tr.f-data-openable:{state} > :is(th, td)", StringComparison.Ordinal),
+                    "An interactive row must color its heading as well as its ordinary cells.");
+            return Task.CompletedTask;
         }));
         tests.Add(("shared dropdown options remain left aligned at either physical popup anchor", () =>
         {
@@ -573,7 +723,7 @@ internal static class DataTableChecks
                 await WithTable(parameters, (_, html) =>
                 {
                     var rendered = html();
-                    Require(Regex.Matches(rendered, "class=\"f-action-menu ").Count == 2, "Each visible native row must use the standard ActionMenu.");
+                    Require(Regex.Matches(rendered, "class=\"f-action-menu ").Count == 3, "The editing controller and each visible native row must use the standard ActionMenu.");
                     var nativeMenus = Regex.Matches(rendered, @"<details\b[^>]*data-f-native-menu[\s\S]*?</details>").Where(menu => menu.Value.Contains("data-record-open", StringComparison.Ordinal)).ToArray();
                     Require(nativeMenus.Length == 2 && nativeMenus.All(menu => !menu.Value.Contains("popover=", StringComparison.Ordinal)), "Static native action slots were hidden behind a JavaScript-only popover.");
                     Require(!rendered.Contains("row-action-menu", StringComparison.Ordinal), "A second menu family entered the standard table.");
@@ -1034,6 +1184,11 @@ internal static class DataTableChecks
         internal MultiSelectBox? Display { get; set; }
         internal List<Button> MenuButtons { get; } = [];
 
+        internal async Task InvokeTableAsync(string name, params object[] arguments)
+        {
+            if (typeof(DataTable<Row>).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, arguments) is Task task) await task;
+            StateHasChanged();
+        }
         internal Task OpenAsync(Row row) => (Task)typeof(DataTable<Row>).GetMethod("Open", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, [row])!;
         internal async Task QueryAsync(string value)
         {
