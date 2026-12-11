@@ -1,4 +1,9 @@
 {
+  "ChangeLog_Unpublished1417": {
+    "en-US": "The tag exists. The package consumer test failed before NuGet publication.",
+    "zh-CN": "此版本已打标签。包消费者测试失败，NuGet 未发布。",
+    "pt-BR": "A tag existe. O teste do consumidor do pacote falhou antes da publicação no NuGet."
+  },
   "ChangeLog_TableQueries1417": {
     "en-US": "DataTable combines global search and column filters in the same query.",
     "zh-CN": "DataTable 在同一查询中结合全局搜索和列筛选。",

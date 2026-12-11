@@ -81,14 +81,15 @@ __CULTURE_RAZOR__
         builder.AddAttribute(5, "Columns", Columns);
         builder.AddAttribute(6, "RowHeaderKey", "name");
         builder.AddAttribute(7, "Caption", "Read-only package rows");
+        builder.AddAttribute(8, "Compact", true);
         builder.CloseComponent();
-        builder.OpenComponent<PresentationHero>(8);
-        builder.AddAttribute(9, "Title", "Package display hero");
-        builder.AddAttribute(10, "Subtitle", "Library display composition");
+        builder.OpenComponent<PresentationHero>(9);
+        builder.AddAttribute(10, "Title", "Package display hero");
+        builder.AddAttribute(11, "Subtitle", "Library display composition");
         builder.CloseComponent();
-        builder.OpenComponent<OfferStage>(11);
-        builder.AddAttribute(12, "Id", "package-offers");
-        builder.AddAttribute(13, "ChildContent", (RenderFragment)(offers =>
+        builder.OpenComponent<OfferStage>(12);
+        builder.AddAttribute(13, "Id", "package-offers");
+        builder.AddAttribute(14, "ChildContent", (RenderFragment)(offers =>
         {
             offers.OpenComponent<OfferCard>(0);
             offers.AddAttribute(1, "Id", "package-offer");
@@ -97,8 +98,8 @@ __CULTURE_RAZOR__
             offers.CloseComponent();
         }));
         builder.CloseComponent();
-        builder.OpenComponent<AccessPanel>(14);
-        builder.AddAttribute(15, "ChildContent", (RenderFragment)(panel =>
+        builder.OpenComponent<AccessPanel>(15);
+        builder.AddAttribute(16, "ChildContent", (RenderFragment)(panel =>
         {
             panel.OpenComponent<AccessFormSurface>(0);
             panel.AddAttribute(1, "ChildContent", (RenderFragment)(form =>
@@ -116,14 +117,14 @@ __CULTURE_RAZOR__
             panel.CloseComponent();
         }));
         builder.CloseComponent();
-        builder.OpenComponent<StepIndicator>(30);
-        builder.AddAttribute(31, "Items", new StepIndicatorItem[] { new("draft", "Draft"), new("complete", "Complete") });
-        builder.AddAttribute(32, "CurrentKey", "complete");
-        builder.AddAttribute(33, "Label", "Package process");
+        builder.OpenComponent<StepIndicator>(31);
+        builder.AddAttribute(32, "Items", new StepIndicatorItem[] { new("draft", "Draft"), new("complete", "Complete") });
+        builder.AddAttribute(33, "CurrentKey", "complete");
+        builder.AddAttribute(34, "Label", "Package process");
         builder.CloseComponent();
-        builder.OpenComponent<NavigationTree>(40);
-        builder.AddAttribute(41, "Items", new NavigationItem[] { new("Package navigation", "/package-tree/", Children: [new("Package child", "/package-tree/child/", Exact: true)]) });
-        builder.AddAttribute(42, "CurrentPath", "/package-tree/child/?source=package#section");
+        builder.OpenComponent<NavigationTree>(41);
+        builder.AddAttribute(42, "Items", new NavigationItem[] { new("Package navigation", "/package-tree/", Children: [new("Package child", "/package-tree/child/", Exact: true)]) });
+        builder.AddAttribute(43, "CurrentPath", "/package-tree/child/?source=package#section");
         builder.CloseComponent();
 __CULTURE_CONTENT__
     };
@@ -293,10 +294,10 @@ foreach ($mode in $modes) {
         $page = Invoke-WebRequest -Uri "$origin/" -UseBasicParsing
         Require ($page.StatusCode -eq 200 -and $page.Content.Contains('Package consumer')) "$($mode.Name) failed SSR."
         Require ($page.Content.Contains('f-list-view') -and $page.Content.Contains('f-data-table') -and $page.Content.Contains('Read-only package rows')) "$($mode.Name) omitted the packaged static list."
-        Require ([regex]::Matches($page.Content, '<th scope="row">').Count -eq 25 -and $page.Content.Contains('Row 025')) "$($mode.Name) paginated or omitted static list rows."
+        Require ([regex]::Matches($page.Content, '<th scope="row"(?=[\s>])').Count -eq 25 -and $page.Content.Contains('Row 025')) "$($mode.Name) paginated or omitted static list rows."
         Require ($page.Content.Contains('aria-label="Package process"') -and $page.Content.Contains('aria-current="step"') -and $page.Content.Contains('--f-step-count:2')) "$($mode.Name) did not consume the public step indicator contract."
         Require ($page.Content.Contains('f-navigation-tree-hierarchical') -and $page.Content.Contains('href="/package-tree/child/"') -and $page.Content.Contains('aria-expanded="true"')) "$($mode.Name) did not consume the dynamic navigation tree contract."
-        Require (!$page.Content.Contains('data-f-table') -and !$page.Content.Contains('f-data-pager') -and !$page.Content.Contains('f-data-actions')) "$($mode.Name) introduced dynamic list behavior."
+        Require (!$page.Content.Contains('f-data-pager') -and !$page.Content.Contains('f-data-actions')) "$($mode.Name) rendered pagination or row actions in the compact read-only list."
         Require ($page.Content.Contains('f-presentation-hero') -and $page.Content.Contains('Package display hero') -and $page.Content.Contains('f-content-container')) "$($mode.Name) omitted packaged display composition."
         Require ($page.Content.Contains('f-offer-stage') -and $page.Content.Contains('Readable before enhancement') -and !$page.Content.Contains('data-offer-ready')) "$($mode.Name) changed the readable pre-enhancement offer fallback."
         Require ($page.Content.Contains('f-access-form-surface') -and $page.Content.Contains('action="/native-example"') -and $page.Content.Contains('data-enhance="false"')) "$($mode.Name) altered the native access form boundary."

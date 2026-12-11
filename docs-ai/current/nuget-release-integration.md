@@ -2,7 +2,7 @@
 
 ## Source, packages and scope
 
-Directory.Build.props declares Flourish 1.4.17-release and EssentialCultureVersion 1.4.0. The .NET 11 SDK builds the release, and the public Blazor packages continue to target .NET 10 for consumption by .NET 10 and .NET 11 applications. NuGet classifies suffixes, including `-release`, as prerelease versions. The `v1.4.15-release` tag remains in history after its CI browser test harness failed before NuGet publication. Earlier releases and their candidate hashes and consumer evidence remain in their original release records.
+Directory.Build.props declares Flourish 1.4.18-release and EssentialCultureVersion 1.4.0. The .NET 11 SDK builds the release, and the public Blazor packages continue to target .NET 10 for consumption by .NET 10 and .NET 11 applications. NuGet classifies suffixes, including `-release`, as prerelease versions. The `v1.4.15-release` tag remains in history after its CI browser test harness failed before NuGet publication. Earlier releases and their candidate hashes and consumer evidence remain in their original release records.
 
 ReleaseSettings defines six ordered IDs: Arkheide.Flourish.Core, Blazor.Abstract, Blazor.Framework, Blazor.Design, Extensions.Culture.Blazor and the dependency-only Blazor aggregate. Verification checks identities, exact local dependencies, Essential versions, architecture-neutral managed assemblies and required static/icon/license resources. WPF and WinUI are excluded. Do not infer package API ownership from the convenience aggregate.
 
