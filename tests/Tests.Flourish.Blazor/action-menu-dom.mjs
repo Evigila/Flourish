@@ -763,7 +763,7 @@ if (browserPath) {
             assert.deepEqual(language, {value:'pt',changes:['pt'],open:false});
         });
     });
-    await check('Table search, toolbar, records and footer use fourteen-pixel gaps at wide and narrow widths', async () => {
+    await check('Table search, toolbar, records and footer use sixteen-pixel gaps at wide and narrow widths', async () => {
         const search = '<div class="f-data-search"><div class="f-field"><select class="f-input f-select"><option>Search by</option></select></div>'
             + '<div class="f-field f-data-search-value"><input class="f-input" type="search" aria-label="Search query"></div></div>';
         const markup = '<div class="f-data f-data-fixture">' + search + '<div class="f-data-toolbar"><button type="button">Records</button></div>'
@@ -779,7 +779,7 @@ if (browserPath) {
             const narrow = await measure();
             return {wide,narrow};
         });
-        assert.deepEqual(result,{wide:{gaps:[14,14,14],standalone:'36px'},narrow:{gaps:[14,14,14],standalone:'36px'}});
+        assert.deepEqual(result,{wide:{gaps:[16,16,16],standalone:'36px'},narrow:{gaps:[16,16,16],standalone:'36px'}});
     });
     await check('Light shell paints white content, silver rails and beige secondary navigation and interactions', async () => {
         const markup = '<button id="interaction" class="f-button f-button-secondary" type="button">Details</button>'

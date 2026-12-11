@@ -1,4 +1,24 @@
 {
+  "ChangeLog_TableQueries1417": {
+    "en-US": "DataTable combines global search and column filters in the same query.",
+    "zh-CN": "DataTable 在同一查询中结合全局搜索和列筛选。",
+    "pt-BR": "O DataTable combina a busca global e os filtros de coluna na mesma consulta."
+  },
+  "ChangeLog_SharedListControls1417": {
+    "en-US": "DataTable and ListView share controls across interactive and read-only views. The Gallery demonstrates full and compact layouts.",
+    "zh-CN": "DataTable 和 ListView 的交互视图与只读视图共享控件。Gallery 展示完整和紧凑两种布局。",
+    "pt-BR": "DataTable e ListView compartilham controles entre as visualizações interativas e de leitura. A Gallery demonstra layouts completos e compactos."
+  },
+  "ChangeLog_ListSelection1417": {
+    "en-US": "List selection is optional and can be used independently of advanced editing.",
+    "zh-CN": "列表选择可选，可以独立于高级编辑使用。",
+    "pt-BR": "A seleção de itens da lista é opcional e pode ser usada independentemente da edição avançada."
+  },
+  "ChangeLog_ReleaseChannel1417": {
+    "en-US": "This is the Flourish release channel. NuGet lists versions with the -release suffix as prereleases.",
+    "zh-CN": "这是 Flourish 的正式渠道版本。NuGet 将带有 -release 后缀的版本列为预发行。",
+    "pt-BR": "Este é o canal oficial de lançamento do Flourish. O NuGet lista versões com o sufixo -release como prévias."
+  },
   "ChangeLog_Unpublished1415": {
     "en-US": "The v1.4.15-release tag exists. A browser test harness failure in CI prevented publication to NuGet.",
     "zh-CN": "已创建 v1.4.15-release 标签。由于 CI 中的浏览器测试工具失败，该版本未发布到 NuGet。",
