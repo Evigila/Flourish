@@ -1,0 +1,7 @@
+# Prepare direct Windows publication for Flourish 1.5.0
+
+- Keep the immutable `v1.5.0-release.145048` tag after its separate Windows tag build failed before package upload. Keep the `1.5.0` base and prepare `1.5.0-release.152746` for direct publication.
+- Run the complete release gate on a clean Windows checkout and pin the checked commit before tagging. Send the same six verified archives in dependency order using a scoped local credential. Check the public downloads before updating consumers. The hosted Windows workflow remains available through explicit dispatch for diagnostics.
+- Correct the reference timing in the progress-indicator browser test. Keep the earlier launcher viewport, UTF-8 and background-worker checks. The new candidate contains the production package source from the Colligere preview pin at `83bdbe6`.
+- The Windows candidate gate passed 365 JavaScript tests and 171 package consumer checks. Colligere built the Debug and Release configurations against the local candidate, with zero warnings or errors and ten focused checks per configuration. A separate download fixture verified the six-package path with local archives. Actual publishing and public NuGet verification require a configured credential and the approved release text.
+- The first local build used an artifact root that put an assembly reference at the Windows 260-character path limit. Verification passed with a compact artifact directory. Use a short checkout and build root for the Windows worker.

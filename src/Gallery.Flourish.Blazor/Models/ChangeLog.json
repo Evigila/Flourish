@@ -4,8 +4,12 @@
     "changeKeys": []
   },
   {
+    "version": "1.5.0-release.152746",
+    "changeKeys": ["Key.ChangeLog_ListedGrid1419", "Key.ChangeLog_HeaderNavigation1419", "Key.ChangeLog_TableQueries1417", "Key.ChangeLog_ListSelection1417"]
+  },
+  {
     "version": "1.5.0-release.145048",
-    "changeKeys": ["Key.ChangeLog_ListedGrid1419", "Key.ChangeLog_HeaderNavigation1419", "Key.ChangeLog_ReleaseVerification1419", "Key.ChangeLog_TimestampedRelease150"]
+    "changeKeys": ["Key.ChangeLog_Unpublished145048", "Key.ChangeLog_ListedGrid1419", "Key.ChangeLog_HeaderNavigation1419", "Key.ChangeLog_ReleaseVerification1419", "Key.ChangeLog_TimestampedRelease150"]
   },
   {
     "version": "1.4.19-release",

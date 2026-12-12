@@ -1,4 +1,9 @@
 {
+  "ChangeLog_Unpublished145048": {
+    "en-US": "The tag exists. The hosted browser test stopped the release before NuGet upload.",
+    "zh-CN": "此版本已打标签。托管浏览器测试在上传 NuGet 前停止了发布。",
+    "pt-BR": "A tag existe. O teste de navegador interrompeu o lançamento antes do envio ao NuGet."
+  },
   "ChangeLog_Unpublished1419": {
     "en-US": "The tag exists. GitHub Windows verification blocked NuGet publication.",
     "zh-CN": "此版本已打标签。GitHub Windows 验证失败，未发布到 NuGet。",

@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <VersionPrefix>1.5.0</VersionPrefix>
-    <VersionSuffix>release.145048</VersionSuffix>
+    <VersionSuffix>release.152746</VersionSuffix>
     <Authors>ArkheideSystem</Authors>
     <Company>ArkheideSystem</Company>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

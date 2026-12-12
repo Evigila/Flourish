@@ -2,7 +2,7 @@
 
 ## Evidence and interpretation
 
-Source declares Flourish 1.5.0-release.145048 and EssentialCultureVersion 1.4.0. SDK 11.0.100 is selected with latestPatch roll-forward and prerelease disabled. The Gallery applications, diagnostics, tests and WinUI placeholder target .NET 11. Core and the package-bearing Blazor and WPF projects retain their .NET 10 targets. Package identities, third-party dependency versions and bundled Noto assets retain their existing contracts.
+Source declares Flourish 1.5.0-release.152746 and EssentialCultureVersion 1.4.0. SDK 11.0.100 is selected with latestPatch roll-forward and prerelease disabled. The Gallery applications, diagnostics, tests and WinUI placeholder target .NET 11. Core and the package-bearing Blazor and WPF projects retain their .NET 10 targets. Package identities, third-party dependency versions and bundled Noto assets retain their existing contracts.
 
 The complete 2026-11-10 machine-readable capture is [archived evidence](1_archived/dependency-evidence-2026-11-10.json). It records declarations/references, matching asset timestamps/hashes, immediate dependency parents, full consumer sets, cache metadata and SDK download requests. Its 22 mixed-age asset captures contain 51 external package/version pairs. Blazor resolves Essential 1.4.0, while older native caches still show 1.3.0 despite current 1.4.0 declarations; the stale native results do not verify the current restore. The following captured table is retained without changing its package/version/consumer/source/license values.
 

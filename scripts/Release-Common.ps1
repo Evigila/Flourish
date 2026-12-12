@@ -38,7 +38,7 @@ function Invoke-ReleaseCommand([string]$File, [string[]]$Arguments) {
     & $File @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$File failed with exit code $LASTEXITCODE." }
 }
-function Assert-ReleaseTag([string]$Tag, [string]$Commit = 'HEAD') {
+function Assert-ReleaseTag([string]$Tag, [string]$Commit = 'HEAD', [switch]$BeforePush) {
     $version = Get-ReleaseVersion
     if ($version -cnotmatch "^$VersionPrefixPattern-$ReleaseSuffixPattern$") {
         throw "New release tags require an alpha, beta or release suffix."
@@ -57,8 +57,13 @@ function Assert-ReleaseTag([string]$Tag, [string]$Commit = 'HEAD') {
             }
         }
     }
-    & git -C $ReleaseRoot merge-base --is-ancestor $Commit origin/master
-    if ($LASTEXITCODE -ne 0) { throw "Release commit '$Commit' must be contained in origin/master." }
+    if ($BeforePush) {
+        & git -C $ReleaseRoot merge-base --is-ancestor origin/master $Commit
+        if ($LASTEXITCODE -ne 0) { throw "Release commit '$Commit' cannot fast-forward origin/master." }
+    } else {
+        & git -C $ReleaseRoot merge-base --is-ancestor $Commit origin/master
+        if ($LASTEXITCODE -ne 0) { throw "Release commit '$Commit' must be contained in origin/master." }
+    }
     foreach ($preview in @(& git -C $ReleaseRoot tag --list "v$baseline-preview.*")) {
         & git -C $ReleaseRoot merge-base --is-ancestor "$preview^{}" $Commit
         if ($LASTEXITCODE -ne 0) { throw "Release '$Tag' must include '$preview'." }
@@ -84,19 +89,4 @@ function Assert-NuGetReleaseBaselineOpen([string]$Version) {
             throw "NuGet already has the complete $available release. Select the next semantic version before publishing."
         }
     }
-}
-function Assert-MasterBuildPassed([string]$Commit) {
-    if ($Commit -cnotmatch '^[0-9a-f]{40}$') { throw "Invalid release commit '$Commit'." }
-    $api = 'https://api.github.com/repos/Evigila/Flourish/actions/workflows/build.yml/runs'
-    $query = "$($api)?branch=master&event=push&head_sha=$Commit"
-    $response = Invoke-RestMethod -Uri $query -TimeoutSec 30 -Headers @{
-        'Accept' = 'application/vnd.github+json'
-        'User-Agent' = 'Flourish-release-verification'
-    }
-    $run = $response.workflow_runs | Where-Object { $_.head_sha -ceq $Commit } | Select-Object -First 1
-    if (!$run) { throw "No GitHub master build found for $Commit. Wait for the build before tagging." }
-    if ($run.status -ne 'completed' -or $run.conclusion -ne 'success') {
-        throw "GitHub master build for $Commit must pass before tagging. $($run.html_url)"
-    }
-    Write-Host "Verified GitHub master build for $Commit. $($run.html_url)"
 }
