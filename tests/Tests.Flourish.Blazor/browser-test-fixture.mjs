@@ -32,7 +32,8 @@ export async function withBrowserDocument(browserPath, html, verify, { width=128
     const pending = new Map();
     try {
         const fixturePath = path.join(fixtureRoot, 'fixture.html');
-        await fs.writeFile(fixturePath, html);
+        // A file URL has no HTTP charset. Mark the fixture as UTF-8 before any inlined styles.
+        await fs.writeFile(fixturePath, '\uFEFF' + html, 'utf8');
         let launchError;
         child = spawn(browserPath, ['--headless', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
             '--disable-extensions', '--disable-background-mode', '--allow-file-access-from-files', '--remote-debugging-port=0', ...args, `--window-size=${width},${height}`, '--user-data-dir=' + profile, 'about:blank'],
@@ -74,6 +75,7 @@ export async function withBrowserDocument(browserPath, html, verify, { width=128
             assert.ok(Date.now() < readyDeadline, 'Browser fixture did not finish loading.');
             await new Promise(resolve => setTimeout(resolve, 25));
         }
+        assert.equal(await evaluate('document.characterSet'), 'UTF-8');
         return await verify({ evaluate, send });
     } finally {
         if (socket?.readyState === WebSocket.OPEN) {

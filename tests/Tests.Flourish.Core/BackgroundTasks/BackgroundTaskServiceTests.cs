@@ -118,6 +118,7 @@ public sealed class BackgroundTaskServiceTests
         var results = await Task.WhenAll(handles.Select(handle => handle.Completion))
             .WaitAsync(Timeout);
         Assert.All(results, result => Assert.True(result.Succeeded));
+        await service.WaitForWorkersIdleAsync().WaitAsync(Timeout);
         Assert.Empty(service.Current);
         await service.StopAsync(CancellationToken.None);
     }

@@ -1,4 +1,14 @@
 {
+  "ChangeLog_Unpublished1419": {
+    "en-US": "The tag exists. GitHub Windows verification blocked NuGet publication.",
+    "zh-CN": "此版本已打标签。GitHub Windows 验证失败，未发布到 NuGet。",
+    "pt-BR": "A tag existe. A verificação no Windows do GitHub impediu a publicação no NuGet."
+  },
+  "ChangeLog_TimestampedRelease150": {
+    "en-US": "Formal release attempts use a timestamp. Retrying a failed publication keeps the semantic version and advances the timestamp.",
+    "zh-CN": "正式发布尝试带有时间戳。发布失败后重试时保留语义版本，仅递进时间戳。",
+    "pt-BR": "As tentativas de lançamento usam uma marca de tempo. Uma nova tentativa após falha mantém a versão semântica e avança a marca de tempo."
+  },
   "ChangeLog_ListedGrid1419": {
     "en-US": "Add the Listed UniformGrid layout with inline editing and expandable editors.",
     "zh-CN": "加入 Listed UniformGrid 布局，支持行内编辑和可展开的编辑区域。",

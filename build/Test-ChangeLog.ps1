@@ -16,6 +16,9 @@ if (!$CulturePath.Count) { throw 'ChangeLog validation needs Gallery Culture mod
 $sourceVersion = Get-PackageVersion -VersionPropsPath $VersionPropsPath
 $versionPrefix, $versionSuffix = $sourceVersion -split '-', 2
 $isPreviewSource = $versionSuffix -cmatch '^preview(?:\.[0-9A-Za-z-]+)*$'
+if ($isPreviewSource -and [version]$versionPrefix -ge [version]'1.5.1' -and $versionSuffix -cnotmatch '^preview\.[1-9][0-9]*$') {
+    throw "Gallery source version '$sourceVersion' must use a numbered preview suffix."
+}
 if (!$isPreviewSource -and $sourceVersion -cnotmatch "^$publishedVersionPattern$") {
     throw "Gallery source version '$sourceVersion' must use a public channel or a canonical preview suffix."
 }
@@ -38,6 +41,7 @@ $versions = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal
 $publishedVersions = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $highestPublished = if ($isPreviewSource) { [version]'0.0.0' } else { [version]$versionPrefix }
 $previous = $null
+$previousAttempt = $null
 $preview = $null
 $checks = 0
 
@@ -48,8 +52,18 @@ foreach ($entry in $entries) {
     $name = $entry.version
     if (!$versions.Add($name)) { throw "Duplicate ChangeLog version '$name'." }
     $number = [version](($name -split '-', 2)[0])
-    if ($null -ne $previous -and $number -ge $previous) { throw 'ChangeLog versions must be strictly descending.' }
+    $attempt = $null
+    if ($name -cmatch "-release\.(?<time>$ReleaseTimestampPattern)$") {
+        $timestamp = $Matches.time
+        if (!(Test-ReleaseTimestamp $timestamp)) { throw "ChangeLog release '$name' must use a valid publication date and time." }
+        $attempt = [long]$timestamp
+    }
+    if ($null -ne $previous -and ($number -gt $previous -or
+        ($number -eq $previous -and ($null -eq $attempt -or $null -eq $previousAttempt -or $attempt -ge $previousAttempt)))) {
+        throw 'ChangeLog semantic versions and same-baseline release attempts must be strictly descending.'
+    }
     $previous = $number
+    $previousAttempt = $attempt
     if ($name.EndsWith('-preview')) {
         if ($null -ne $preview -or $name -cne $entries[0].version) { throw 'ChangeLog must have exactly one preview as its highest entry.' }
         $preview = $name

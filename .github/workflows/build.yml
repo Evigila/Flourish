@@ -99,7 +99,8 @@ jobs:
         run: |
           . ./scripts/Release-Common.ps1
           $version = Get-ReleaseVersion
+          Assert-NuGetReleaseBaselineOpen $version
           foreach ($package in $ReleaseSettings.Packages) {
             Invoke-ReleaseCommand dotnet @('nuget', 'push', "artifacts/packages/$($package.Id).$version.nupkg",
-              '--api-key', $env:NUGET_API_KEY, '--source', $env:NUGET_SOURCE, '--skip-duplicate')
+              '--api-key', $env:NUGET_API_KEY, '--source', $env:NUGET_SOURCE)
           }

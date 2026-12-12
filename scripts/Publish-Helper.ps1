@@ -35,6 +35,8 @@ $tag = 'v' + (Get-ReleaseVersion)
 Assert-ReleaseTag $tag
 & git -C $ReleaseRoot rev-parse --verify "refs/tags/$tag" 2>$null | Out-Null
 if ($LASTEXITCODE -eq 0) { throw "Tag '$tag' already exists. Choose a new version rather than replacing it." }
+Assert-MasterBuildPassed $head
+Assert-NuGetReleaseBaselineOpen (Get-ReleaseVersion)
 Write-Host "Repository: $ReleaseRoot"
 Write-Host "Commit: $head"
 Write-Host "This will create and push $tag. The GitHub nuget environment will control Trusted Publishing."
