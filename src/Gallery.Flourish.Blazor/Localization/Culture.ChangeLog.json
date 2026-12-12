@@ -1,4 +1,19 @@
 {
+  "ChangeLog_ListedGrid1419": {
+    "en-US": "Add the Listed UniformGrid layout with inline editing and expandable editors.",
+    "zh-CN": "加入 Listed UniformGrid 布局，支持行内编辑和可展开的编辑区域。",
+    "pt-BR": "Adiciona o layout Listed do UniformGrid com edição em linha e editores expansíveis."
+  },
+  "ChangeLog_HeaderNavigation1419": {
+    "en-US": "Add the full-width application header, labeled launcher and registered navigation with contextual breadcrumbs and docked heading actions.",
+    "zh-CN": "加入全宽应用顶部栏、带标签的启动器、注册式导航、上下文面包屑和停靠标题操作。",
+    "pt-BR": "Adiciona o cabeçalho de largura total, o inicializador com rótulos, a navegação registrada, as trilhas de navegação contextuais e as ações fixadas no título."
+  },
+  "ChangeLog_ReleaseVerification1419": {
+    "en-US": "Verify the preview UI capabilities in packaged consumers and require the full local release checks before tagging.",
+    "zh-CN": "通过包消费者验证预览界面功能，并要求打标签前通过完整的本地发布检查。",
+    "pt-BR": "Verifica os recursos de interface da prévia em consumidores dos pacotes e exige as verificações locais completas antes da criação da tag."
+  },
   "ChangeLog_Unpublished1417": {
     "en-US": "The tag exists. The package consumer test failed before NuGet publication.",
     "zh-CN": "此版本已打标签。包消费者测试失败，NuGet 未发布。",

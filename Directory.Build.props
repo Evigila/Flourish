@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <VersionPrefix>1.4.18</VersionPrefix>
+    <VersionPrefix>1.4.19</VersionPrefix>
     <VersionSuffix>release</VersionSuffix>
     <Authors>ArkheideSystem</Authors>
     <Company>ArkheideSystem</Company>

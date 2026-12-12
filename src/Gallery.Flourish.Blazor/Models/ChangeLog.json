@@ -1,7 +1,11 @@
 [
   {
-    "version": "1.4.19-preview",
+    "version": "1.4.20-preview",
     "changeKeys": []
+  },
+  {
+    "version": "1.4.19-release",
+    "changeKeys": ["Key.ChangeLog_ListedGrid1419", "Key.ChangeLog_HeaderNavigation1419", "Key.ChangeLog_ReleaseVerification1419", "Key.ChangeLog_ReleaseChannel1417"]
   },
   {
     "version": "1.4.18-release",
