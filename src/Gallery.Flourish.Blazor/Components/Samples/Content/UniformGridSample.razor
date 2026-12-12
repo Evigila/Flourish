@@ -26,7 +26,8 @@
 else
 {
     <div class="f-inline-actions">
-        <Button Text="@(Shape == UniformGridShape.Square ? Localization.Parse(TextKey.Sample_SwitchToRectangle) : Localization.Parse(TextKey.Sample_SwitchToSquare))" OnClick="ToggleShape" />
+        <Button Text="@(Shape == UniformGridShape.Rectangle ? Localization.Parse(TextKey.Sample_SwitchToSquare) : Localization.Parse(TextKey.Sample_SwitchToRectangle))" OnClick="ToggleShape" />
+        <Button Variant="ButtonVariant.Secondary" Text="@nameof(UniformGridShape.Listed)" OnClick="() => Shape = UniformGridShape.Listed" />
         <Button Variant="ButtonVariant.Secondary" Text="@string.Format(CultureInfo.GetCultureInfo(Localization.Culture), Localization.Parse(TextKey.Sample_SwitchAppearance), Variant)" OnClick="ToggleVariant" />
         <Button Variant="ButtonVariant.Secondary" Text="@(Columns.HasValue ? Localization.Parse(TextKey.Sample_AutomaticColumns) : Localization.Parse(TextKey.Sample_ThreeFixedColumns))" OnClick="ToggleColumns" />
         <Button Variant="ButtonVariant.Secondary" Text="@(Rows.HasValue ? Localization.Parse(TextKey.Sample_AutomaticRows) : Localization.Parse(TextKey.Sample_TwoFixedRows))" OnClick="ToggleRows" />
@@ -37,6 +38,28 @@ else
         <UniformGridItem Title="@Localization.Parse(TextKey.Sample_Resources)" Icon="folder" Text="@Localization.Parse(TextKey.Sample_Archived)" />
         <UniformGridButton Title="@Localization.Parse(TextKey.Sample_Open)" Icon="edit" Text="@Localization.Parse(TextKey.Sample_UpdateCount)" OnClick="() => OpenedCount++" />
     </UniformGrid>
+    @if (Shape == UniformGridShape.Listed)
+    {
+        <UniformGrid Shape="UniformGridShape.Listed">
+            <UniformGridItem Title="@Localization.Parse("Key.Sample_Identifier")" Icon="badge" Information="true" Text="@Identifier">
+                <Actions>
+                    <Button Variant="ButtonVariant.Quiet" Icon="edit" aria-label="@Localization.Parse(TextKey.Common_Edit)"
+                            aria-expanded="@Editing.ToString().ToLowerInvariant()" aria-controls="listed-demo-identifier" OnClick="() => Editing = !Editing" />
+                </Actions>
+                <Editor>
+                    @if (Editing)
+                    {
+                        <Field Id="listed-demo-identifier" Label="@Localization.Parse("Key.Sample_Identifier")">
+                            <StandaloneTextBox @bind-Value="Identifier" />
+                        </Field>
+                    }
+                </Editor>
+            </UniformGridItem>
+            <UniformGridButton Title="@Localization.Parse(TextKey.Sample_Open)" Icon="folder" OnClick="() => OpenedCount++">
+                <TrailingContent><Icon Name="arrow_forward" /></TrailingContent>
+            </UniformGridButton>
+        </UniformGrid>
+    }
     <p role="status">@string.Format(CultureInfo.GetCultureInfo(Localization.Culture), Localization.Parse(TextKey.Sample_OpenedDraftCount), OpenedCount)</p>
     <UniformGrid Columns="2" NarrowColumns="1" CellHeight="100" IconSupport="false">
         <UniformGridButton Title="@Localization.Parse(TextKey.Common_Save)" Variant="UniformGridVariant.FilledElevated" OnClick="() => OpenedCount++" />
@@ -48,6 +71,8 @@ else
     private int? Columns, Rows;
     private bool? IconSupport;
     private int OpenedCount;
+    private bool Editing;
+    private string Identifier = "DEMO-001";
     private UniformGridShape Shape = UniformGridShape.Rectangle;
     private UniformGridVariant Variant = UniformGridVariant.Elevated;
     private void ToggleShape() => Shape = Shape == UniformGridShape.Rectangle ? UniformGridShape.Square : UniformGridShape.Rectangle;

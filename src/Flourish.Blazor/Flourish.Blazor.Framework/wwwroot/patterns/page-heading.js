@@ -109,8 +109,9 @@ function beginHeaderExit(entry) {
 }
 function syncBreadcrumb(entry, header, label) {
     const source = entry.heading.querySelector('[data-f-heading-breadcrumbs]');
-    const homeHref = header.querySelector('.shell-header-brand')?.href ?? header.getAttribute('data-shell-header-home-href');
-    const homeLabel = header.getAttribute('data-shell-header-home-label');
+    const complete = source?.getAttribute('data-f-heading-breadcrumbs') === 'complete';
+    const homeHref = complete ? null : (header.querySelector('.shell-header-brand')?.href ?? header.getAttribute('data-shell-header-home-href'));
+    const homeLabel = complete ? null : header.getAttribute('data-shell-header-home-label');
     const key = source ? JSON.stringify([source.innerHTML,homeHref,homeLabel]) : null;
     if (label.hidden !== Boolean(source)) label.hidden = Boolean(source);
     if (entry.breadcrumbKey === key) return;
@@ -184,9 +185,11 @@ function pinHeaderControls(entry, header, title, observed) {
     const gap = number(header.ownerDocument.defaultView.getComputedStyle(dock).columnGap);
     const titleReserve = entry.dockBreadcrumb ? 240 : 132;
     const actionRoom = centerWidth - titleReserve - gap;
-    const stacked = Boolean(actions && actions.width > actionRoom);
+    // Round the measured width up so assigning it cannot put the last action on a new line.
+    const preferredActionWidth = Math.ceil(actions?.width ?? 0);
+    const stacked = Boolean(actions && preferredActionWidth > actionRoom);
     header.toggleAttribute('data-f-shell-heading-stacked',stacked);
-    const actionWidth = Math.min(actions?.width ?? 0,Math.max(1,stacked ? headerWidth - 20 : actionRoom));
+    const actionWidth = Math.min(preferredActionWidth,Math.max(1,stacked ? headerWidth - 20 : actionRoom));
     if (actions) {
         moved = reserveControl(actions,actionWidth) || moved;
         const {anchor} = actions;

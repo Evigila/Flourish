@@ -1,5 +1,5 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components.Primitives
-<header class="shell-header @Class" data-shell-header-home-label="@HomeAriaLabel"
+<header class="shell-header @(FullWidth ? "shell-header-full-width" : null) @Class" data-shell-header-home-label="@HomeAriaLabel"
         data-shell-header-home-href="@(DisableBrandLink ? HomeHref : null)"
         data-shell-header-accent-brand="@(AccentBrand ? "true" : null)" data-shell-header-accent-context="@(AccentContext ? "true" : null)">
     <div class="shell-header-start">
@@ -65,6 +65,8 @@
     [Parameter, EditorRequired] public string HomeAriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string LogoPath { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string BrandName { get; set; } = string.Empty;
+    /// <summary>Uses the available width in the expanded header, as in its docked state.</summary>
+    [Parameter] public bool FullWidth { get; set; }
     /// <summary>Displays the brand without a link while retaining the home destination for docked breadcrumbs.</summary>
     [Parameter] public bool DisableBrandLink { get; set; }
     /// <summary>Uses host-supplied wordmark typography for the main brand name.</summary>

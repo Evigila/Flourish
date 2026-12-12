@@ -6,8 +6,8 @@ function launcher(saved, { reducedMotion = false, columns = 3 } = {}) {
     const events = new Map();
     const documentEvents = new Map();
     const viewEvents = new Map();
-    function bind(handlers, name, callback, { signal } = {}) {
-        handlers.set(name, callback);
+    function bind(handlers, name, callback, { signal, capture = false } = {}) {
+        handlers.set(name, { callback, capture });
         signal?.addEventListener('abort', () => handlers.delete(name), { once: true });
     }
 
@@ -31,9 +31,12 @@ function launcher(saved, { reducedMotion = false, columns = 3 } = {}) {
     function place(tile, other, after = false) {
         const from = grid.children.indexOf(tile);
         if (from >= 0) grid.children.splice(from, 1);
-        if (tile.contains(doc.activeElement)) doc.activeElement = null;
+        const focused = tile.contains(doc.activeElement) ? doc.activeElement : null;
+        if (focused) doc.activeElement = null;
         const index = other ? grid.children.indexOf(other) + Number(after) : grid.children.length;
         grid.children.splice(index, 0, tile);
+        if (focused && viewEvents.get('blur')?.capture)
+            dispatch(viewEvents, 'blur', { target: focused });
     }
 
     Object.assign(grid, {
@@ -100,7 +103,7 @@ function launcher(saved, { reducedMotion = false, columns = 3 } = {}) {
             clientX: origin.left + 35, clientY: origin.top + 35,
             preventDefault() { this.prevented = true; }, stopPropagation() {}, stopImmediatePropagation() {}, ...props
         };
-        handlers.get(name)?.(event);
+        handlers.get(name)?.callback(event);
         return event;
     }
     return {
@@ -161,6 +164,24 @@ test('pointer movement reorders and slides tiles immediately but saves only on v
     app.trigger('pointerdown', { target: button, ...app.point(1) });
     app.trigger('pointerup', app.point(1));
     assert.equal(app.trigger('click').prevented, undefined);
+});
+
+test('moving a focused tile keeps dragging through consecutive previews', () => {
+    const app = launcher([]);
+    const button = app.buttons.alpha;
+    button.focus();
+    app.trigger('pointerdown', { target: button });
+    app.trigger('pointermove', app.point(1));
+    assert.equal(app.captured(), 1);
+    assert.deepEqual(app.order(), ['beta', 'alpha', 'gamma']);
+    app.trigger('pointermove', app.point(2));
+    assert.deepEqual(app.order(), ['beta', 'gamma', 'alpha']);
+    assert.equal(app.focused(), button);
+    assert.deepEqual(app.persisted(), []);
+    app.trigger('pointerup', app.point(2));
+    assert.deepEqual(app.persisted(), app.order());
+    assert.equal(button.tile.attributes.size, 0);
+    assert.equal(button.tile.styles.size, 0);
 });
 
 test('touch keeps sorting when implicit capture moves from the pressed tile to the grid', () => {

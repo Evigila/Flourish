@@ -192,7 +192,8 @@
     min-height: 52px;
     align-items: center;
 }
-.service-menu-view.service-menu-view-expanded {
+.service-menu-view.service-menu-view-expanded,
+.f-app-launcher-panel.f-menu-panel:has(> .f-app-launcher-tagline) {
     inline-size: min(28rem, calc(100vw - 24px));
 }
 .service-menu-view-expanded :is(a, .service-menu-unavailable) {
@@ -216,8 +217,11 @@
 /* AppLauncher.css */
 .f-app-launcher-trigger {
     display: grid;
-    width: 48px;
-    height: 48px;
+    box-sizing: border-box;
+    inline-size: 48px;
+    block-size: 48px;
+    padding: 0;
+    place-content: center;
     place-items: center;
 }
 .f-app-launcher-icon {
@@ -233,6 +237,24 @@
 }
 .f-app-launcher-panel.f-menu-panel {
     width: min(22rem, calc(100vw - 24px));
+}
+.f-app-launcher-panel .f-app-uniform-grid-item > .f-app-uniform-grid-button {
+    /* role=menuitem also enables the ordinary left-aligned menu row style. */
+    place-content: center;
+}
+.f-app-launcher-panel > .f-app-uniform-grid[data-f-app-grid-columns] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0;
+}
+.f-app-launcher-panel > .f-app-uniform-grid[data-f-app-grid-columns] > .f-app-uniform-grid-item {
+    flex: 0 0 calc(100% / var(--f-app-grid-columns));
+}
+.f-app-launcher-tagline {
+    margin: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
 }
 
 /* ShellHeader.css */

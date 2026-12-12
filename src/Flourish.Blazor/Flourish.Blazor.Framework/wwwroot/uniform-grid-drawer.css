@@ -1,0 +1,29 @@
+.f-uniform-listed-editor {
+    display:grid;
+    grid-template-rows:minmax(0,0fr);
+    min-inline-size:0;
+    overflow:clip;
+    opacity:.6;
+    visibility:hidden;
+    transition-property:none;
+}
+.f-uniform-listed-editor[data-expanded=true] {
+    grid-template-rows:minmax(0,1fr);
+    opacity:1;
+    visibility:visible;
+}
+.f-uniform-listed-editor-content {
+    min-block-size:0;
+    overflow:clip;
+}
+@media (prefers-reduced-motion:no-preference) {
+    .f-uniform-listed-editor {
+        transition:grid-template-rows 200ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease, visibility 200ms;
+    }
+    @starting-style {
+        .f-uniform-listed-editor[data-expanded=true] {
+            grid-template-rows:minmax(0,0fr);
+            opacity:.6;
+        }
+    }
+}

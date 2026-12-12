@@ -20,6 +20,7 @@
 
     private Dictionary<string, NodeState> Nodes = new(StringComparer.OrdinalIgnoreCase);
     private string? SelectionPath;
+    private string? DocumentPath;
     private string[] SelectionKeys = [];
     private bool Disposed;
     private bool HasBranches => Items.Any(item => item.ChildItems.Count > 0);
@@ -69,13 +70,16 @@
     private void RefreshSelection()
     {
         var path = Path;
+        var documentPath = NavigationSelection.NormalizePath(Navigation.Uri);
         var activeItems = NavigationSelection.FindActivePath(Items, path);
         var parentKey = string.Empty;
         var keys = activeItems.Select(item => parentKey = NodeKey(parentKey, item)).ToArray();
         if (!string.Equals(SelectionPath, path, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(DocumentPath, documentPath, StringComparison.OrdinalIgnoreCase)
             || !SelectionKeys.SequenceEqual(keys, StringComparer.OrdinalIgnoreCase))
             foreach (var key in keys.Where(key => Nodes[key].Item.ChildItems.Count > 0)) Nodes[key].Expanded = true;
         SelectionPath = path;
+        DocumentPath = documentPath;
         SelectionKeys = keys;
     }
 
@@ -99,12 +103,13 @@
         var state = Nodes[key];
         var selected = !state.Disabled && SelectionKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
         var label = ItemLabel?.Invoke(item) ?? item.Label;
+        var icon = !string.IsNullOrWhiteSpace(item.Icon) ? item.Icon : item.ChildItems.Count > 0 ? "folder" : "description";
         var primaryAttributes = new Dictionary<string, object> { ["title"] = label };
         if (selected) primaryAttributes["aria-current"] = string.Equals(key, SelectionKeys.LastOrDefault(), StringComparison.OrdinalIgnoreCase) ? "page" : "true";
         return @<li class="f-navigation-node" @key="key">
             @if (item.ChildItems.Count > 0)
             {
-                <SplitButton Class="f-secondary-row" Href="@item.Href" Text="@label" Icon="@item.Icon"
+                <SplitButton Class="f-secondary-row" Href="@item.Href" Text="@label" Icon="@icon"
                              PrimaryClass="@($"f-secondary-item{(nested ? " f-third-item" : null)}")" SecondaryClass="f-secondary-toggle"
                              Selected="selected" Disabled="state.Disabled" Expanded="state.Expanded" SecondaryControls="@state.PanelId"
                              SecondaryLabel="@($"{(state.Expanded ? EffectiveCollapseLabel : EffectiveExpandLabel)} {label}")"
@@ -118,7 +123,7 @@
                     <a href="@(state.Disabled ? null : item.Href)" class="@($"f-secondary-item{(nested ? " f-third-item" : null)}{(selected ? " is-selected" : null)}")"
                        aria-current="@(selected ? "page" : null)" aria-disabled="@(state.Disabled ? "true" : null)" title="@label"
                        tabindex="@(state.Disabled ? -1 : 0)" @onclick="() => NotifyNavigated(state)">
-                        @if (!string.IsNullOrWhiteSpace(item.Icon)) { <Icon Name="@item.Icon" /> }
+                        <Icon Name="@icon" />
                         <span class="f-navigation-label">@label</span>
                     </a>
                 </div>

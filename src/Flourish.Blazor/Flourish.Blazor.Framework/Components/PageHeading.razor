@@ -1,7 +1,7 @@
 @inherits TextComponentBase
 <header class="f-page-heading" data-page-heading data-heading-mode="@(Compact ? "compact" : null)" data-heading-loading="@(Loading ? "true" : null)">
     <div class="f-heading-title">
-        @if (!string.IsNullOrEmpty(ParentHref)) { <div class="f-heading-parent-slot" data-f-heading-control-slot="parent"><div class="f-heading-control-anchor" data-f-heading-control-anchor><ArkheideSystem.Flourish.Blazor.Components.Button Variant="ButtonVariant.Underline" Href="@ParentHref" Class="f-parent-link" Icon="arrow_back" Text="@(ParentLabel ?? string.Empty)" aria-label="@(string.IsNullOrWhiteSpace(ParentLabel) ? Texts.Get(new TextReference("Flourish", "Heading_Back", "Back")) : ParentLabel)" /></div></div> }
+        @if (ReturnLink is { } parent) { <div class="f-heading-parent-slot" data-f-heading-control-slot="parent"><div class="f-heading-control-anchor" data-f-heading-control-anchor><ArkheideSystem.Flourish.Blazor.Components.Button Variant="ButtonVariant.Underline" Href="@parent.Href" Class="f-parent-link" Icon="arrow_back" Text="@parent.Label" aria-label="@(string.IsNullOrWhiteSpace(parent.Label) ? Ui("Heading_Back", "Back") : parent.Label)" /></div></div> }
         <h1>@Title</h1>
     </div>
     @if (Actions is not null) { <div class="f-heading-actions-slot" data-f-heading-control-slot="actions"><div class="f-heading-control-anchor" data-f-heading-control-anchor><div class="f-heading-actions">@Actions</div></div></div> }
@@ -12,20 +12,24 @@
     {
         @if (BreadcrumbTrail.Count > 0)
         {
-            <nav data-f-heading-breadcrumbs hidden aria-label="@Ui("Heading_Breadcrumbs", "Breadcrumbs")">
+            <nav data-f-heading-breadcrumbs="@(HostTrail.Ancestors is null ? string.Empty : "complete")"
+                 hidden aria-label="@Ui("Heading_Breadcrumbs", "Breadcrumbs")">
                 <ol>
                     @foreach (var item in BreadcrumbTrail)
                     {
-                        <li><a href="@item.Href">@item.Label</a></li>
+                        <li>
+                            @if (string.IsNullOrWhiteSpace(item.Href)) { <span>@item.Label</span> }
+                            else { <a href="@item.Href">@item.Label</a> }
+                        </li>
                     }
-                    <li class="shell-header-heading-title" aria-current="page">@Title</li>
+                    <li class="shell-header-heading-title" aria-current="page">@(HostTrail.Ancestors is null ? Title : HostTrail.CurrentLabel ?? Title)</li>
                 </ol>
             </nav>
         }
         <div class="f-heading-overlay" data-f-heading-overlay aria-hidden="true" inert>
             <div class="f-heading-overlay-clip">
                 <div class="f-heading-overlay-panel">
-                    <span data-f-heading-parent-space hidden="@string.IsNullOrEmpty(ParentHref)"></span>
+                    <span data-f-heading-parent-space hidden="@(ReturnLink is null)"></span>
                     <span class="f-heading-overlay-title">@Title</span>
                     <span data-f-heading-actions-space hidden="@(Actions is null)"></span>
                 </div>
@@ -44,8 +48,45 @@
     /// <summary>Optional ordered ancestor links for the docked header, excluding the current page.</summary>
     [Parameter] public IReadOnlyList<BreadcrumbItem>? Breadcrumbs { get; set; }
 
+    [CascadingParameter(Name = "PageHeadingTrail")]
+    private (IReadOnlyList<BreadcrumbItem>? Ancestors, string? CurrentLabel) HostTrail { get; set; }
+
+    [CascadingParameter(Name = "PageNavigationParent")]
+    private BreadcrumbItem? RegisteredParent { get; set; }
+
+    private BreadcrumbItem? ReturnLink
+    {
+        get
+        {
+            if (HostTrail.Ancestors is null)
+                return string.IsNullOrWhiteSpace(ParentHref) ? null : new(ParentLabel ?? string.Empty, ParentHref);
+
+            // The graph owns parentage. An authored detail link can preserve filters or company scope.
+            if (RegisteredParent is { } parent)
+                return SameDestination(parent.Href, ParentHref)
+                    ? parent with { Href = ParentHref! }
+                    : string.IsNullOrWhiteSpace(parent.Href) ? null : parent;
+
+            var ancestor = HostTrail.Ancestors.LastOrDefault();
+            return ancestor is not null && ancestor.Label == ParentLabel && SameDestination(ancestor.Href, ParentHref)
+                ? new(ancestor.Label, ParentHref!) : null;
+        }
+    }
+
+    private static bool SameDestination(string canonical, string? contextual)
+    {
+        if (string.IsNullOrWhiteSpace(canonical) || string.IsNullOrWhiteSpace(contextual)) return false;
+        var target = contextual.Split('#', 2)[0].Split('?', 2);
+        var required = canonical.Split('#', 2)[0].Split('?', 2);
+        if (required[0].TrimEnd('/') != target[0].TrimEnd('/')) return false;
+        if (required.Length == 1) return true;
+        var filters = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(target.Length == 2 ? target[1] : null);
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(required[1]).All(pair =>
+            filters.TryGetValue(pair.Key, out var value) && value.Equals(pair.Value));
+    }
+
     private IReadOnlyList<BreadcrumbItem> BreadcrumbTrail =>
-        Breadcrumbs is { Count: > 0 } ? Breadcrumbs
+        HostTrail.Ancestors ?? (Breadcrumbs is { Count: > 0 } ? Breadcrumbs
         : string.IsNullOrWhiteSpace(ParentHref) ? []
-        : [new(string.IsNullOrWhiteSpace(ParentLabel) ? Ui("Heading_Back", "Back") : ParentLabel, ParentHref)];
+        : [new(string.IsNullOrWhiteSpace(ParentLabel) ? Ui("Heading_Back", "Back") : ParentLabel, ParentHref)]);
 }

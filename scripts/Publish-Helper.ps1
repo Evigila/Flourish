@@ -12,6 +12,7 @@ function Assert-CleanMaster {
     if ($LASTEXITCODE -ne 0 -or $branch -ne 'master') { throw 'Release requires the master branch.' }
 }
 if ($Mode -eq 'Publish') {
+    if ($SkipBuild) { throw 'Publication requires full release verification from the clean release checkout.' }
     Assert-CleanMaster
     if (!$ReleaseNotesFile -or !(Test-Path -LiteralPath $ReleaseNotesFile -PathType Leaf)) {
         throw 'Publish requires the approved release title and notes in ReleaseNotesFile.'

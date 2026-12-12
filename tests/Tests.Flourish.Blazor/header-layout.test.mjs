@@ -5,16 +5,22 @@ import test from 'node:test';
 const source = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/patterns/header-layout.js', import.meta.url), 'utf8');
 const { initializeShellHeaders, disposeShellHeader } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
-test('normal chrome bounds its three zones to Medium and docked chrome uses Large', async () => {
+test('normal chrome uses Medium while opted-in and docked headers share Large', async () => {
     const framework = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css', import.meta.url), 'utf8');
     assert.match(framework, /\.f-page-centered,\.f-content-container,\.shell-header \{\s*--f-centered-width:var\(--f-content-width,1180px\)/);
-    assert.match(framework, /\.shell-header\[data-f-shell-heading-active\] \{\s*--f-centered-width:100%/);
+    assert.match(framework, /\.shell-header:is\(\.shell-header-full-width,\[data-f-shell-heading-active\]\) \{\s*--f-centered-width:100%/);
     const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/behavior.css', import.meta.url), 'utf8');
     assert.match(css, /\.shell-header \{[^}]*padding-inline: max\(var\(--f-centered-gutter\), calc\(\(100% - var\(--f-centered-width\)\) \/ 2 \+ var\(--f-centered-gutter\)\)\)/);
     assert.match(css, /data-shell-header-layout="inline"\] \{\s*grid-template-columns: max-content minmax\(0, 1fr\) max-content/);
     assert.match(css, /data-shell-header-layout="inline"\] > \.shell-header-center \{\s*grid-column: 2;\s*grid-row: 1/);
     assert.match(css, /data-shell-header-layout="inline"\] > \.shell-header-actions \{\s*grid-column: 3/);
     assert.match(css, /\.shell-header-actions \{[^}]*justify-self: end/);
+});
+
+test('the app launcher has a centered square trigger and centered service glyphs', async () => {
+    const css = await readFile(new URL('../../src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/primitives/behavior.css', import.meta.url), 'utf8');
+    assert.match(css, /\.f-app-launcher-trigger \{[^}]*inline-size: 48px;[^}]*block-size: 48px;[^}]*place-content: center/);
+    assert.match(css, /\.f-app-launcher-panel \.f-app-uniform-grid-item > \.f-app-uniform-grid-button \{[^}]*place-content: center/);
 });
 
 test('document presentation bands use the remaining viewport and the shared centered width', async () => {

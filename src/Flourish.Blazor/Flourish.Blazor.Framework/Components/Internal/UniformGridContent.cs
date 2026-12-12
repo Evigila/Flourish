@@ -5,6 +5,44 @@ namespace ArkheideSystem.Flourish.Blazor.Components.Internal;
 /// <summary>Shares the content structure of passive and interactive grid cells.</summary>
 internal static class UniformGridContent
 {
+    internal static RenderFragment Listed(string icon, bool preserveIconSpace, RenderFragment copy,
+        RenderFragment? trailing, string tag, RenderFragment? leading = null) => builder =>
+    {
+        builder.OpenElement(0, tag);
+        builder.AddAttribute(1, "class", "f-uniform-listed-row");
+        if (leading is not null)
+        {
+            builder.OpenElement(2, tag);
+            builder.AddAttribute(3, "class", "f-uniform-listed-leading");
+            builder.AddContent(4, leading);
+            builder.CloseElement();
+        }
+        else if (preserveIconSpace || !string.IsNullOrWhiteSpace(icon))
+        {
+            builder.OpenElement(2, "span");
+            builder.AddAttribute(3, "class", "f-uniform-listed-icon");
+            if (!string.IsNullOrWhiteSpace(icon))
+            {
+                builder.OpenComponent<Icon>(4);
+                builder.AddAttribute(5, nameof(Icon.Name), icon);
+                builder.CloseComponent();
+            }
+            builder.CloseElement();
+        }
+        builder.OpenElement(6, tag);
+        builder.AddAttribute(7, "class", "f-uniform-listed-copy");
+        builder.AddContent(8, copy);
+        builder.CloseElement();
+        if (trailing is not null)
+        {
+            builder.OpenElement(9, tag);
+            builder.AddAttribute(10, "class", "f-uniform-listed-trailing");
+            builder.AddContent(11, trailing);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
     internal static RenderFragment Information(string label, string value, RenderFragment? valueContent) => builder =>
     {
         builder.OpenElement(0, "dl");

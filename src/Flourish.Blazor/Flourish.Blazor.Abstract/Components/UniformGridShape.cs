@@ -1,8 +1,10 @@
 namespace ArkheideSystem.Flourish.Blazor.Components;
 
-/// <summary>The preferred shape of each grid cell, without shaping its container.</summary>
+/// <summary>The preferred geometry of the items in a uniform grid.</summary>
 public enum UniformGridShape
 {
     Rectangle,
-    Square
+    Square,
+    /// <summary>One content-height item per row, with a leading icon and optional trailing content.</summary>
+    Listed
 }

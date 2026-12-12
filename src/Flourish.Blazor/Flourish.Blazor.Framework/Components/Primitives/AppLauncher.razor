@@ -14,7 +14,12 @@
         </button>
         <div class="f-menu-panel f-app-launcher-panel" id="@PanelId" data-f-popup-panel popover="manual"
              role="menu" aria-label="@Label">
-            <AppUniformGrid Columns="3" RowGap="12" LabelForeground="var(--f-text)" LabelShadow="false" role="presentation">
+            @if (!string.IsNullOrWhiteSpace(EffectiveTagline))
+            {
+                <p class="f-app-launcher-tagline" role="presentation">@EffectiveTagline</p>
+            }
+            <AppUniformGrid Columns="3" RowGap="12" LabelForeground="var(--f-text)" LabelShadow="false"
+                            ShowLabels="@(ShowLabels && !Appearance.HideLabels)" role="presentation">
                 @foreach (var item in Items)
                 {
                     <AppUniformGridButton Href="@item.Href" Text="@item.Label" Icon="@item.Icon" Disabled="@item.Disabled"
@@ -28,6 +33,10 @@
 @code {
     private readonly string GeneratedId = $"app-launcher-{Guid.NewGuid():N}";
     private string PanelId => Id ?? GeneratedId;
+    private string? EffectiveTagline => Tagline ?? Appearance.Tagline;
+
+    [CascadingParameter(Name = "AppLauncherAppearance")]
+    private (bool HideLabels, string? Tagline) Appearance { get; set; }
 
     /// <summary>Optional stable ID for the controlled menu panel.</summary>
     [Parameter] public string? Id { get; set; }
@@ -35,4 +44,8 @@
     [Parameter, EditorRequired] public string Label { get; set; } = "Services";
     /// <summary>Service destinations supplied by the host.</summary>
     [Parameter] public IReadOnlyList<ServiceLink> Items { get; set; } = [];
+    /// <summary>Shows the visible service labels. Each icon retains its accessible name.</summary>
+    [Parameter] public bool ShowLabels { get; set; } = true;
+    /// <summary>Optional text displayed above the launcher grid.</summary>
+    [Parameter] public string? Tagline { get; set; }
 }

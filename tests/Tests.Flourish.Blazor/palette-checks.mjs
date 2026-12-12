@@ -198,10 +198,15 @@ test("direct secondary navigation uses the canonical palette in every selection 
   assert.equal(property(label, "overflow"), "hidden");
   assert.equal(property(label, "text-overflow"), "ellipsis");
   assert.equal(property(label, "white-space"), "nowrap");
-  for (const rule of rules(surface)) {
-    if (rule.selector.includes("secondary-rail") && /\ba\b|f-secondary-item/.test(rule.selector))
-      assert.ok(!["color", "background", "background-color"].some(name => property(rule.body, name)),
-        "NavigationSurface must not create a second palette for the same secondary item.");
+  const rail = rules(surface).find(rule => rule.selector === ".navigation-surface .secondary-rail"
+    && property(rule.body, "--f-selection-surface"));
+  assert.equal(property(rail.body, "--f-selection-surface"), "transparent");
+  for (const rule of rules(surface).filter(rule => rule.selector.includes("secondary-rail") && rule.selector.includes("f-secondary-item"))) {
+    const background = property(rule.body, "background");
+    const color = property(rule.body, "color");
+    if (background && !rule.selector.includes(" > .f-icon"))
+      assert.match(background, /^var\(--f-navigation-selected-row-(hover|pressed), var\(--f-target-(preview|click)\)\)$/);
+    if (color && rule.selector.includes(".f-navigation-label")) assert.equal(color, "var(--f-accent)");
   }
   // Expand the one direct :is interaction arm while preserving real declaration order
   // and specificity; tree-row arms are outside this direct-link scenario.

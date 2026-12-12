@@ -26,6 +26,11 @@
     --f-chrome-click-light: var(--f-click-light);
     --f-secondary-navigation-surface: var(--f-surface-light);
     --f-secondary-navigation-preview: var(--f-preview-light);
+    --f-navigation-selected-row-hover: color-mix(in srgb, var(--f-accent) 22%, var(--f-chrome));
+    --f-navigation-selected-row-pressed: color-mix(in srgb, var(--f-accent) 27%, var(--f-chrome));
+    --f-navigation-icon-surface: color-mix(in srgb, var(--f-accent) 9%, var(--f-chrome));
+    --f-navigation-icon-hover: color-mix(in srgb, var(--f-accent) 18%, var(--f-chrome));
+    --f-navigation-selected-icon-hover: color-mix(in srgb, var(--f-accent) 90%, var(--f-accent-ink));
     --f-table-header-surface: var(--f-display-board);
     --f-selection-surface: var(--f-accent);
     --f-selection-hover: var(--f-preview-light);

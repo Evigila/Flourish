@@ -1,15 +1,5 @@
 /* Layout belongs to the framework. The optional Design package supplies the cell skin. */
-.f-uniform-grid,.f-form-actions { position:relative; }
-:is(.f-uniform-grid,.f-form-actions)[data-f-grid-dividers]::after {
-    content:"";
-    position:absolute;
-    inset:0;
-    pointer-events:none;
-    background-image:var(--f-grid-divider-images,none);
-    background-position:var(--f-grid-divider-positions,0 0);
-    background-size:var(--f-grid-divider-sizes,0 0);
-    background-repeat:no-repeat;
-}
+.f-uniform-grid,.f-form-actions { position:relative; gap:var(--f-grid-gap,4px); }
 .f-uniform-grid {
     display:grid;
     --f-grid-cell-width:1fr;
@@ -19,7 +9,6 @@
     grid-auto-rows:minmax(0,1fr);
     justify-content:start;
     align-items:stretch;
-    gap:var(--f-grid-gap,0);
     min-width:0;
     width:100%;
     max-width:100%;
@@ -92,6 +81,37 @@
 .f-uniform-grid > .f-uniform-cell.f-uniform-information { aspect-ratio:auto; height:auto; min-height:0; max-height:none; overflow:visible; align-items:stretch; justify-content:flex-start; text-align:start; }
 .f-uniform-information-pair { display:flex; flex-direction:column; gap:12px; width:100%; min-width:0; max-width:100%; margin:0; }
 .f-uniform-information-label,.f-uniform-information-value { display:block; min-width:0; max-width:100%; margin:0; white-space:normal; overflow-wrap:anywhere; }
+.f-uniform-grid-listed {
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:minmax(min-content,auto);
+}
+.f-uniform-listed-cell.f-uniform-cell {
+    align-items:stretch;
+    gap:0;
+    text-align:start;
+}
+.f-uniform-listed-cell > .f-button-text { display:block; width:100%; }
+.f-uniform-listed-row {
+    --f-listed-icon-size:calc(var(--f-icon-primary-size,24px) + 2px);
+    display:flex;
+    align-items:center;
+    gap:16px;
+    width:100%;
+    min-width:0;
+}
+.f-uniform-listed-icon {
+    display:grid;
+    place-items:center;
+    flex:none;
+    inline-size:var(--f-listed-icon-size);
+}
+.f-uniform-listed-icon > .f-icon { --f-icon-size:var(--f-listed-icon-size); }
+.f-uniform-listed-leading { flex:none; min-inline-size:0; }
+.f-uniform-listed-copy { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.f-uniform-listed-copy :is(.f-uniform-cell-heading,.f-uniform-information-pair) { align-items:start; gap:4px; }
+.f-uniform-listed-trailing { display:flex; justify-content:end; align-items:center; flex:none; max-inline-size:40%; }
+.f-uniform-listed-editor { min-width:0; }
+.f-uniform-listed-editor:empty { display:none; }
 @media(max-width:760px) {
     /* Let narrow content grow up to its cap instead of collapsing to half the cell width. */
     .f-uniform-grid-rectangle > .f-uniform-cell:not(.f-uniform-icon-support):has(.f-uniform-cell-heading,.f-uniform-cell-text) { aspect-ratio:auto; }

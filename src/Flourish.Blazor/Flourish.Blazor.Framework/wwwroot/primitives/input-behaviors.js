@@ -5,18 +5,17 @@ import { initializePresentationProgress } from '../presentation/progress.js';
 import { initializePresentationShowcases } from '../presentation/showcase.js';
 import { initializeShellHeaders } from '../patterns/header-layout.js';
 import { initializePrimaryNavigationPreviews } from '../patterns/primary-navigation-preview.js';
+import { initializeNavigationRailMarkers } from '../patterns/navigation-rail-marker.js';
 
 const selectableInputTypes = new Set(["text", "email", "tel", "url", "number"]);
 const accessFormRoots = new Set();
-let noticeModule, headingModule, gridDividerModule, appGridModule, revealModule;
+let noticeModule, headingModule, appGridModule, revealModule;
 function synchronizeAccessForms() {
     // Static SSR controls have no component after-render callback.
     if (document.querySelectorAll('[data-f-notice-frame]').length)
         (noticeModule ??= import('../patterns/floating-notice.js')).then(module => module.initializeFloatingNotices(document));
     if (document.querySelectorAll('[data-f-heading-overlay]').length)
         (headingModule ??= import('../patterns/page-heading.js')).then(module => module.initializePageHeadings(document));
-    if (document.querySelectorAll('.f-uniform-grid,.f-form-actions').length)
-        (gridDividerModule ??= import('../patterns/uniform-grid-dividers.js')).then(module => module.initializeGridDividers(document));
     if (document.querySelectorAll('[data-f-app-grid-order-key]').length)
         (appGridModule ??= import('../patterns/app-uniform-grid-order.js')).then(module => module.initializeAppUniformGrids(document));
     if (revealModule || document.querySelectorAll('.f-presentation-reveal').length)
@@ -28,6 +27,7 @@ function synchronizeAccessForms() {
     initializePresentationShowcases(document);
     initializeShellHeaders(document);
     initializePrimaryNavigationPreviews(document);
+    initializeNavigationRailMarkers(document);
     for (const root of accessFormRoots) {
         if (root.isConnected) continue;
         detachAccessFormSpacing(root); accessFormRoots.delete(root);

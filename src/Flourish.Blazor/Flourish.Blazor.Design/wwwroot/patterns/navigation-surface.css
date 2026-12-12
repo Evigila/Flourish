@@ -18,7 +18,6 @@ padding: 10px 14px;
 .navigation-surface .primary-rail {
 color: var(--f-chrome-ink, var(--f-surface));
     background: var(--f-chrome, var(--f-primary));
-    border-right: 1px solid var(--f-border);
     scrollbar-width: none;
 }
 
@@ -29,19 +28,13 @@ gap: 8px;
 
 .navigation-surface .primary-rail  .primary-nav-item {
 color: var(--f-chrome-ink, var(--f-surface));
-    border-radius: 18px;
+    border-radius: 999px;
     text-decoration: none;
 }
 
 .navigation-surface .primary-rail  .primary-nav-item:hover {
 color: var(--f-chrome-ink, var(--f-surface));
     background: var(--f-chrome-preview);
-}
-
-.navigation-surface .primary-rail  .primary-nav-item.is-active {
-color: var(--f-surface);
-    background: var(--f-accent);
-    box-shadow: inset 0 0 0 2px var(--f-accent);
 }
 
 .navigation-surface .primary-rail  .primary-nav-item.is-active::before {
@@ -66,7 +59,6 @@ color: var(--f-muted);
 .navigation-surface .secondary-rail {
 color: var(--f-text);
     background: var(--f-secondary-navigation-surface, var(--f-display-board));
-    border-right: 1px solid var(--f-border);
     scrollbar-width: none;
 }
 
@@ -169,10 +161,6 @@ color: var(--f-surface);
             padding: 10px 6px;
     }
 
-    .navigation-surface .primary-rail  .primary-nav-item {
-    border-radius: 14px;
-    }
-
     .navigation-surface .secondary-rail {
     border-right: 0;
             border-bottom: 1px solid var(--f-border);
@@ -251,13 +239,97 @@ width: 4px;
     background: transparent;
 }
 
-.navigation-surface .primary-rail .primary-nav-item.is-active:is(:hover, :focus-visible) {
-    color: var(--f-surface);
-    background: var(--f-accent);
+.navigation-surface .primary-rail .primary-nav-item.is-active:hover {
+    background: var(--f-navigation-selected-row-hover, var(--f-surface-preview));
 }
 .navigation-surface .primary-rail .primary-nav-item.is-active:active {
-    color: var(--f-surface);
-    background: var(--f-accent-click);
+    background: var(--f-navigation-selected-row-pressed, var(--f-surface-click));
+}
+
+.navigation-surface :is(.primary-rail, .secondary-rail) {
+    --f-rail-icon-surface: var(--f-navigation-icon-surface, var(--f-surface));
+    --f-rail-icon-radius: 50%;
+}
+
+.navigation-surface :is(.primary-nav-symbol, .secondary-rail .f-secondary-item > .f-icon) {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--f-rail-icon-radius);
+    background: var(--f-rail-icon-surface);
+    transition: border-radius 180ms ease, background-color 180ms ease;
+}
+
+.navigation-surface .secondary-rail .f-secondary-item {
+    --f-icon-size: 20px;
+    border-radius: 999px;
+    padding-block: 4px;
+    padding-inline: 5px 12px;
+}
+.navigation-surface .secondary-rail .f-secondary-item > .f-icon {
+    inline-size: 34px;
+    block-size: 34px;
+}
+.navigation-surface :is(.primary-nav-item, .f-secondary-item):is(:hover, :focus-visible):not([aria-disabled=true]) {
+    --f-rail-icon-surface: var(--f-navigation-icon-hover, var(--f-surface-preview));
+}
+.navigation-surface :is(.primary-nav-item.is-active, .f-secondary-item.is-selected) {
+    --f-rail-icon-radius: 10px;
+    --f-rail-icon-surface: var(--f-accent);
+}
+.navigation-surface :is(.primary-nav-item.is-active, .f-secondary-item.is-selected):is(:hover, :focus-visible):not([aria-disabled=true]) {
+    --f-rail-icon-surface: var(--f-navigation-selected-icon-hover, var(--f-accent-hover));
+}
+.navigation-surface :is(.primary-nav-item.is-active .primary-nav-symbol, .secondary-rail .is-selected > .f-icon) {
+    color: var(--f-accent-ink);
+}
+.navigation-surface .secondary-rail {
+    --f-selection-surface: transparent;
+    --f-selection-ink: var(--f-text);
+}
+.navigation-surface .secondary-rail :is(.f-secondary-item.is-selected, .f-secondary-toggle.is-selected):hover:not(:disabled, [aria-disabled=true]),
+.navigation-surface .secondary-rail .f-secondary-row:has(> .f-secondary-item.is-selected):hover > :is(.f-secondary-item, .f-secondary-toggle):not(:disabled, [aria-disabled=true]) {
+    background: var(--f-navigation-selected-row-hover, var(--f-target-preview));
+}
+.navigation-surface .secondary-rail :is(.f-secondary-item.is-selected, .f-secondary-toggle.is-selected):active:not(:disabled, [aria-disabled=true]) {
+    background: var(--f-navigation-selected-row-pressed, var(--f-target-click));
+}
+.navigation-surface .primary-nav-item.is-active > .f-primary-preview-copy,
+.navigation-surface .secondary-rail .f-secondary-item.is-selected > :is(.f-navigation-label, .f-split-button-label) {
+    color: var(--f-accent);
+    font-weight: 780;
+}
+.navigation-surface .primary-rail:not([data-f-primary-preview-open]) .primary-nav-item {
+    border-radius: var(--f-rail-icon-radius);
+    transition: border-radius 180ms ease, background-color 180ms ease;
+}
+.navigation-surface :is(.primary-rail, .secondary-rail) nav {
+    position: relative;
+}
+.navigation-surface nav[data-f-rail-marker]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--f-accent);
+    transform: translate(var(--f-rail-marker-x), calc(var(--f-rail-marker-y) - 50%));
+    transition: transform 220ms cubic-bezier(.2,.8,.2,1);
+    pointer-events: none;
+}
+.navigation-surface .primary-rail nav[data-f-rail-marker] .primary-nav-item.is-active::before { content: none; }
+@media (prefers-reduced-motion: reduce) {
+    .navigation-surface :is(.primary-nav-symbol, .secondary-rail .f-secondary-item > .f-icon),
+    .navigation-surface .primary-rail:not([data-f-primary-preview-open]) .primary-nav-item,
+    .navigation-surface nav[data-f-rail-marker]::before { transition: none; }
+}
+@media (forced-colors: active) {
+    .navigation-surface nav[data-f-rail-marker]::before { background: Highlight; forced-color-adjust: none; }
+    .navigation-surface :is(.primary-nav-item.is-active .primary-nav-symbol, .secondary-rail .is-selected > .f-icon) { outline: 1px solid Highlight; }
 }
 
 /* Native validated values retain this surface's established Accent role. */

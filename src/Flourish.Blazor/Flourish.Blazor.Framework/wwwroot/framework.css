@@ -11,6 +11,7 @@
 @import url('./split-button.css');
 @import url('./patterns/multi-state-button.css');
 @import url('./uniform-grid.css');
+@import url('./uniform-grid-drawer.css');
 @import url('./app-uniform-grid.css');
 @import url('./patterns/primary-navigation-preview.css');
 @import url('./section-navigator.css');
@@ -129,7 +130,7 @@
  --f-centered-gutter:max(16px,var(--f-page-gutter,24px));
 }
 :is(.f-page-centered-small,.f-content-container-small) { --f-centered-width:min(var(--f-content-width,1180px),720px); }
-:is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active] {
+:is(.f-page-centered-large,.f-content-container-large),.shell-header:is(.shell-header-full-width,[data-f-shell-heading-active]) {
  --f-centered-width:100%;
  --f-centered-gutter:calc(max(16px,var(--f-page-gutter,24px)) / 2);
 }

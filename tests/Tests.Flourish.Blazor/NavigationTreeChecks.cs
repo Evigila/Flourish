@@ -13,7 +13,26 @@ internal static class NavigationTreeChecks
 {
     internal static void Register(List<(string Name, Func<Task> Run)> tests)
     {
-        tests.Add(("secondary and tertiary navigation omit decorative icons by default and retain explicit icons", async () =>
+        NavigationPageMapChecks.Register(tests);
+        tests.Add(("configured navigation consumes the same registered pages as the heading trail", async () =>
+        {
+            var pages = new NavigationPageMap()
+                .AddPage("orders", "Orders", "/orders", icon: "list")
+                .AddPage("open", "Open orders", "/orders/open", "orders")
+                .AddPage("details", "Details", "/orders/open/{id:int}", "open", showInNavigation: false);
+            await using var fixture = new Fixture("/orders/open", configure: framework =>
+                framework.ConfigureNavigation(navigation => navigation.AddPages(pages)));
+            await fixture.Run<ApplicationShell>(new() { ["PrimaryNavigationPreview"] = true }, (_, html) =>
+            {
+                var output = html();
+                Require(output.Contains("Open orders", StringComparison.Ordinal) && !output.Contains("Details", StringComparison.Ordinal),
+                    "A registered rail exposed the implicit detail or lost a visible child.");
+                Require(pages.Resolve("/orders/open/3").Select(crumb => crumb.Label).SequenceEqual(["Orders", "Open orders", "Details"]),
+                    "The registered branch and the detail trail disagree.");
+                return Task.CompletedTask;
+            });
+        }));
+        tests.Add(("secondary and tertiary rows use folder and document icons by default and retain explicit icons", async () =>
         {
             NavigationItem[] items =
             [
@@ -25,12 +44,13 @@ internal static class NavigationTreeChecks
             await fixture.Run<NavigationTree>(new() { ["Items"] = items }, (_, html) =>
             {
                 var links = Regex.Matches(html(), @"<a\b[^>]*>.*?</a>", RegexOptions.Singleline).Select(match => match.Value).ToArray();
-                foreach (var href in new[] { "/orders/", "/orders/create/", "/blank/", "/empty/" })
-                    Require(!links.Single(link => Attribute(link, "href") == href).Contains("data-icon=", StringComparison.Ordinal), "A default or blank secondary/tertiary icon rendered a fallback glyph.");
+                Require(links.Single(link => Attribute(link, "href") == "/orders/").Contains("data-icon=\"folder\"", StringComparison.Ordinal), "A branch without a supplied icon lost its folder glyph.");
+                foreach (var href in new[] { "/orders/create/", "/blank/", "/empty/" })
+                    Require(links.Single(link => Attribute(link, "href") == href).Contains("data-icon=\"description\"", StringComparison.Ordinal), "A leaf without a supplied icon lost its document glyph.");
                 Require(links.Single(link => Attribute(link, "href") == "/catalog/").Contains("data-icon=\"shopping_cart\"", StringComparison.Ordinal), "An explicit secondary icon was lost.");
                 Require(links.Single(link => Attribute(link, "href") == "/catalog/add/").Contains("data-icon=\"add\"", StringComparison.Ordinal), "An explicit tertiary icon was lost.");
-                Require(Attribute(Tags(html(), "a").Single(tag => Attribute(tag, "aria-current") == "page"), "href") == "/orders/create/" && Expanded(html()), "Text-only navigation lost selection or ancestor expansion.");
-                Require(html().Contains(">Create</span>", StringComparison.Ordinal), "The text-only destination lost its label.");
+                Require(Attribute(Tags(html(), "a").Single(tag => Attribute(tag, "aria-current") == "page"), "href") == "/orders/create/" && Expanded(html()), "Navigation lost selection or ancestor expansion.");
+                Require(html().Contains(">Create</span>", StringComparison.Ordinal), "The destination lost its label.");
                 return Task.CompletedTask;
             });
         }));

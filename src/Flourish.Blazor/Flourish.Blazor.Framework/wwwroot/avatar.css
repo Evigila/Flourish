@@ -12,6 +12,9 @@
 .f-avatar-picker:enabled:is(:hover,:focus-visible) + .f-avatar-edit { opacity:1; }
 .f-avatar-edit > .f-icon { --f-icon-size:min(24px,calc(var(--f-avatar-size,64px) * .66)); }
 .f-avatar-portrait:has(.f-avatar-help) { inline-size:min(var(--f-avatar-size,64px),max(16px,calc(100% - 72px))); }
+.f-uniform-listed-leading > .f-avatar { inline-size:auto; }
+.f-uniform-listed-leading > .f-avatar:has(.f-avatar-help) { padding-inline-end:32px; }
+.f-uniform-listed-leading > .f-avatar > .f-avatar-portrait { inline-size:min(var(--f-avatar-size,64px),30vw); }
 .f-avatar-help { position:absolute; inset-inline-start:calc(100% + 4px); inset-block-end:0; }
 .f-avatar-help .f-avatar-help-trigger { box-sizing:border-box; inline-size:28px; block-size:28px; min-inline-size:28px; min-block-size:28px; padding:0; }
 .f-avatar-help-trigger .f-icon { --f-icon-size:17px; }

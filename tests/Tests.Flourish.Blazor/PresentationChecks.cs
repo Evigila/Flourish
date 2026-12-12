@@ -158,6 +158,40 @@ internal static class PresentationChecks
             Check(!empty.Contains("f-app-launcher"), "A launcher with no services must not add an empty trigger.");
         }));
 
+        tests.Add(("full-width passive headers can show a captioned launcher with accessible unlabeled icons", async () =>
+        {
+            RenderFragment contents = builder =>
+            {
+                builder.OpenComponent<Primitives.AppLauncher>(0);
+                builder.AddAttribute(1, nameof(Primitives.AppLauncher.Label), "Services");
+                builder.AddAttribute(2, nameof(Primitives.AppLauncher.Items), new Primitives.ServiceLink[] { new("Finance", "/finance/") });
+                builder.CloseComponent();
+            };
+            RenderFragment launcher = builder =>
+            {
+                builder.OpenComponent<CascadingValue<(bool HideLabels, string? Tagline)>>(0);
+                builder.AddAttribute(1, "Name", "AppLauncherAppearance");
+                builder.AddAttribute(2, "Value", (true, "Explore <services>"));
+                builder.AddAttribute(3, "ChildContent", contents);
+                builder.CloseComponent();
+            };
+            var html = await Render<Primitives.ShellHeader>(new()
+            {
+                [nameof(Primitives.ShellHeader.HomeHref)] = "/home/",
+                [nameof(Primitives.ShellHeader.HomeAriaLabel)] = "Home",
+                [nameof(Primitives.ShellHeader.LogoPath)] = "/logo.svg",
+                [nameof(Primitives.ShellHeader.BrandName)] = "Project",
+                [nameof(Primitives.ShellHeader.DisableBrandLink)] = true,
+                [nameof(Primitives.ShellHeader.FullWidth)] = true,
+                [nameof(Primitives.ShellHeader.ServiceLauncher)] = launcher
+            });
+            Check(html.Contains("shell-header-full-width") && html.Contains("shell-header-brand-static")
+                && !Regex.IsMatch(html, @"<a[^>]+\shref=""/home/"""), "The expanded full-width brand is passive.");
+            Check(html.Contains("data-f-app-grid-labels=\"hidden\"")
+                && html.Contains("Explore &lt;services&gt;") && html.Contains("aria-label=\"Finance\""),
+                "Icon-only mode retains an encoded menu tagline and an accessible destination name.");
+        }));
+
         tests.Add(("expanded service menu preserves navigation, availability and encoded content", async () =>
         {
             Primitives.ServiceLink[] items =

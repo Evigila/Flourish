@@ -83,6 +83,7 @@ position: relative;
 
 .navigation-surface .secondary-rail nav {
 display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .navigation-surface .secondary-rail .f-secondary-item {

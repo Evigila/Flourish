@@ -119,6 +119,19 @@ function property(body, name) {
     return body.split(';').map(value => value.trim()).find(value => value.startsWith(`${name}:`))?.slice(name.length + 1).trim();
 }
 
+test('secondary rail bounds long labels within the desktop grid and keeps the narrow rail scrollable', async () => {
+    const surface = await source('wwwroot/patterns/navigation-surface.css');
+    const css = await source('wwwroot/framework.css');
+    const rail = rule(surface, '.navigation-surface .secondary-rail nav');
+    assert.equal(property(rail, 'display'), 'grid');
+    assert.equal(property(rail, 'grid-template-columns'), 'minmax(0, 1fr)');
+    const label = rule(css, '.f-navigation-label');
+    assert.equal(property(label, 'overflow'), 'hidden');
+    assert.equal(property(label, 'text-overflow'), 'ellipsis');
+    assert.equal(property(label, 'white-space'), 'nowrap');
+    assert.match(surface, /\.secondary-rail nav \{\s*display: flex;\s*width: max-content;/);
+});
+
 test('all three scroll roots share complete compact heading structure and explicit Compact mode', async () => {
     const css = await source('wwwroot/framework.css');
     const compact = '.f-page-heading[data-heading-mode=compact]';

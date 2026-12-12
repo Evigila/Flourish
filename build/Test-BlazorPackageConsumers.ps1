@@ -64,6 +64,7 @@ $razor = @'
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
 @using ArkheideSystem.Flourish.Blazor.Components
+@using ArkheideSystem.Flourish.Blazor.Components.Primitives
 @using ArkheideSystem.Flourish.Blazor.Abstract
 __CULTURE_RAZOR__
 <html>
@@ -126,8 +127,22 @@ __CULTURE_RAZOR__
         builder.AddAttribute(42, "Items", new NavigationItem[] { new("Package navigation", "/package-tree/", Children: [new("Package child", "/package-tree/child/", Exact: true)]) });
         builder.AddAttribute(43, "CurrentPath", "/package-tree/child/?source=package#section");
         builder.CloseComponent();
+        builder.AddContent(61, ApplicationChrome);
 __CULTURE_CONTENT__
     };
+    private static readonly RenderFragment ApplicationChrome = @<text>
+        <ShellHeader HomeHref="/" HomeAriaLabel="Package home" LogoPath="/logo.svg" BrandName="Package brand"
+                     FullWidth="true" DisableBrandLink="true">
+            <ServiceLauncher>
+                <AppLauncher Label="Package services" Tagline="Explore package apps"
+                             Items="@(new ServiceLink[] { new("Package service", "/service/") })" />
+            </ServiceLauncher>
+        </ShellHeader>
+        <PageHeading Title="Package settings" ParentLabel="Package home" ParentHref="/" />
+        <UniformGrid Shape="UniformGridShape.Listed" Columns="1">
+            <UniformGridItem Title="Package profile" Text="Validated listed row" />
+        </UniformGrid>
+    </text>;
     private sealed record SampleRow(string Name, decimal Amount);
     private static readonly IReadOnlyList<SampleRow> Rows = Enumerable.Range(1, 25)
         .Select(index => new SampleRow($"Row {index:000}", index + .5m)).ToArray();
@@ -298,6 +313,9 @@ foreach ($mode in $modes) {
         Require ($page.Content.Contains('aria-label="Package process"') -and $page.Content.Contains('aria-current="step"') -and $page.Content.Contains('--f-step-count:2')) "$($mode.Name) did not consume the public step indicator contract."
         Require ($page.Content.Contains('f-navigation-tree-hierarchical') -and $page.Content.Contains('href="/package-tree/child/"') -and $page.Content.Contains('aria-expanded="true"')) "$($mode.Name) did not consume the dynamic navigation tree contract."
         Require (!$page.Content.Contains('f-data-pager') -and !$page.Content.Contains('f-data-actions')) "$($mode.Name) rendered pagination or row actions in the compact read-only list."
+        Require ($page.Content.Contains('f-uniform-grid-listed') -and $page.Content.Contains('f-uniform-listed-row') -and $page.Content.Contains('Validated listed row')) "$($mode.Name) lost the packaged Listed grid."
+        Require ($page.Content.Contains('shell-header-full-width') -and $page.Content.Contains('shell-header-brand-static') -and $page.Content.Contains('shell-header-launcher') -and $page.Content.Contains('f-app-launcher-tagline') -and $page.Content.Contains('Explore package apps') -and $page.Content.Contains('f-app-uniform-grid-label')) "$($mode.Name) lost the packaged header or launcher contract."
+        Require ($page.Content.Contains('data-f-heading-breadcrumbs') -and $page.Content.Contains('f-parent-link')) "$($mode.Name) lost the packaged page heading and docked trail contract."
         Require ($page.Content.Contains('f-presentation-hero') -and $page.Content.Contains('Package display hero') -and $page.Content.Contains('f-content-container')) "$($mode.Name) omitted packaged display composition."
         Require ($page.Content.Contains('f-offer-stage') -and $page.Content.Contains('Readable before enhancement') -and !$page.Content.Contains('data-offer-ready')) "$($mode.Name) changed the readable pre-enhancement offer fallback."
         Require ($page.Content.Contains('f-access-form-surface') -and $page.Content.Contains('action="/native-example"') -and $page.Content.Contains('data-enhance="false"')) "$($mode.Name) altered the native access form boundary."
@@ -307,6 +325,9 @@ foreach ($mode in $modes) {
         foreach ($asset in $assetPaths) {
             $response = Invoke-WebRequest -Uri "$origin/_content/Arkheide.Flourish.Blazor.Framework/$asset" -UseBasicParsing
             Require ($response.StatusCode -eq 200 -and $response.RawContentLength -gt 0) "$($mode.Name) cannot serve Framework $asset."
+            if ($asset -eq 'framework.css') {
+                Require ($response.Content.Contains('.f-uniform-listed-editor') -and $response.Content.Contains('.shell-header-full-width')) "$($mode.Name) is missing bundled Listed editor or header styles."
+            }
         }
         if ($mode.Meta) {
             $response = Invoke-WebRequest -Uri "$origin/_content/Arkheide.Flourish.Blazor.Design/design.css" -UseBasicParsing

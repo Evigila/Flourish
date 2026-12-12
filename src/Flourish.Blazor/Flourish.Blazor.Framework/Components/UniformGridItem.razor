@@ -1,22 +1,54 @@
 @namespace ArkheideSystem.Flourish.Blazor.Components
 
-<div @attributes="AdditionalAttributes" class="f-uniform-cell f-uniform-grid-item @(Information ? "f-uniform-information" : null) @(SupportsIcon ? "f-uniform-icon-support" : null) @VariantClass @Class">@Contents</div>
+<div @attributes="AdditionalAttributes" class="f-uniform-cell f-uniform-grid-item @(Information ? "f-uniform-information" : null) @(Listed ? "f-uniform-listed-cell" : SupportsIcon ? "f-uniform-icon-support" : null) @VariantClass @Class">
+    @if (Listed)
+    {
+        @Internal.UniformGridContent.Listed(Icon, SupportsIcon, Contents, Actions, "div", LeadingContent)
+        @if (Editor is not null && EditorMounted)
+        {
+            <div class="f-uniform-listed-editor" data-expanded="@(EditorExpanded ? "true" : "false")"
+                 inert="@(!EditorExpanded)" aria-hidden="@(!EditorExpanded ? "true" : null)">
+                <div class="f-uniform-listed-editor-content">@Editor</div>
+            </div>
+        }
+    }
+    else
+    {
+        @Contents
+    }
+</div>
 
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
     [Parameter] public string Icon { get; set; } = string.Empty;
     [Parameter] public bool? IconSupport { get; set; }
     [CascadingParameter(Name = "UniformGridIconSupport")] private bool? InheritedIconSupport { get; set; }
+    [CascadingParameter(Name = "UniformGridShape")] private UniformGridShape Shape { get; set; }
     [Parameter] public string Text { get; set; } = string.Empty;
-    /// <summary>Displays one read-only field: Title is its body-sized label; Text or ChildContent is its H1-sized value. ChildContent takes precedence. Information cells grow naturally without icon tracks or fixed-height clipping.</summary>
+    /// <summary>Displays one read-only field. Title labels Text or ChildContent. Listed uses a compact label and value.</summary>
     [Parameter] public bool Information { get; set; }
     [Parameter] public UniformGridVariant? Variant { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Custom content before the Listed row label, replacing its decorative icon.</summary>
+    [Parameter] public RenderFragment? LeadingContent { get; set; }
+    /// <summary>Separate controls at the end of a Listed row.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>Optional inline editor below a Listed row.</summary>
+    [Parameter] public RenderFragment? Editor { get; set; }
+    /// <summary>Controls the editor's animated expansion. A closed editor stays inert after its first open.</summary>
+    [Parameter] public bool EditorExpanded { get; set; } = true;
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
-    private bool SupportsIcon => !Information && (IconSupport ?? InheritedIconSupport ?? !string.IsNullOrWhiteSpace(Icon));
+    private bool Listed => Shape == UniformGridShape.Listed;
+    private bool EditorMounted;
+
+    protected override void OnParametersSet()
+    {
+        EditorMounted = Editor is not null && (EditorMounted || EditorExpanded);
+    }
+    private bool SupportsIcon => (!Information || Listed) && (IconSupport ?? InheritedIconSupport ?? !string.IsNullOrWhiteSpace(Icon));
     private RenderFragment Contents => Information ? Internal.UniformGridContent.Information(Title, Text, ChildContent)
-        : Internal.UniformGridContent.Create(Title, Icon, Text, ChildContent, SupportsIcon);
+        : Internal.UniformGridContent.Create(Title, Listed ? string.Empty : Icon, Text, ChildContent, !Listed && SupportsIcon);
     private string? VariantClass => Variant switch
     {
         null => null,

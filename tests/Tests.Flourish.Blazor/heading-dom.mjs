@@ -55,8 +55,9 @@ function fixture() {
         element.remove = () => { element.parentElement.children = element.parentElement.children.filter(child=>child!==element); };
         return element;
     };
-    function breadcrumb(x, items) {
+    function breadcrumb(x, items, complete = false) {
         const source = doc.createElement('nav');
+        if (complete) source.setAttribute('data-f-heading-breadcrumbs', 'complete');
         source.innerHTML = JSON.stringify(items);
         source.cloneNode = () => {
             const trail = doc.createElement('nav'), list = doc.createElement('ol');
@@ -352,6 +353,16 @@ test('a passive brand preserves the home ancestor in the dock',()=>{
     assert.deepEqual(trail.querySelectorAll('a').map(link=>link.href),['https://tests.example/','https://tests.example/parent/']);
     assert.equal(trail.querySelector('ol').children[2].getAttribute('aria-current'),'page');
 });
+test('the application-owned dock path keeps its own home and the supplied navigation labels',()=>{
+    const f=fixture(),x=f.add(),shell=f.shell(x,'.navigation-surface',true);
+    f.breadcrumb(x,[['Home','https://tests.example/apps/'],['Settings','https://tests.example/admin/'],['Settings','']],true);
+    x.stage.scrollTop=300;initializePageHeadings(f.doc);
+    const trail=shell.main.children[1];
+    const links=trail.querySelectorAll('a');
+    assert.deepEqual(links.map(link=>[link.textContent,link.href]),[['Home','https://tests.example/apps/'],['Settings','https://tests.example/admin/']]);
+    assert.equal(trail.querySelector('ol').children[2].textContent,'Settings');
+    assert.equal(trail.querySelector('ol').children[2].getAttribute('aria-current'),'page');
+});
 test('returning to the page starts a reversible exit and restores the original controls immediately',async()=>{
     const f=fixture(),x=f.add(),[parent,actions]=f.controls(x),shell=f.shell(x);
     const exit=()=> {
@@ -397,7 +408,7 @@ test('the dock groups interactive ancestor links with the title and gates both m
     const markup=await readFile(new URL('../Components/Primitives/ShellHeader.razor',assets),'utf8');
     assert.match(markup,/shell-header-heading-main">\s*<span class="shell-header-heading-title"><\/span>\s*<\/div>\s*<span class="shell-header-heading-actions"/);
     const heading=await readFile(new URL('../Components/PageHeading.razor',assets),'utf8');
-    assert.match(heading,/<nav data-f-heading-breadcrumbs hidden aria-label=[^>]*>[\s\S]*?<a href="@item.Href">@item.Label<\/a>[\s\S]*?aria-current="page">@Title/);
+    assert.match(heading,/<nav data-f-heading-breadcrumbs=[^>]*hidden aria-label=[^>]*>[\s\S]*?<a href="@item.Href">@item.Label<\/a>[\s\S]*?aria-current="page">@\([^<]*HostTrail.CurrentLabel/);
     const layout=await readFile(new URL('primitives/behavior.css',assets),'utf8');
     assert.match(layout,/\.shell-header-heading-main \{[^}]*flex: 1 1 0/);
     assert.match(layout,/data-f-shell-heading-stacked\] \.shell-header-heading-actions \{[^}]*grid-row: 2;[^}]*justify-self: end/);

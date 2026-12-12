@@ -1,5 +1,4 @@
 .f-uniform-grid,.f-form-actions {
-    --f-grid-divider-color:var(--f-border);
     --f-uniform-cell-background:var(--f-surface);
     --f-uniform-cell-foreground:var(--f-text);
     --f-uniform-cell-interaction-foreground:var(--f-text);
@@ -7,14 +6,12 @@
     --f-uniform-cell-hover:var(--f-target-preview);
     --f-uniform-cell-click:var(--f-target-click);
     --f-uniform-cell-shadow:var(--f-shadow-control);
+    border-radius:var(--f-radius-panel,16px);
+    overflow:clip;
 }
 .f-uniform-grid {
-    --f-grid-gap:0;
     margin-block:24px;
-    gap:var(--f-grid-gap);
-    overflow:hidden;
     border:0;
-    border-radius:var(--f-radius-emphasis,28px);
     background:transparent;
     box-shadow:none;
 }
@@ -66,9 +63,6 @@
     letter-spacing:normal;
     box-shadow:var(--f-uniform-cell-shadow,var(--f-shadow-control));
 }
-.f-uniform-grid > .f-uniform-cell {
-    border-radius:0;
-}
 .f-uniform-grid-square > .f-uniform-cell { max-width:var(--f-grid-cell-max,196px); }
 .f-uniform-cell.f-uniform-grid-button { align-self:stretch; justify-self:stretch; }
 .f-uniform-cell-title { font-size:var(--f-type-body,14px); font-weight:650; line-height:1.45; }
@@ -78,6 +72,19 @@
 .f-uniform-information-value .f-copy-text { font:inherit; letter-spacing:inherit; }
 .f-uniform-grid > .f-uniform-cell.f-uniform-information { padding:24px; }
 .f-uniform-cell-heading > .f-icon,.f-uniform-cell-icon > .f-icon { --f-icon-size:var(--f-icon-primary-size,24px); }
+.f-uniform-grid-listed .f-uniform-listed-cell.f-uniform-cell { min-block-size:0; padding:0; }
+.f-uniform-listed-row { box-sizing:border-box; min-block-size:72px; padding:12px clamp(14px,3vw,22px); }
+.f-uniform-listed-copy .f-uniform-information-label { font-weight:650; }
+.f-uniform-listed-copy .f-uniform-information-value {
+    font-size:var(--f-type-body,14px);
+    font-weight:400;
+    line-height:1.45;
+    letter-spacing:normal;
+}
+.f-uniform-listed-editor {
+    background:var(--f-display-board,var(--f-surface));
+}
+.f-uniform-listed-editor-content { padding:12px clamp(14px,3vw,22px) 16px; }
 .f-uniform-grid-square > .f-uniform-cell { min-height:0; }
 .f-uniform-grid-rectangle > .f-uniform-cell { min-height:0; }
 .f-uniform-cell.f-uniform-grid-button:hover:not(:disabled):not([aria-disabled=true]) {
@@ -106,21 +113,12 @@
     cursor:not-allowed;
 }
 .f-uniform-grid > .f-uniform-cell.f-uniform-grid-button:focus-visible,.f-form-actions > .f-uniform-cell.f-uniform-grid-button:focus-visible { outline-offset:-5px; }
-.f-form-actions {
-    gap:0;
-    background:transparent;
-}
-.f-form-actions > .f-uniform-cell { max-width:none; min-height:96px; border-radius:0; }
+.f-form-actions > .f-uniform-cell { max-width:none; min-height:96px; }
 .f-form-actions > .f-uniform-grid-button { min-height:67.2px; padding-block:8px; }
-@media(forced-colors:active) {
-    .f-uniform-grid,.f-form-actions { --f-grid-divider-color:CanvasText; }
-    :is(.f-uniform-grid,.f-form-actions)[data-f-grid-dividers]::after { forced-color-adjust:none; }
-}
-/* Retain opaque occupied-cell geometry; the shared-edge layer alone paints separators. */
+/* The group clips only its outside corners; facing edges across each gap stay square. */
 :is(.f-uniform-grid,.f-form-actions) > .f-uniform-cell {
-    border:0 solid transparent;
-    border-inline-end-width:1px;
-    border-block-end-width:1px;
+    border:0;
+    border-radius:0;
     box-shadow:none;
 }
 :is(.f-uniform-grid,.f-form-actions) > .f-uniform-cell.f-uniform-grid-button:hover:not(:disabled):not([aria-disabled=true]),

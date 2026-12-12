@@ -2,7 +2,7 @@
 @inherits TextComponentBase
 
 <Button AdditionalAttributes="AdditionalAttributes" Type="@Type" Disabled="Disabled" Busy="Busy" BusyLabel="@EffectiveBusyLabel"
-        Href="@Href" Class="@($"f-uniform-cell f-uniform-grid-button {(SupportsIcon ? "f-uniform-icon-support" : null)} {VariantClass} {Class}")" OnClick="OnClick">@Contents</Button>
+        Href="@Href" Class="@($"f-uniform-cell f-uniform-grid-button {(Listed ? "f-uniform-listed-cell" : SupportsIcon ? "f-uniform-icon-support" : null)} {VariantClass} {Class}")" OnClick="OnClick">@Contents</Button>
 
 @code {
     private string EffectiveBusyLabel => DefaultText(nameof(BusyLabel), BusyLabel, "Button_Working", "Working…");
@@ -11,6 +11,7 @@
     [Parameter] public string Icon { get; set; } = string.Empty;
     [Parameter] public bool? IconSupport { get; set; }
     [CascadingParameter(Name = "UniformGridIconSupport")] private bool? InheritedIconSupport { get; set; }
+    [CascadingParameter(Name = "UniformGridShape")] private UniformGridShape Shape { get; set; }
     [Parameter] public string Text { get; set; } = string.Empty;
     [Parameter] public UniformGridVariant? Variant { get; set; }
     [Parameter] public string? Href { get; set; }
@@ -20,9 +21,15 @@
     [Parameter] public string? Class { get; set; }
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Optional noninteractive content at the end of a Listed button.</summary>
+    [Parameter] public RenderFragment? TrailingContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
     private bool SupportsIcon => IconSupport ?? InheritedIconSupport ?? !string.IsNullOrWhiteSpace(Icon);
-    private RenderFragment Contents => Internal.UniformGridContent.Create(Title, Busy ? string.Empty : Icon, Text, ChildContent, SupportsIcon);
+    private bool Listed => Shape == UniformGridShape.Listed;
+    private RenderFragment Contents => Listed
+        ? Internal.UniformGridContent.Listed(Busy ? string.Empty : Icon, SupportsIcon,
+            Internal.UniformGridContent.Create(Title, string.Empty, Text, ChildContent), Busy ? null : TrailingContent, "span")
+        : Internal.UniformGridContent.Create(Title, Busy ? string.Empty : Icon, Text, ChildContent, SupportsIcon);
     private string? VariantClass => Variant switch
     {
         null => null,

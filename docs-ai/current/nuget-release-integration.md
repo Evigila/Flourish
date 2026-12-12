@@ -10,7 +10,7 @@ Build/tag/version/public API identities are separate. Existing version bytes and
 
 ## Operator entry and immutable publication
 
-Use scripts/release.bat. Default Prepare runs the existing changelog, restore/build/test/pack and package-consumer checks. Explicit Mode Publish requires clean master, exact remote/source agreement, a canonical suffixed version, a fresh tag, the approved release notes file and confirmation of the exact tag. SkipBuild verifies existing package output.
+Use scripts/release.bat. Default Prepare runs the changelog, restore/build/test/pack and package-consumer checks. Explicit Mode Publish requires clean master, exact remote/source agreement, a canonical suffixed version, a fresh tag, the approved release notes file and confirmation of the exact tag. Publish runs the full release gate before creating the tag. SkipBuild applies only to Prepare, where it verifies existing package output.
 
 Publish fetches the relevant branch and tags, requires HEAD to equal origin/master, and creates the annotated tag with the approved title and notes. NuGet publication uses the GitHub nuget environment and Trusted Publishing. Existing package versions and tags are immutable.
 
@@ -23,6 +23,8 @@ Test-Release stages an isolated restore/cache, builds production packages and ve
 A candidate feed must have immutable reviewed versions/bytes and source provenance. Explicit EssentialPackageDirectory is only for intentionally supplied candidates; normal dependencies restore through the established NuGet.org path. Do not edit cached packages or trust a prior test count for different source. Keep required source assets and licenses even while deleting generated output.
 
 Framework-only, Design-enabled, aggregate and optional Culture compositions have distinct consumer obligations; verify the modes actually supported by the gate. Native WPF has its own focused build/tests/consumer harness and does not enter publication merely because its source exists.
+
+Promote a preview's library source and behavior checks into Flourish before using a public package to replace it. The release candidate includes every approved capability in that preview. Compare the preview's source revision and any downstream patches with the candidate and account for each change. A source build or successful restore does not prove package parity. The package-only fixture exercises the listed grid, full-width header, launcher labels and tagline, heading trail and shipped CSS. When a consumer moves from a local preview to a public package, verify its normal entry points against the candidate build before changing its default dependency.
 
 ## Evidence and acceptance limits
 

@@ -1,33 +1,10 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import os from 'node:os';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { waitForBrowserEndpoint, withBrowserDocument } from './browser-test-fixture.mjs';
 
 
 let checks = 0;
 const check = async (name, action) => { await action(); checks++; process.stdout.write(`PASS ${name}\n`); };
-async function waitForBrowserEndpoint(activePortPath, launchError, {
-    readFile = fs.readFile, now = Date.now,
-    pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
-} = {}) {
-    const deadline = now() + 10000;
-    while (now() < deadline) {
-        const error = launchError();
-        if (error) throw error;
-        try {
-            const [port, route] = (await readFile(activePortPath, 'utf8')).trim().split(/\r?\n/);
-            if (port && route) return `ws://127.0.0.1:${port}${route}`;
-        } catch (error) {
-            // Edge briefly locks this file while publishing its isolated endpoint on Windows.
-            // Other filesystem errors remain failures, and the original deadline is unchanged.
-            if (error.code !== 'ENOENT' && error.code !== 'EBUSY') throw error;
-        }
-        await pause(50);
-    }
-    assert.fail('The installed browser did not expose its isolated native-select test session within 10000ms.');
-}
 await check('Browser endpoint discovery retries a missing or temporarily locked port file and returns the actual endpoint', async () => {
     const responses = [Object.assign(new Error('not created'), {code:'ENOENT'}), Object.assign(new Error('being written'), {code:'EBUSY'}), '43210\r\n/devtools/browser/fixture\r\n'];
     let elapsed = 0;
@@ -509,69 +486,8 @@ if (browserPath) {
     }
     // A trusted Runtime gesture opens the real native picker; the select continues to own all input.
     async function browserSessionFixture(markup, verify, { width=1280, height=900, styles=css, style='' } = {}) {
-        const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'flourish-native-select-'));
-        const profile = path.join(fixtureRoot, 'profile');
-        let child, socket;
-        const pending = new Map();
-        try {
-            const fixturePath = path.join(fixtureRoot, 'fixture.html');
-            await fs.writeFile(fixturePath, `<!doctype html><html><head><style>${styles}${style}</style></head><body class="f-root f-theme-light">${markup}</body></html>`);
-            let launchError;
-            child = spawn(browserPath, ['--headless', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
-                '--disable-extensions', '--remote-debugging-port=0', `--window-size=${width},${height}`, '--user-data-dir=' + profile, 'about:blank'],
-                { stdio:'ignore', windowsHide:true });
-            child.on('error', error => { launchError = error; });
-            const endpoint = await waitForBrowserEndpoint(path.join(profile, 'DevToolsActivePort'), () => launchError);
-            socket = new WebSocket(endpoint);
-            await new Promise((resolve, reject) => {
-                const timer = setTimeout(() => reject(new Error('Native-select browser connection timed out.')), 5000);
-                socket.addEventListener('open', () => { clearTimeout(timer); resolve(); }, { once:true });
-                socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Native-select browser connection failed.')); }, { once:true });
-            });
-            let nextId = 0;
-            socket.addEventListener('message', event => {
-                const message = JSON.parse(event.data);
-                const request = pending.get(message.id);
-                if (!request) return;
-                pending.delete(message.id); clearTimeout(request.timer);
-                if (message.error) request.reject(new Error(message.error.message));
-                else request.resolve(message.result);
-            });
-            const command = (method, params={}, sessionId) => new Promise((resolve, reject) => {
-                const id = ++nextId;
-                const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out.`)); }, 5000);
-                pending.set(id, { resolve, reject, timer });
-                socket.send(JSON.stringify({ id, method, params, ...(sessionId ? {sessionId} : {}) }));
-            });
-            const { targetId } = await command('Target.createTarget', { url:'about:blank' });
-            const { sessionId } = await command('Target.attachToTarget', { targetId, flatten:true });
-            const send = (method, params={}) => command(method, params, sessionId);
-            const evaluate = async (expression, userGesture=false) => {
-                const result = await send('Runtime.evaluate', { expression, awaitPromise:true, returnByValue:true, userGesture });
-                assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.text);
-                return result.result.value;
-            };
-            await send('Page.navigate', {url:pathToFileURL(fixturePath).href});
-            const readyDeadline = Date.now() + 5000;
-            while (await evaluate(`document.readyState === 'complete' && location.href === ${JSON.stringify(pathToFileURL(fixturePath).href)}`) !== true) {
-                assert.ok(Date.now() < readyDeadline, 'Native select fixture did not finish loading.');
-                await new Promise(resolve => setTimeout(resolve, 25));
-            }
-            return await verify({ evaluate, send });
-        } finally {
-            if (socket?.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({ id:2147483647, method:'Browser.close' }));
-                socket.close();
-            }
-            for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error('Native-select fixture was released.')); }
-            if (child && child.exitCode === null) {
-                await Promise.race([new Promise(resolve => child.once('exit', resolve)), new Promise(resolve => setTimeout(resolve, 1000))]);
-                if (child.exitCode === null) child.kill();
-            }
-            assert.equal(path.dirname(path.resolve(fixtureRoot)), path.resolve(os.tmpdir()));
-            assert.match(path.basename(fixtureRoot), /^flourish-native-select-/);
-            await fs.rm(fixtureRoot, { recursive:true, force:true, maxRetries:5, retryDelay:200 });
-        }
+        const html = `<!doctype html><html><head><style>${styles}${style}</style></head><body class="f-root f-theme-light">${markup}</body></html>`;
+        return withBrowserDocument(browserPath, html, verify, {width,height});
     }
     await check('Framework-only app launcher paints nine visible dots', async () => {
         const markup = '<button type="button" class="f-app-launcher-trigger" aria-label="Open services">'
@@ -637,7 +553,7 @@ if (browserPath) {
         await browserSessionFixture(markup, async ({evaluate, send}) => {
             const layout = await evaluate("(() => {"
                 + "const measure = id => { const grid = document.getElementById(id); return { width:grid.clientWidth, scroll:grid.scrollWidth,"
-                + "columns:getComputedStyle(grid).gridTemplateColumns.split(' ').map(parseFloat), items:Array.from(grid.children, tile=>{"
+                + "columns:[...grid.children].map(item => item.getBoundingClientRect()).filter(box => box.top === grid.firstElementChild.getBoundingClientRect().top).map(box => box.width), items:Array.from(grid.children, tile=>{"
                 + "const box=tile.getBoundingClientRect(), link=tile.firstElementChild, icon=link.getBoundingClientRect(), label=tile.lastElementChild.getBoundingClientRect();"
                 + "return { width:box.width, top:box.top, iconWidth:icon.width, iconHeight:icon.height, labelBelow:label.top>icon.bottom,"
                 + "labelOutsideLink:!link.contains(tile.lastElementChild), centered:Math.abs(icon.x+icon.width/2-label.x-label.width/2)<1 }; }) }; };"
@@ -694,6 +610,54 @@ if (browserPath) {
                 assert.equal(focus.iconBackground, hover.iconBackground);
                 assert.equal(focus.labelColor, plain.labelColor);
                 await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses:[] });
+            }
+        });
+    });
+    await check('Launcher centers glyphs, captions and incomplete rows and uses the expanded service menu heading layout', async () => {
+        const names = ['Foundation', 'Business', 'Liquidity', 'People', 'Administração de documentos da organização'];
+        const tile = name => `<div class="f-app-uniform-grid-item"><a class="f-button f-button-elevated f-menu-item f-dropdown-item f-app-uniform-grid-button f-app-uniform-grid-icon" href="#" role="menuitem" aria-label="${name}"><span class="f-icon" aria-hidden="true">folder</span></a><span class="f-app-uniform-grid-label" aria-hidden="true">${name}</span></div>`;
+        const markup = '<div class="f-menu-panel f-app-launcher-panel" data-f-open><p class="f-app-launcher-tagline">Explore all services</p>'
+            + '<div class="f-app-uniform-grid" data-f-app-grid-columns="3" style="--f-app-grid-columns:3">' + names.map(tile).join('') + '</div></div>'
+            + '<div class="f-menu-panel service-menu-view service-menu-view-expanded" data-f-open><div class="service-menu-panel-heading">Explore resources</div></div>';
+        await browserSessionFixture(markup, async ({evaluate, send}) => {
+            for (const width of [320, 1280]) {
+                await send('Emulation.setDeviceMetricsOverride', {width, height:800, deviceScaleFactor:1, mobile:false});
+                const result = await evaluate(`(() => {
+                    const center = rect => rect.x + rect.width / 2;
+                    const panel = document.querySelector('.f-app-launcher-panel');
+                    const items = [...panel.querySelectorAll('[role=menuitem]')];
+                    const boxes = items.map(item => item.getBoundingClientRect());
+                    const headingMetrics = heading => {
+                        const bounds = heading.getBoundingClientRect(), parent = heading.parentElement.getBoundingClientRect(), style = getComputedStyle(heading);
+                        const range = document.createRange(); range.selectNodeContents(heading);
+                        return [parent.width, range.getBoundingClientRect().left - parent.left, bounds.top - parent.top,
+                            style.fontSize, style.fontWeight, style.color, style.paddingBottom];
+                    };
+                    return {
+                        captions: items.map((item,i) => {
+                            const label = item.nextElementSibling, rect = label.getBoundingClientRect();
+                            const range = document.createRange(); range.selectNodeContents(label);
+                            const lines = [...range.getClientRects()];
+                            return {name: item.getAttribute('aria-label'), text: label.textContent, below: rect.top >= boxes[i].bottom,
+                                unclipped: lines.length > 0 && lines.every(line => line.right <= rect.right + 1 && line.left >= rect.left - 1 && line.bottom <= rect.bottom + 1),
+                                centered: Math.abs(center(rect) - center(boxes[i])) < 1, lines: lines.length};
+                        }),
+                        glyphOffsets: items.map((item,i) => center(item.firstElementChild.getBoundingClientRect()) - center(boxes[i])),
+                        rowOffsets: [[0,2],[3,4]].map(([start,end]) => (boxes[start].left + boxes[end].right)/2 - center(panel.getBoundingClientRect())),
+                        rows: boxes.map(box => box.top),
+                        header: headingMetrics(panel.firstElementChild),
+                        reference: headingMetrics(document.querySelector('.service-menu-panel-heading'))
+                    };
+                })()`);
+                assert.deepEqual(result.captions.map(caption => caption.name), names);
+                assert.deepEqual(result.captions.map(caption => caption.text), names);
+                assert.ok(result.captions.every(caption => caption.below && caption.unclipped && caption.centered));
+                assert.ok(result.captions.at(-1).lines > 1);
+                assert.deepEqual(result.header, result.reference);
+                assert.equal(result.rows[0], result.rows[2]);
+                assert.equal(result.rows[3], result.rows[4]);
+                assert.ok(result.rows[3] > result.rows[2]);
+                for (const offset of [...result.glyphOffsets, ...result.rowOffsets]) assert.ok(Math.abs(offset) < 1, 'Horizontal center offset ' + offset);
             }
         });
     });
@@ -784,15 +748,17 @@ if (browserPath) {
     await check('Light shell paints white content, silver rails and beige secondary navigation and interactions', async () => {
         const markup = '<button id="interaction" class="f-button f-button-secondary" type="button">Details</button>'
             + '<header id="top" class="shell-header">Header</header>'
-            + '<div class="navigation-surface"><aside id="primary" class="primary-rail"><a id="selected" class="primary-nav-item is-active" href="/">Home</a></aside>'
+            + '<div class="navigation-surface"><aside id="primary" class="primary-rail"><a id="selected" class="primary-nav-item is-active" href="/"><span id="selectedIcon" class="primary-nav-symbol">H</span>Home</a></aside>'
             + '<aside id="secondary" class="secondary-rail">Secondary</aside><main id="stage" class="application-stage">'
             + '<header id="heading" class="f-page-heading">Page title</header><div id="page" class="page-root">Main page</div></main>'
             + '<div class="f-primary-preview-slot"><div id="preview" data-f-primary-preview-open>Primary label</div></div></div>'
             + '<div class="f-shell"><div id="applicationSecondary" class="f-secondary-navigation">Secondary navigation</div></div>'
             + '<div id="dropdown" class="f-menu-panel f-dropdown-panel" data-f-open style="top:240px;left:400px">Options</div>';
         const result = await browserSessionFixture(markup, async ({evaluate,send}) => {
+            const reducedMotion = {name:'prefers-reduced-motion',value:'reduce'};
+            await send('Emulation.setEmulatedMedia',{features:[reducedMotion]});
             const colors = () => evaluate("(async()=>{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));"
-                + "return Object.fromEntries(['interaction','top','primary','selected','secondary','stage','heading','page','preview','applicationSecondary','dropdown']"
+                + "return Object.fromEntries(['interaction','top','primary','selected','selectedIcon','secondary','stage','heading','page','preview','applicationSecondary','dropdown']"
                 + ".map(id=>[id,getComputedStyle(document.getElementById(id)).backgroundColor]));})()");
             const light = await colors();
             // Inspect the theme's pseudo-class colors independently of the hosted OS pointer.
@@ -822,7 +788,7 @@ if (browserPath) {
             await send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:[]});
             await evaluate("document.body.className='f-root f-theme-dark'");
             const dark = await colors();
-            await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+            await send('Emulation.setEmulatedMedia',{features:[reducedMotion,{name:'prefers-color-scheme',value:'dark'}]});
             await evaluate("document.body.className='f-root f-theme-system'");
             const systemDark = await colors();
             return {light,dark,systemDark,hover,press};
@@ -837,13 +803,74 @@ if (browserPath) {
         assert.equal(result.light.preview,silver);
         assert.equal(result.light.secondary,beige);
         assert.equal(result.light.applicationSecondary,beige);
-        assert.equal(result.light.selected,'rgb(112, 84, 20)');
+        assert.equal(result.light.selectedIcon,'rgb(112, 84, 20)');
+        assert.equal(result.light.selected,'rgba(0, 0, 0, 0)');
         assert.equal(result.hover,beige);
         assert.equal(result.press,'rgb(211, 203, 192)');
         assert.equal(result.dark.top,'rgb(24, 35, 29)');
         assert.equal(result.dark.secondary,'rgb(49, 72, 59)');
         assert.equal(result.dark.applicationSecondary,'rgb(24, 35, 29)');
         assert.deepEqual(result.systemDark,result.dark);
+    });
+    await check('Selected navigation keeps its outer surface transparent until hover and uses bold accent labels', async () => {
+        const markup = `<div class="navigation-surface">
+            <div class="f-primary-preview-slot"><aside id="rail" class="primary-rail"><nav>
+                <a id="primary" class="primary-nav-item is-active" href="/account/" aria-current="page">
+                    <span class="primary-nav-symbol">A</span><span class="f-primary-preview-copy"><span class="f-primary-preview-label">Account</span></span>
+                </a>
+            </nav></aside></div>
+            <aside class="secondary-rail"><nav>
+                <div id="secondary-row" class="f-secondary-row f-split-button">
+                    <a id="secondary" class="f-secondary-item f-split-button-primary is-selected" aria-current="page" href="/profile/">
+                        <span class="f-icon">P</span><span class="f-split-button-label">Profile</span>
+                    </a>
+                    <button id="toggle" class="f-secondary-toggle f-split-button-secondary is-selected" type="button">Expand</button>
+                </div>
+                <div class="f-secondary-row">
+                    <a id="leaf" class="f-secondary-item f-third-item is-selected" aria-current="page" href="/profile/details/">
+                        <span class="f-icon">D</span><span class="f-navigation-label">Details</span>
+                    </a>
+                </div>
+            </nav></aside>
+        </div>`;
+        await browserSessionFixture(markup, async ({evaluate, send}) => {
+            const transparent = 'rgba(0, 0, 0, 0)';
+            await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+            await send('DOM.enable');
+            await send('CSS.enable');
+            const {root} = await send('DOM.getDocument');
+            const hover = async (selector, forcedPseudoClasses) => {
+                const {nodeId} = await send('DOM.querySelector',{nodeId:root.nodeId,selector});
+                await send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses});
+            };
+            const styles = id => evaluate(`(async () => {
+                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                const row=document.getElementById('${id}'), label=row.querySelector('.f-primary-preview-label,.f-navigation-label,.f-split-button-label');
+                const icon=row.querySelector('.primary-nav-symbol,.f-icon');
+                return {background:getComputedStyle(row).backgroundColor,
+                    label:label && getComputedStyle(label).color, weight:label && Number(getComputedStyle(label).fontWeight),
+                    icon:icon && getComputedStyle(icon).backgroundColor, radius:icon && getComputedStyle(icon).borderRadius};
+            })()`);
+            for (const [theme, accent] of [['light','rgb(106, 63, 174)'],['dark','rgb(205, 179, 239)']]) {
+                await evaluate(`document.body.className='f-root f-palette-amethyst f-theme-${theme}'`);
+                for (const expanded of [false,true]) {
+                    await evaluate(`document.getElementById('rail').toggleAttribute('data-f-primary-preview-open',${expanded})`);
+                    for (const id of ['primary','secondary','leaf']) {
+                        const selected = await styles(id);
+                        assert.deepEqual(selected,{background:transparent,label:accent,weight:780,icon:accent,radius:'10px'});
+                        const target = id === 'secondary' ? '#secondary-row' : '#' + id;
+                        if (id === 'secondary') assert.equal((await styles('toggle')).background,transparent);
+                        await hover(target,['hover']);
+                        const hovered = await styles(id);
+                        assert.notEqual(hovered.background,transparent);
+                        assert.equal(hovered.label,accent);
+                        if (id === 'secondary') assert.equal((await styles('toggle')).background,hovered.background);
+                        await hover(target,[]);
+                        assert.equal((await styles(id)).background,transparent);
+                    }
+                }
+            }
+        });
     });
     await check('Plain Button text and child content share centered line boxes for native buttons and links', async () => {
         const samples = ['Export XML','Configuração geral','中文搜索字段','Ág 中文输入'];
@@ -1192,6 +1219,8 @@ if (browserPath) {
             const segmentStyle=element=>{const actual=getComputedStyle(element),bar=getComputedStyle(element,'::after');return {width:actual.width,minHeight:actual.minHeight,barWidth:bar.width,barHeight:bar.height,barRadius:bar.borderRadius,opacity:bar.opacity,shadow:bar.boxShadow};};
             const reference=document.createElement('nav');reference.className='f-tutorial-segments';reference.style.cssText='position:fixed;left:-1000px;top:0';reference.style.color=getComputedStyle(progress).color;
             reference.innerHTML='<button type="button" class="f-tutorial-segment" aria-current="step" aria-label="First"><span class="f-sr-only">First</span></button><button type="button" class="f-tutorial-segment" aria-label="Second"><span class="f-sr-only">Second</span></button>';document.body.append(reference);
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            await Promise.allSettled(progress.getAnimations({subtree:true}).filter(animation=>animation instanceof CSSTransition).map(animation=>animation.finished));
             const tutorial={active:segmentStyle(reference.children[0]),inactive:segmentStyle(reference.children[1]),gap:getComputedStyle(reference).gap};
             const presentation={active:segmentStyle(entries[0]),inactive:segmentStyle(entries[1]),gap:getComputedStyle(progress.querySelector('ol')).gap};reference.remove();
             const rect=progress.getBoundingClientRect(),initial={hidden:progress.hidden,position:getComputedStyle(progress).position,center:(rect.left+rect.right)/2,viewportCenter:document.documentElement.clientWidth/2,viewportWidth:window.innerWidth,clientWidth:document.documentElement.clientWidth,bottom:rect.bottom,viewport:window.innerHeight,foreground:getComputedStyle(progress).color,bandForeground:getComputedStyle(document.querySelector('#first')).color,background:getComputedStyle(progress).backgroundColor,border:getComputedStyle(progress).borderTopWidth,hasTitle:!!progress.querySelector('[title], [role="tooltip"], .f-section-label'),labels:entries.map(link=>link.getAttribute('aria-label'))};

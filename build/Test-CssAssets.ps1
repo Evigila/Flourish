@@ -250,7 +250,20 @@ $config = Join-Path $fixture 'NuGet.Config'
 Write-File $config (@'
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
-  <packageSources><clear /><add key="fixture" value="%%FEED%%" /></packageSources>
+  <packageSources>
+    <clear />
+    <add key="fixture" value="%%FEED%%" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="fixture"><package pattern="Test.Generic.Assets.*" /></packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="Microsoft.NETCore.App.Ref" />
+      <package pattern="Microsoft.NETCore.App.Host.*" />
+      <package pattern="Microsoft.AspNetCore.App.Ref" />
+      <package pattern="Microsoft.WindowsDesktop.App.Ref" />
+    </packageSource>
+  </packageSourceMapping>
 </configuration>
 '@.Replace('%%FEED%%', [System.Security.SecurityElement]::Escape($feed)))
 Invoke-Sdk 'project-build' @('build',(Join-Path $consumer 'ProjectConsumer.csproj'),'--configfile',$config,'--verbosity','minimal')

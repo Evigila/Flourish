@@ -139,6 +139,69 @@ internal static class UniformGridChecks
             Require(!ordinary.Contains("f-uniform-information", StringComparison.Ordinal) && ordinary.Contains("<strong", StringComparison.Ordinal)
                 && ordinary.Contains("f-uniform-cell-text", StringComparison.Ordinal), "The opt-in changed ordinary cell rendering.");
         }));
+        tests.Add(("Listed grids keep passive information, isolated edit controls and native actionable rows", async () =>
+        {
+            RenderFragment actions = b =>
+            {
+                b.OpenComponent<Button>(0);
+                b.AddAttribute(1, nameof(Button.Variant), ButtonVariant.Quiet);
+                b.AddAttribute(2, nameof(Button.Icon), "edit");
+                b.AddAttribute(3, nameof(Button.AdditionalAttributes), new Dictionary<string, object>
+                {
+                    ["aria-label"] = "Edit email", ["aria-expanded"] = "true", ["aria-controls"] = "email-editor"
+                });
+                b.CloseComponent();
+            };
+            RenderFragment editor = b =>
+            {
+                b.OpenElement(0, "input");
+                b.AddAttribute(1, "id", "email-editor");
+                b.AddAttribute(2, "value", "contact@example.test");
+                b.CloseElement();
+            };
+            RenderFragment cells = b =>
+            {
+                b.OpenComponent<UniformGridItem>(0);
+                b.AddAttribute(1, nameof(UniformGridItem.Information), true);
+                b.AddAttribute(2, nameof(UniformGridItem.Icon), "mail");
+                b.AddAttribute(3, nameof(UniformGridItem.Title), "Contact email");
+                b.AddAttribute(4, nameof(UniformGridItem.Text), "contact@example.test");
+                b.AddAttribute(5, nameof(UniformGridItem.Actions), actions);
+                b.AddAttribute(6, nameof(UniformGridItem.Editor), editor);
+                b.CloseComponent();
+                b.OpenComponent<UniformGridButton>(7);
+                b.AddAttribute(8, nameof(UniformGridButton.Title), "Security");
+                b.AddAttribute(9, nameof(UniformGridButton.Icon), "lock");
+                b.AddAttribute(10, nameof(UniformGridButton.Href), "/security");
+                b.AddAttribute(11, nameof(UniformGridButton.TrailingContent), (RenderFragment)(tail => tail.AddContent(0, "Open")));
+                b.CloseComponent();
+            };
+            var html = await Render<UniformGrid>(new()
+            {
+                [nameof(UniformGrid.Shape)] = UniformGridShape.Listed,
+                [nameof(UniformGrid.Columns)] = 4, [nameof(UniformGrid.NarrowColumns)] = 2,
+                [nameof(UniformGrid.Rows)] = 1, [nameof(UniformGrid.ChildContent)] = cells
+            });
+            var grid = Tag(html, "div", "f-uniform-grid-listed");
+            Require(Attribute(grid, "data-grid-layout") == "listed" && !HasClass(grid, "f-uniform-grid-columns")
+                && !HasClass(grid, "f-uniform-grid-narrow-columns") && !HasClass(grid, "f-uniform-grid-rows"),
+                "Listed inherited conflicting row or column geometry.");
+            var passive = Tag(html, "div", "f-uniform-grid-item");
+            Require(HasClass(passive, "f-uniform-listed-cell") && !passive.Contains("role=", StringComparison.Ordinal)
+                && html.Contains(">Contact email</dt>", StringComparison.Ordinal)
+                && html.Contains(">contact@example.test</dd>", StringComparison.Ordinal), "The field did not render a passive label/value row.");
+            var edit = Tag(html, "button", "f-button-quiet");
+            Require(Attribute(edit, "aria-label") == "Edit email" && Attribute(edit, "aria-controls") == "email-editor"
+                && html.IndexOf(edit, StringComparison.Ordinal) < html.IndexOf("f-uniform-listed-editor", StringComparison.Ordinal)
+                && html.Contains("class=\"f-uniform-listed-editor-content\"", StringComparison.Ordinal)
+                && html.Contains("id=\"email-editor\" value=\"contact@example.test\"", StringComparison.Ordinal),
+                "The edit control or preset-value drawer did not follow the row correctly.");
+            var link = Tag(html, "a", "f-uniform-grid-button");
+            Require(HasClass(link, "f-uniform-listed-cell") && Attribute(link, "href") == "/security"
+                && html.Contains("class=\"f-uniform-listed-trailing\">Open", StringComparison.Ordinal)
+                && html.Contains("data-icon=\"mail\"", StringComparison.Ordinal),
+                "The Listed button lost native navigation or the trailing slot, or the information glyph was dropped.");
+        }));
         tests.Add(("information values preserve selectable CopyText child content without duplicating the fallback value", async () =>
         {
             var value = new string('a', 64);
@@ -315,7 +378,7 @@ internal static class UniformGridChecks
         }));
         tests.Add(("uniform grid shape appearance and configurable cell maximum remain independent", async () =>
         {
-            foreach (var shape in new[] { UniformGridShape.Rectangle, UniformGridShape.Square })
+            foreach (var shape in Enum.GetValues<UniformGridShape>())
                 foreach (var variant in Enum.GetValues<UniformGridVariant>())
                 {
                     var grid = Tag(await Render<UniformGrid>(new() {

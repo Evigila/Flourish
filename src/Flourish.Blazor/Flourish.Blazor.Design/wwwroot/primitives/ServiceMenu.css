@@ -114,13 +114,15 @@
 .service-menu-expanded > .service-menu-trigger[aria-expanded=true] .f-expansion-indicator::before {
     transform: rotate(180deg);
 }
-.service-menu-view.service-menu-view-expanded {
+.service-menu-view.service-menu-view-expanded,
+.f-app-launcher-panel.f-menu-panel:has(> .f-app-launcher-tagline) {
     padding: 16px;
     border-radius: 18px;
     color: var(--f-text-light);
     background: var(--f-surface-light);
 }
-.service-menu-view-expanded .service-menu-panel-heading {
+.service-menu-view-expanded .service-menu-panel-heading,
+.f-app-launcher-panel .f-app-launcher-tagline {
     padding: 4px 12px 10px;
     color: var(--f-charcoal);
     font-size: calc(var(--f-type-body,14px) - 1px);

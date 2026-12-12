@@ -143,7 +143,8 @@ function attach(grid) {
             if (event.pointerId === id && (event.target === grid || event.target === doc) && !grid.hasPointerCapture(id))
                 finish(false);
         }, options);
-        view.addEventListener('blur', () => finish(false), options);
+        // Moving a focused tile can dispatch an element blur during preview.
+        view.addEventListener('blur', () => finish(false), { signal: drag.listeners.signal });
         tile.setAttribute('data-f-app-grid-dragging', '');
         suppressClick = true;
         return true;

@@ -115,7 +115,7 @@ internal static class CenteredContentChecks
                 && html.Contains("Nested standard content"), "Nested pages do not retain independent centered contracts.");
             var framework = ReadSource("src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/framework.css");
             var medium = Rule(framework, ".f-page-centered,.f-content-container,.shell-header");
-            var large = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
+            var large = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header:is(.shell-header-full-width,[data-f-shell-heading-active])");
             Require(medium.Contains("--f-centered-width:var(--f-content-width") && large.Contains("--f-centered-width:100%"), "The default centered measure does not reset an inherited Large width.");
             Require(framework.IndexOf(".f-page-centered-large", StringComparison.Ordinal) > framework.IndexOf(medium, StringComparison.Ordinal), "The default reset wins over the Large variant.");
         }));
@@ -127,7 +127,7 @@ internal static class CenteredContentChecks
             Require(css.Contains(".f-page-centered { --f-content-gutter:max(var(--f-centered-gutter),calc((100% - var(--f-centered-width))/2)); }"), "Design no longer applies the selected centered geometry.");
             Require(css.Contains(".f-page-fluid { --f-content-gutter:max(var(--f-page-gutter),calc((100% - var(--f-content-width))/6)); }")
                 && css.Contains(".f-page-full { --f-content-gutter:0px; }"), "Centered scaling leaked into fluid or full-width layouts.");
-            var expanded = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
+            var expanded = Rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header:is(.shell-header-full-width,[data-f-shell-heading-active])");
             Require(!Regex.IsMatch(expanded, @"(?:padding|margin)(?:-[a-z]+)?\s*:"), "Expanded horizontal geometry also changes section spacing.");
             Require(!framework.Contains("f-page-compact-spacing") && !css.Contains("f-page-compact-spacing"), "The retired compact form spacing behavior survives.");
             Require(Rule(css, ".f-section").Contains("padding-top:clamp(44px,7vw,84px)"), "Ordinary section spacing changed with the container width.");

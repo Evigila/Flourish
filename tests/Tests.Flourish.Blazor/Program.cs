@@ -1020,6 +1020,7 @@ ValidationMessagesChecks.Register(tests);
 FieldActionsChecks.Register(tests);
 NavigationChoicesChecks.Register(tests);
 NavigationTreeChecks.Register(tests);
+RegisteredHeadingChecks.Register(tests);
 PresentationIdentityChecks.Register(tests);
 DialogViewChecks.Register(tests);
 NavigationGuardChecks.Register(tests);

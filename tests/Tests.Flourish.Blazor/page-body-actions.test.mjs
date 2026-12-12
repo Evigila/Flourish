@@ -11,7 +11,7 @@ const frameworkRoot = "src/Flourish.Blazor/Flourish.Blazor.Framework/wwwroot/";
 test("centered container variants reset locally and change horizontal gutters without compact form spacing", async () => {
   const framework = await read(`${frameworkRoot}framework.css`);
   assert.equal(property(rule(framework, ".f-page-centered,.f-content-container,.shell-header"), "--f-centered-width"), "var(--f-content-width,1180px)");
-  const large = rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header[data-f-shell-heading-active]");
+  const large = rule(framework, ":is(.f-page-centered-large,.f-content-container-large),.shell-header:is(.shell-header-full-width,[data-f-shell-heading-active])");
   assert.equal(property(large, "--f-centered-width"), "100%");
   assert.match(property(large, "--f-centered-gutter"), /\/ 2\)/);
   assert.doesNotMatch(large, /(?:padding|margin)(?:-[a-z]+)?\s*:/);
