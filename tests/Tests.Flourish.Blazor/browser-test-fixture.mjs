@@ -25,7 +25,7 @@ export async function waitForBrowserEndpoint(activePortPath, launchError, {
     }
     assert.fail('The installed browser did not expose its isolated test session within 10000ms.');
 }
-export async function withBrowserDocument(browserPath, html, verify, { width=1280, height=900, args=[] } = {}) {
+export async function withBrowserDocument(browserPath, html, verify, { width=1280, height=900, args=[], emulateViewport=false } = {}) {
     const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'flourish-browser-test-'));
     const profile = path.join(fixtureRoot, 'profile');
     let child, socket;
@@ -69,6 +69,9 @@ export async function withBrowserDocument(browserPath, html, verify, { width=128
             assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.text);
             return result.result.value;
         };
+        if (emulateViewport) {
+            await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor:1, mobile:false });
+        }
         await send('Page.navigate', {url:pathToFileURL(fixturePath).href});
         const readyDeadline = Date.now() + 5000;
         while (await evaluate(`document.readyState === 'complete' && location.href === ${JSON.stringify(pathToFileURL(fixturePath).href)}`) !== true) {
@@ -76,6 +79,9 @@ export async function withBrowserDocument(browserPath, html, verify, { width=128
             await new Promise(resolve => setTimeout(resolve, 25));
         }
         assert.equal(await evaluate('document.characterSet'), 'UTF-8');
+        if (emulateViewport) {
+            assert.deepEqual(await evaluate('({width:innerWidth,height:innerHeight})'), { width, height });
+        }
         return await verify({ evaluate, send });
     } finally {
         if (socket?.readyState === WebSocket.OPEN) {

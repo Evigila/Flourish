@@ -485,9 +485,9 @@ if (browserPath) {
         })()`), {width,height,style});
     }
     // A trusted Runtime gesture opens the real native picker; the select continues to own all input.
-    async function browserSessionFixture(markup, verify, { width=1280, height=900, styles=css, style='' } = {}) {
+    async function browserSessionFixture(markup, verify, { width=1280, height=900, styles=css, style='', emulateViewport=false } = {}) {
         const html = `<!doctype html><html><head><style>${styles}${style}</style></head><body class="f-root f-theme-light">${markup}</body></html>`;
-        return withBrowserDocument(browserPath, html, verify, {width,height});
+        return withBrowserDocument(browserPath, html, verify, {width,height,emulateViewport});
     }
     await check('Framework-only app launcher paints nine visible dots', async () => {
         const markup = '<button type="button" class="f-app-launcher-trigger" aria-label="Open services">'
@@ -619,9 +619,9 @@ if (browserPath) {
         const markup = '<div class="f-menu-panel f-app-launcher-panel" data-f-open><p class="f-app-launcher-tagline">Explore all services</p>'
             + '<div class="f-app-uniform-grid" data-f-app-grid-columns="3" style="--f-app-grid-columns:3">' + names.map(tile).join('') + '</div></div>'
             + '<div class="f-menu-panel service-menu-view service-menu-view-expanded" data-f-open><div class="service-menu-panel-heading">Explore resources</div></div>';
-        await browserSessionFixture(markup, async ({evaluate, send}) => {
-            for (const width of [320, 1280]) {
-                await send('Emulation.setDeviceMetricsOverride', {width, height:800, deviceScaleFactor:1, mobile:false});
+        for (const width of [320, 1280]) {
+            // Establish the viewport before loading CSS so both panels are measured in the same layout.
+            await browserSessionFixture(markup, async ({evaluate}) => {
                 const result = await evaluate(`(() => {
                     const center = rect => rect.x + rect.width / 2;
                     const panel = document.querySelector('.f-app-launcher-panel');
@@ -653,13 +653,14 @@ if (browserPath) {
                 assert.deepEqual(result.captions.map(caption => caption.text), names);
                 assert.ok(result.captions.every(caption => caption.below && caption.unclipped && caption.centered));
                 assert.ok(result.captions.at(-1).lines > 1);
+                assert.equal(result.header[0], Math.min(448, width - 24));
                 assert.deepEqual(result.header, result.reference);
                 assert.equal(result.rows[0], result.rows[2]);
                 assert.equal(result.rows[3], result.rows[4]);
                 assert.ok(result.rows[3] > result.rows[2]);
                 for (const offset of [...result.glyphOffsets, ...result.rowOffsets]) assert.ok(Math.abs(offset) < 1, 'Horizontal center offset ' + offset);
-            }
-        });
+            }, { width, height:800, emulateViewport:true });
+        }
     });
     const pressKey = async (send, key, windowsVirtualKeyCode) => {
         const event = { key, code:key, windowsVirtualKeyCode };
