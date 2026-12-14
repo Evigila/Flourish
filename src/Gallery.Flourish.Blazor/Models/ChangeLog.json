@@ -1,7 +1,11 @@
 [
   {
-    "version": "1.5.1-preview",
+    "version": "1.5.2-preview",
     "changeKeys": []
+  },
+  {
+    "version": "1.5.1-release.20261214083247",
+    "changeKeys": ["Key.ChangeLog_FormDialogs151"]
   },
   {
     "version": "1.5.0-release.152746",

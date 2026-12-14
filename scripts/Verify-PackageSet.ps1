@@ -38,6 +38,14 @@ foreach ($package in $ReleaseSettings.Packages) {
         foreach ($path in $package.Assets) {
             if (!$archive.GetEntry($path)) { throw "$($package.Id) is missing packaged asset '$path'." }
         }
+        if ($package.Id -ceq 'Arkheide.Flourish.Blazor.Framework') {
+            $entry = $archive.GetEntry('staticwebassets/framework.css')
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try { $styles = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if (!$styles.Contains('[data-f-form-dialog="true"]') -or $styles.Contains('./form-dialog.css')) {
+                throw 'Framework package must include the bundled modal form styles.'
+            }
+        }
         if ($package.Id -ceq 'Arkheide.Flourish.Blazor.Design') {
             if ($metadata.license.InnerText -cne 'MIT AND OFL-1.1') { throw 'Design package must declare the bundled font licenses.' }
             foreach ($family in @('google-sans-flex', 'noto')) {

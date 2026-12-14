@@ -1,4 +1,9 @@
 {
+  "ChangeLog_FormDialogs151": {
+    "en-US": "Adds a responsive two-panel layout for modal forms, with a numbered step list, contour decoration, and standard button actions. Includes a Gallery example and automated layout checks.",
+    "zh-CN": "模态表单新增响应式双栏布局，包含编号步骤列表、等高线装饰和标准操作按钮，并提供 Gallery 示例和自动化布局检查。",
+    "pt-BR": "Adiciona um layout responsivo de dois painéis para formulários modais, com etapas numeradas, linhas de contorno e botões de ação padrão. Inclui um exemplo na Gallery e testes automatizados de layout."
+  },
   "ChangeLog_Unpublished145048": {
     "en-US": "The tag exists. The hosted browser test stopped the release before NuGet upload.",
     "zh-CN": "此版本已打标签。托管浏览器测试在上传 NuGet 前停止了发布。",

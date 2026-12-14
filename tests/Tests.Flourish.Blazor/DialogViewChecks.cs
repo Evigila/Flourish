@@ -7,6 +7,44 @@ internal static class DialogViewChecks
 {
     internal static void Register(List<(string Name, Func<Task> Run)> tests)
     {
+        tests.Add(("form Dialog keeps a native form and a single read-only step or a full process", async () =>
+        {
+            foreach (var nested in new[] { false, true })
+            {
+                await using var fixture = new DialogFixture();
+                StepIndicatorItem[] steps = nested ? [new("draft", "Draft"), new("review", "Review")] : [new("draft", "Draft")];
+                RenderFragment form = builder =>
+                {
+                    if (nested) builder.OpenElement(0, "form");
+                    builder.OpenComponent<StepIndicator>(1);
+                    builder.AddAttribute(2, nameof(StepIndicator.Items), steps);
+                    builder.AddAttribute(3, nameof(StepIndicator.Label), "Draft progress");
+                    builder.AddAttribute(4, nameof(StepIndicator.CurrentKey), steps[^1].Key);
+                    builder.CloseComponent();
+                    builder.OpenElement(5, "div");
+                    builder.AddAttribute(6, "data-f-form-content", true);
+                    builder.OpenComponent<FormLayout>(7);
+                    builder.AddAttribute(8, nameof(FormLayout.ChildContent), Text("Fields"));
+                    builder.CloseComponent();
+                    builder.CloseElement();
+                    if (nested) builder.CloseElement();
+                };
+                var html = await fixture.Read(await fixture.Render<Dialog>(new()
+                {
+                    ["Title"] = "Draft", ["IsOpen"] = true, ["ChildContent"] = form, ["Actions"] = Actions(),
+                    ["AdditionalAttributes"] = new Dictionary<string, object> { ["data-f-form-dialog"] = "true" }
+                }));
+                Require(html.Contains("data-f-form-dialog=\"true\"") && html.Contains("data-f-dialog-body")
+                    && html.Contains("f-dialog-close") && html.Contains("f-dialog-actions"), "The opt-in must retain the normal Dialog slots.");
+                Require(Regex.IsMatch(html, @"<form\b") == nested && html.Contains("aria-label=\"Draft progress\"")
+                    && Regex.Matches(html, "aria-current=\"step\"").Count == 1
+                    && Regex.Matches(html, "f-step-indicator-item").Count == steps.Length,
+                    "The step list or its native form owner changed.");
+                Require(html.IndexOf("f-step-indicator", StringComparison.Ordinal) < html.IndexOf("data-f-form-content", StringComparison.Ordinal)
+                    && html.Contains("f-form-layout") && fixture.Components.OfType<Button>().Count() == 2,
+                    "Use the standard progress, layout and action controls.");
+            }
+        }));
         tests.Add(("browser controlled Dialog renders actual keyed views and native production actions without circuit interop", async () =>
         {
             await using var f = new DialogFixture();

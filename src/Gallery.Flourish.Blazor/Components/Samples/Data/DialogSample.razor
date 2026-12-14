@@ -15,12 +15,20 @@
 <div class="f-inline-actions">
     <Button Variant="ButtonVariant.Secondary" OnClick="() => Open(DialogPresentation.Centered)">@Localization.Parse(TextKey.Sample_OpenCenteredDialog)</Button>
     <Button Variant="ButtonVariant.Secondary" OnClick="() => Open(DialogPresentation.BottomSheet)">@Localization.Parse(TextKey.Sample_OpenBottomSheet)</Button>
+    @if (!Preview)
+    {
+        <Button Variant="ButtonVariant.Secondary" OnClick="OpenDraft">@Localization.Parse(TextKey.Sample_EditDraft)</Button>
+    }
 </div>
 @if (!Preview)
 {
     <CheckBox Label="@Localization.Parse(TextKey.Sample_SimulateIncompleteInputAndPreventClosing)" @bind-Value="PreventClose" />
     <CheckBox Label="@Localization.Parse("Key.Sample_DangerDialogTitle")" @bind-Value="DangerTitle" />
     <p role="status">@Localization.Parse(TextKey.Sample_ArchivedCount, CompletedCount)</p>
+    @if (SavedCount > 0)
+    {
+        <p role="status">@Localization.Parse(TextKey.Sample_SavedCount, SavedCount)</p>
+    }
     <Button Variant="ButtonVariant.Underline" Href="/examples/overlays/reconnect">@Localization.Parse(TextKey.Sample_ReconnectionStateCompositionExample)</Button>
 }
 <Dialog @ref="Modal" Title="@(Preview ? Localization.Parse(TextKey.Sample_EmptyDialog) : Localization.Parse(TextKey.Sample_ArchiveDemoDraft))" DangerTitle="DangerTitle" Presentation="Presentation" Busy="Busy" CanClose="CanCloseAsync" CloseLabel="@Localization.Parse(TextKey.Sample_Off)">
@@ -44,9 +52,57 @@
         }
     </Actions>
 </Dialog>
+<Dialog data-f-form-dialog="true" Title="@Localization.Parse(TextKey.Sample_EditDraft)" @bind-IsOpen="Editing">
+    <ChildContent>
+        <StepIndicator Items="DraftSteps" Label="@Localization.Parse(TextKey.Sample_StepIndicatorLabel)" CurrentKey="@DraftSteps[Stage].Key" />
+        <div data-f-form-content>
+            <h3 aria-live="polite">@DraftSteps[Stage].Label</h3>
+            <FormLayout>
+                <Field Id="@(Identifier + "-draft-title")" Label="@Localization.Parse(TextKey.Sample_DraftTitle)" Required="true">
+                    <StandaloneTextBox @bind-Value="DraftTitle" readonly="@(Stage == 1)" />
+                </Field>
+                <Field Id="@(Identifier + "-draft-notes")" Label="@Localization.Parse(TextKey.Sample_Notes)">
+                    <StandaloneTextBox @bind-Value="DraftNotes" Multiline="true" Rows="4" readonly="@(Stage == 1)" />
+                </Field>
+            </FormLayout>
+        </div>
+    </ChildContent>
+    <Actions>
+        <Button Variant="ButtonVariant.Secondary" OnClick="BackOrCancel">@Localization.Parse(Stage == 0 ? TextKey.Sample_Cancel : TextKey.Sample_EditDraft)</Button>
+        <Button Disabled="@string.IsNullOrWhiteSpace(DraftTitle)" OnClick="ReviewOrSave">@Localization.Parse(Stage == 0 ? TextKey.Sample_StepIndicatorReview : TextKey.Sample_SaveDemoDraft)</Button>
+    </Actions>
+</Dialog>
 
 @code {
     [Parameter] public bool Preview { get; set; }
+    private bool Editing;
+    private int Stage, SavedCount;
+    private string? DraftTitle, DraftNotes, SavedTitle, SavedNotes;
+    private IReadOnlyList<StepIndicatorItem> DraftSteps =>
+    [
+        new("draft", Localization.Parse(TextKey.Sample_StepIndicatorDraft)),
+        new("review", Localization.Parse(TextKey.Sample_StepIndicatorReview))
+    ];
+    private void OpenDraft()
+    {
+        DraftTitle = SavedTitle ?? Localization.Parse(TextKey.Sample_Draft);
+        DraftNotes = SavedNotes;
+        Stage = 0;
+        Editing = true;
+    }
+    private void BackOrCancel()
+    {
+        if (Stage == 0) Editing = false;
+        else Stage = 0;
+    }
+    private void ReviewOrSave()
+    {
+        if (Stage == 0) { Stage = 1; return; }
+        SavedTitle = DraftTitle;
+        SavedNotes = DraftNotes;
+        SavedCount++;
+        Editing = false;
+    }
     private Dialog? Modal;
     private readonly string Identifier = "dialog-sample-" + Guid.NewGuid().ToString("N");
     private string? Note = "虚构草稿备注。";

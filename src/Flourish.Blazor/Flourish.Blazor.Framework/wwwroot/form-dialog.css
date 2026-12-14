@@ -1,0 +1,235 @@
+/* Preserve the native dialog and its scroll owner. Only the step list leaves the form flow.
+   The positioned dialog contains it, so scrolling fields never moves the rail. */
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet)[open] {
+    --f-form-dialog-rail: 35%;
+    --f-form-dialog-pad: clamp(20px, 2.6vw, 32px);
+    --f-form-dialog-surface: var(--f-surface, Canvas);
+    --f-form-dialog-ink: var(--f-text, CanvasText);
+    --f-form-dialog-accent: var(--f-accent, Highlight);
+    position: fixed;
+    display: grid;
+    grid-template-columns: var(--f-form-dialog-rail) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(960px, calc(100vw - 40px));
+    height: min(600px, calc(100dvh - 40px));
+    padding: 0;
+    isolation: isolate;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header {
+    grid-area: 1 / 1 / -1 / 2;
+    min-width: 0;
+    min-height: 0;
+    align-items: flex-start;
+    padding: var(--f-form-dialog-pad);
+    background:
+        radial-gradient(ellipse at 102% 38%, color-mix(in srgb, var(--f-form-dialog-accent) 15%, transparent), transparent 57%),
+        color-mix(in srgb, var(--f-form-dialog-accent) 8%, var(--f-form-dialog-surface));
+}
+/* Smooth contour lines fade before the heading and steps. No external image is required. */
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet)::before {
+    content: "";
+    grid-area: 1 / 1 / -1 / 2;
+    z-index: 0;
+    pointer-events: none;
+    align-self: center;
+    block-size: 64%;
+    translate: 0 -12%;
+    background: linear-gradient(transparent, var(--f-form-dialog-accent) 41%, var(--f-form-dialog-accent) 64%, transparent);
+    opacity: .36;
+    mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 340 350%22 preserveAspectRatio=%22none%22 fill=%22none%22 stroke=%22white%22%3E%3Cpath d=%22M-28 144C28 64 67 156 106 92S141 12 190 12 238 108 279 124 344 120 371 66M-28 160C27 85 66 168 105 109S143 29 190 29 238 122 279 139 343 139 371 84M-28 175C25 105 65 180 105 126S144 46 191 46 239 135 278 153 343 157 371 101M-28 189C24 123 64 191 104 141S145 62 191 61 239 148 278 166 342 174 371 117M-28 202C23 140 63 201 103 155S147 76 191 75 239 159 278 178 342 189 371 132M-28 213C22 156 62 211 103 168S148 89 191 88 240 170 277 189 341 203 371 145M-28 224C21 170 61 219 102 179S149 101 191 99 240 179 277 199 341 216 371 157M-28 234C20 183 61 227 102 191S150 113 192 111 240 188 277 209 341 228 371 169M-29 244C19 196 60 235 102 202S151 124 192 122 240 197 277 219 340 240 370 180M-29 255C18 210 59 243 101 213S152 136 192 133 240 206 277 229 340 253 370 192M-29 266C17 226 58 253 101 226S153 149 192 146 241 217 276 240 339 267 370 205M-29 279C16 243 57 263 100 240S155 163 192 160 241 228 276 252 339 282 370 220M-29 293C15 261 56 274 99 255S156 179 192 175 241 241 276 265 338 299 370 236M-29 308C13 281 55 286 99 272S157 196 193 192 242 254 275 279 338 317 370 253M-29 324C12 302 54 298 98 289S159 213 193 209 242 268 275 294 337 336 370 271%22/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header h2 {
+    z-index: 1;
+    margin: 0;
+    max-block-size: 34%;
+    overflow: auto;
+    font-size: 1.12em;
+    font-weight: 650;
+    line-height: 1.55;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header h2:not(.f-dialog-title-danger) {
+    color: color-mix(in srgb, var(--f-form-dialog-accent) 65%, var(--f-form-dialog-ink));
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header .f-dialog-close {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 12px;
+    inset-inline-end: 16px;
+    background-color: var(--f-form-dialog-surface);
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header .f-dialog-close:hover:not(:disabled) {
+    background-color: var(--f-target-preview, ButtonFace);
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body {
+    grid-area: 1 / 2 / 2 / 3;
+    min-width: 0;
+    padding: var(--f-form-dialog-pad);
+    scroll-padding-block: 64px 24px;
+    overflow-wrap: anywhere;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet):not(:has(> .f-dialog-actions)) > .f-dialog-body {
+    grid-row-end: -1;
+}
+/* EditForm renders a native form. Keep it intact for validation, submit and keyboard behavior. */
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body,
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body :is([data-f-form-content], [data-f-form-layout], form:has(> .f-step-indicator)) {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: var(--f-space-5, 20px);
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body > *,
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) [data-f-form-content] > * {
+    flex-shrink: 0;
+    min-width: 0;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body :is([data-f-form-content], [data-f-form-layout], form:has(> .f-step-indicator)) {
+    flex: 1 0 auto;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body .f-form-layout {
+    grid-template-columns: minmax(0, 1fr);
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) [data-f-form-content] > form:has(> :is(.f-inline-actions, .f-form-actions):last-child) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    gap: var(--f-space-5, 20px);
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) [data-f-form-content] > :is(h3, p) {
+    margin: 0;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) [data-f-form-content] > h3:first-child {
+    font-size: var(--f-type-h3, 20px);
+    line-height: 1.35;
+    font-weight: 700;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) [data-f-form-content] > h3:first-child + p {
+    color: var(--f-muted, GrayText);
+    margin-block: -12px 12px;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet):has(> .f-dialog-header .f-dialog-close) [data-f-form-content] > h3:first-child {
+    padding-inline-end: 44px;
+}
+@media (min-width: 761px) and (min-height: 421px) {
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet):has(> .f-dialog-header .f-dialog-close):not(:has([data-f-form-content] > h3:first-child)) > .f-dialog-body {
+        padding-block-start: 64px;
+    }
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-actions {
+    grid-area: 2 / 2 / 3 / 3;
+    min-width: 0;
+    padding: 16px var(--f-form-dialog-pad) var(--f-form-dialog-pad);
+    max-block-size: 30dvh;
+    overflow: auto;
+    align-items: center;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-actions > :is(.f-inline-actions, form) {
+    width: 100%;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) .f-form-actions:has(> .f-button):not(:has(> .f-uniform-cell)) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    filter: none;
+    overflow: visible;
+    border-radius: 0;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) :is(.f-dialog-actions, .f-form-actions, .f-inline-actions:not([data-alignment-explicit])):has(> :is(.f-button-primary, .f-button-danger)) > .f-button-secondary {
+    order: -1;
+    margin-inline-end: auto;
+}
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) :is(.f-dialog-body, [data-f-form-content], [data-f-form-layout], form) > :is(.f-form-actions, .f-inline-actions):last-child {
+    margin-block-start: auto;
+}
+
+/* Only the process indicator is promoted. Nested progress inside the content stays local. */
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body > .f-step-indicator,
+.f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body :is(form, [data-f-form-layout]) > .f-step-indicator:not([data-f-form-content] *) {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    width: var(--f-form-dialog-rail);
+    max-block-size: 60%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px var(--f-form-dialog-pad) var(--f-form-dialog-pad);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: transparent;
+    border-radius: 0;
+    counter-reset: form-step;
+
+    & > li {
+        counter-increment: form-step;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0;
+        text-align: start;
+        border: 0;
+        color: color-mix(in srgb, var(--f-form-dialog-ink) 76%, var(--f-form-dialog-surface));
+        background: transparent;
+        font-weight: 500;
+    }
+    & > li::before {
+        content: counter(form-step) / "";
+        display: grid;
+        place-items: center;
+        flex: none;
+        inline-size: 38px;
+        block-size: 38px;
+        border-radius: var(--f-radius-control, 12px);
+        background: var(--f-form-dialog-surface);
+        font-variant-numeric: tabular-nums;
+    }
+    & > li[aria-current="step"] {
+        font-weight: 700;
+        color: var(--f-form-dialog-ink);
+    }
+    & > li[aria-current="step"]::before {
+        color: var(--f-accent-ink, HighlightText);
+        background: var(--f-form-dialog-accent);
+    }
+    @media (max-width: 760px), (max-height: 420px) {
+        position: static;
+        width: 100%;
+        max-block-size: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        padding: 0;
+        overflow: visible;
+        & > li { gap: 8px; }
+        & > li::before { inline-size: 28px; block-size: 28px; background: var(--f-canvas, ButtonFace); }
+    }
+}
+@media (max-width: 760px), (max-height: 420px) {
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet)[open] {
+        --f-form-dialog-pad: 18px;
+        width: calc(100vw - 24px);
+        max-width: 640px;
+        height: min(700px, calc(100dvh - 24px));
+        max-height: calc(100dvh - 24px);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet)::before { display: none; }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header {
+        grid-area: 1 / 1 / 2 / 2;
+        align-items: center;
+        padding-block: 10px;
+        min-height: 56px;
+    }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header h2 { max-block-size: 18dvh; }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-header .f-dialog-close { position: static; background: transparent; }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-body { grid-area: 2 / 1 / 3 / 2; }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet) > .f-dialog-actions { grid-area: 3 / 1 / 4 / 2; padding-block: 12px; }
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet):has(> .f-dialog-header .f-dialog-close) [data-f-form-content] > h3:first-child { padding-inline-end: 0; }
+}
+@media (forced-colors: active) {
+    .f-dialog[data-f-form-dialog="true"]:not(.f-bottom-sheet)::before { display: none; }
+    .f-dialog[data-f-form-dialog="true"] .f-step-indicator > li[aria-current="step"]::before { outline: 2px solid Highlight; outline-offset: -2px; }
+}
